@@ -44,6 +44,7 @@ class CustomAppBarPage2 extends StatefulWidget {
   final bool showFilterManufactureIcon;
   final bool showFilterClientSaleIcon;
   final bool showFilterClientReturnIcon;
+  final VoidCallback? onCustomFilterPressed;
 
   final Function(Map<String, dynamic>)? onFilterGoodsSelected;
   final Function(Map<String, dynamic>)? onFilterIncomeSelected; // money income
@@ -87,6 +88,7 @@ class CustomAppBarPage2 extends StatefulWidget {
     this.showFilterManufactureIcon = false,
     this.showFilterClientSaleIcon = false,
     this.showFilterClientReturnIcon = false,
+    this.onCustomFilterPressed,
     this.onFilterGoodsSelected,
     this.onFilterIncomeSelected,
     this.onFilterIncomingSelected,
@@ -148,7 +150,9 @@ class _CustomAppBarState extends State<CustomAppBarPage2>
         _isIncomingFiltering ||
         _isManufactureFiltering ||
         _isClientSaleFiltering ||
-        _isClientReturnFiltering;
+        _isClientReturnFiltering ||
+        (widget.onCustomFilterPressed != null &&
+            widget.currentFilters.isNotEmpty);
   }
 
   bool _orderFiltersAreActive(Map<String, dynamic> filters) {
@@ -681,6 +685,7 @@ class _CustomAppBarState extends State<CustomAppBarPage2>
         widget.showFilterManufactureIcon ||
         widget.showFilterClientSaleIcon ||
         widget.showFilterClientReturnIcon ||
+        widget.onCustomFilterPressed != null ||
         (widget.showFilterIcon && _canCreateProduct) ||
         (widget.showFilterOrderIcon && _canCreateOrder);
 
@@ -728,6 +733,14 @@ class _CustomAppBarState extends State<CustomAppBarPage2>
             ),
           // Hide all action icons when search is active — only show close button
           if (!_isSearching) ...[
+            if (widget.onCustomFilterPressed != null)
+              _buildFilterActionButton(
+                context,
+                color: widget.currentFilters.isNotEmpty
+                    ? blinkingFilterColor
+                    : context.appColors.iconPrimary,
+                onPressed: widget.onCustomFilterPressed!,
+              ),
             if (widget.showFilterIncomeIcon)
               _buildFilterActionButton(
                 context,

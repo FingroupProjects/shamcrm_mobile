@@ -5,8 +5,12 @@ abstract class OrderEvent {}
 
 class FetchOrderStatuses extends OrderEvent {
   final bool forceRefresh;
+  final bool resetChessFilters;
 
-  FetchOrderStatuses({this.forceRefresh = false});
+  FetchOrderStatuses({
+    this.forceRefresh = false,
+    this.resetChessFilters = false,
+  });
 }
 
 class FetchOrderStatusesWithFilters extends OrderEvent {
@@ -20,6 +24,8 @@ class FetchOrderStatusesWithFilters extends OrderEvent {
   final String? deliveryType;
   final List<int>? reasonForRefusalIds;
   final Map<String, List<String>>? customFieldFilters;
+  final Map<String, dynamic>? chessFilters;
+  final bool replaceChessFilters;
 
   FetchOrderStatusesWithFilters({
     this.managerIds,
@@ -32,6 +38,8 @@ class FetchOrderStatusesWithFilters extends OrderEvent {
     this.deliveryType,
     this.reasonForRefusalIds,
     this.customFieldFilters,
+    this.chessFilters,
+    this.replaceChessFilters = false,
   });
 }
 

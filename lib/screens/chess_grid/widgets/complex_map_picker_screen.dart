@@ -188,9 +188,20 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
       _currentCenter = camera.center;
       _reverseGeocodeDebounce?.cancel();
       _reverseGeocodeDebounce = Timer(const Duration(milliseconds: 500), () {
+        if (!mounted) return;
+        setState(() {});
         _reverseGeocode(_currentCenter);
       });
     }
+  }
+
+  void _placePoint(LatLng point) {
+    if (widget.isReadOnly) return;
+    HapticFeedback.selectionClick();
+    _reverseGeocodeDebounce?.cancel();
+    setState(() => _currentCenter = point);
+    _mapController.move(point, _currentZoom);
+    _reverseGeocode(point);
   }
 
   Future<void> _reverseGeocode(LatLng point) async {
@@ -631,6 +642,7 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
               maxZoom: 20,
               minZoom: 3,
               onPositionChanged: _onPositionChanged,
+              onTap: (_, point) => _placePoint(point),
             ),
             children: [
               TileLayer(

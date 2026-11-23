@@ -24,9 +24,7 @@ class OrderPaymentsCard extends StatelessWidget {
     final statusColor = payment.statusColor(colors);
     final statusText = payment.statusLabel;
 
-    final docTitle = payment.documentNumber != null && payment.documentNumber!.trim().isNotEmpty
-        ? '№${payment.documentNumber}'
-        : 'Платёж №${payment.id}';
+    final docTitle = 'Платёж №${payment.id}';
 
     final dealSubtitle = payment.orderNumber != null && payment.orderNumber!.trim().isNotEmpty
         ? 'Сделка №${payment.orderNumber}'

@@ -33,15 +33,22 @@ class Section3DPainter {
     final result = <FloorRenderInfo>[];
     final allPolys = <Poly3D>[];
 
-    final floors = building.floorCount.clamp(6, 16);
+    final floors = building.getEffectiveFloorCount(allApartments).clamp(1, 40);
     const double secWidth = 96.0;
     const double secDepth = 80.0;
-    const double floorHeight = 15.5;
+    final double floorHeight = floors * 15.5 <= 248 ? 15.5 : 248 / floors;
     const double slabHeight = 2.8;
 
     final sectionApts = allApartments
-        .where((a) => a.buildingKey == building.key && a.entrance == entrance)
-        .toList();
+        .where((a) =>
+            (a.buildingKey == building.key || (building.id != null && a.buildingId == building.id)) &&
+            a.entrance == entrance)
+        .toList()
+      ..sort((a, b) {
+        final byPosition = a.position.compareTo(b.position);
+        if (byPosition != 0) return byPosition;
+        return a.number.compareTo(b.number);
+      });
     final sectionParking = parkingSpots.where((spot) {
       return spot.buildingKey == building.key ||
           (building.id != null && spot.buildingId == building.id);
@@ -172,7 +179,17 @@ class Section3DPainter {
     }
 
     // 3. Render Status-Colored Apartment blocks on the front facade of each floor (Media 3)
-    _renderFloorFacadeUnits(canvas, size, camera, floors, floorHeight, secWidth, secDepth, sectionApts);
+    _renderFloorFacadeUnits(
+      canvas,
+      size,
+      camera,
+      floors,
+      floorHeight,
+      secWidth,
+      secDepth,
+      sectionApts,
+      isNightMode,
+    );
     if (sectionParking.isNotEmpty) {
       _renderParkingFacade(canvas, size, camera, floorHeight, secWidth, secDepth, sectionParking);
     }
@@ -201,71 +218,106 @@ class Section3DPainter {
     double secWidth,
     double secDepth,
     List<Apartment> sectionApts,
+    bool night,
   ) {
-    const int unitsPerFloor = 4;
-    const double unitW = 16.5;
-    const double unitH = 8.5;
-    final double colSpacing = secWidth / (unitsPerFloor + 1);
+    var columns = 1;
+    for (int f = 1; f <= floors; f++) {
+      final count = sectionApts.where((a) => a.floor == f).length;
+      if (count > columns) columns = count;
+    }
+    columns = columns.clamp(1, 6);
+
+    const gap = 2.4;
+    final inner = secWidth - 8;
+    final winW = ((inner - gap * (columns - 1)) / columns).clamp(3.0, 16.0);
+    final winH = (floorHeight * 0.46).clamp(4.0, 7.2);
+    final row = columns * winW + gap * (columns - 1);
+    final faceZ = (secDepth / 2) + 0.6;
 
     for (int f = 1; f <= floors; f++) {
-      final floorCenterY = (f - 1) * floorHeight + (floorHeight / 2) - 0.5;
-      final fApts = sectionApts.where((a) => a.floor == f).toList();
+      final floorY = (f - 1) * floorHeight + 3.2;
+      final fApts = sectionApts.where((a) => a.floor == f).toList()
+        ..sort((a, b) {
+          final byPosition = a.position.compareTo(b.position);
+          if (byPosition != 0) return byPosition;
+          return a.number.compareTo(b.number);
+        });
+      var cursor = -row / 2;
 
-      for (int u = 0; u < unitsPerFloor; u++) {
-        final posX = -(secWidth / 2) + ((u + 1) * colSpacing);
-        final double posZ = (secDepth / 2) + 0.6;
-
-        // Colors matching Media 3
-        Color unitColor = const Color(0xFF10B981); // Available default
-        if (u < fApts.length) {
-          final apt = fApts[u];
-          switch (apt.status) {
-            case ApartmentStatus.available:
-              unitColor = const Color(0xFF10B981); // Vibrant Green
-              break;
-            case ApartmentStatus.booked:
-              unitColor = const Color(0xFFF59E0B); // Warm Orange
-              break;
-            case ApartmentStatus.sold:
-              unitColor = const Color(0xFF94A3B8); // Slate Gray
-              break;
-            case ApartmentStatus.reserved:
-              unitColor = const Color(0xFF3B82F6); // Royal Blue
-              break;
-          }
-        } else {
-          final hash = (f * 7 + u * 13) % 4;
-          if (hash == 0) unitColor = const Color(0xFF10B981);
-          if (hash == 1) unitColor = const Color(0xFFF59E0B);
-          if (hash == 2) unitColor = const Color(0xFF94A3B8);
-          if (hash == 3) unitColor = const Color(0xFF3B82F6);
-        }
-
-        final p0 = camera.project(Vector3D(posX - unitW / 2, floorCenterY - unitH / 2, posZ), size);
-        final p1 = camera.project(Vector3D(posX + unitW / 2, floorCenterY - unitH / 2, posZ), size);
-        final p2 = camera.project(Vector3D(posX + unitW / 2, floorCenterY + unitH / 2, posZ), size);
-        final p3 = camera.project(Vector3D(posX - unitW / 2, floorCenterY + unitH / 2, posZ), size);
-
-        final unitPath = Path()
-          ..moveTo(p0.dx, p0.dy)
-          ..lineTo(p1.dx, p1.dy)
-          ..lineTo(p2.dx, p2.dy)
-          ..lineTo(p3.dx, p3.dy)
-          ..close();
-
-        // Drop shadow for apartment capsule
-        canvas.drawPath(unitPath, Paint()..color = unitColor..style = PaintingStyle.fill);
-
-        // Highlight top edge
-        canvas.drawPath(
-          unitPath,
-          Paint()
-            ..color = Colors.white.withValues(alpha: 0.45)
-            ..strokeWidth = 0.8
-            ..style = PaintingStyle.stroke,
+      for (var column = 0; column < columns; column++) {
+        _paintSectionWindow(
+          canvas: canvas,
+          size: size,
+          camera: camera,
+          centerX: cursor + winW / 2,
+          floorY: floorY,
+          faceZ: faceZ,
+          width: winW,
+          height: winH,
+          apartment: column < fApts.length ? fApts[column] : null,
+          night: night,
         );
+        cursor += winW + gap;
       }
     }
+  }
+
+  static void _paintSectionWindow({
+    required Canvas canvas,
+    required Size size,
+    required Camera3D camera,
+    required double centerX,
+    required double floorY,
+    required double faceZ,
+    required double width,
+    required double height,
+    required Apartment? apartment,
+    required bool night,
+  }) {
+    final glass = switch (apartment?.status) {
+      ApartmentStatus.available => night ? const Color(0xFF1FA971) : const Color(0xFF34D399),
+      ApartmentStatus.booked => night ? const Color(0xFFFFC14D) : const Color(0xFFF59E0B),
+      ApartmentStatus.sold => night ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+      ApartmentStatus.reserved => night ? const Color(0xFF3B82F6) : const Color(0xFF60A5FA),
+      null => night ? const Color(0xFF163044) : const Color(0xFF7FA8BE),
+    };
+    final corners = [
+      Vector3D(centerX - width / 2, floorY, faceZ),
+      Vector3D(centerX + width / 2, floorY, faceZ),
+      Vector3D(centerX + width / 2, floorY + height, faceZ),
+      Vector3D(centerX - width / 2, floorY + height, faceZ),
+    ];
+    final points = corners.map((corner) => camera.project(corner, size)).toList();
+    final path = Path()
+      ..moveTo(points[0].dx, points[0].dy)
+      ..lineTo(points[1].dx, points[1].dy)
+      ..lineTo(points[2].dx, points[2].dy)
+      ..lineTo(points[3].dx, points[3].dy)
+      ..close();
+    canvas.drawPath(path, Paint()..color = glass);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFFF4F7F8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.15,
+    );
+
+    final mullion = [
+      Vector3D(centerX - width * 0.46, floorY + height * 0.48, faceZ + 0.08),
+      Vector3D(centerX + width * 0.46, floorY + height * 0.48, faceZ + 0.08),
+      Vector3D(centerX + width * 0.46, floorY + height * 0.48 + 0.35, faceZ + 0.08),
+      Vector3D(centerX - width * 0.46, floorY + height * 0.48 + 0.35, faceZ + 0.08),
+    ].map((corner) => camera.project(corner, size)).toList();
+    canvas.drawPath(
+      Path()
+        ..moveTo(mullion[0].dx, mullion[0].dy)
+        ..lineTo(mullion[1].dx, mullion[1].dy)
+        ..lineTo(mullion[2].dx, mullion[2].dy)
+        ..lineTo(mullion[3].dx, mullion[3].dy)
+        ..close(),
+      Paint()..color = const Color(0xFFF4F7F8),
+    );
   }
 
   static void _renderParkingFacade(

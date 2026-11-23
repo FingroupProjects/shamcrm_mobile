@@ -35,6 +35,21 @@ class ComplexAddSheet extends StatefulWidget {
   State<ComplexAddSheet> createState() => _ComplexAddSheetState();
 }
 
+class _BuildingDraft {
+  final int id;
+  final name = TextEditingController();
+  final entrances = TextEditingController();
+  final floors = TextEditingController();
+
+  _BuildingDraft(this.id);
+
+  void dispose() {
+    name.dispose();
+    entrances.dispose();
+    floors.dispose();
+  }
+}
+
 class _ComplexAddSheetState extends State<ComplexAddSheet> {
   final _nameController = TextEditingController();
   final _addressController = TextEditingController();
@@ -59,6 +74,9 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
 
   bool _isLocating = false;
   bool _isSaving = false;
+  final List<_BuildingDraft> _buildings = [];
+  List<Building> _existingBuildings = [];
+  int _buildingSeq = 0;
 
   bool get _isEdit => widget.complex != null;
 
@@ -66,7 +84,12 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
   void initState() {
     super.initState();
     final c = widget.complex;
+    if (c == null) {
+      _addBuilding(notify: false);
+    }
     if (c != null) {
+      _existingBuildings = List.of(c.buildings);
+      if (_existingBuildings.isEmpty) _loadExistingBuildings(c.id);
       _nameController.text = c.name;
       _addressController.text = c.address;
       _buildingCountController.text = c.buildingCount > 0 ? c.buildingCount.toString() : '';
@@ -105,7 +128,29 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
     _salesEmailController.dispose();
     _latController.dispose();
     _lngController.dispose();
+    for (final building in _buildings) {
+      building.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _loadExistingBuildings(int complexId) async {
+    try {
+      final buildings = await ChessGridController.instance.buildingsOf(complexId);
+      if (!mounted) return;
+      setState(() => _existingBuildings = buildings);
+    } catch (_) {}
+  }
+
+  void _addBuilding({bool notify = true}) {
+    final draft = _BuildingDraft(++_buildingSeq);
+    _buildings.add(draft);
+    if (notify && mounted) setState(() {});
+  }
+
+  void _removeBuilding(_BuildingDraft draft) {
+    setState(() => _buildings.remove(draft));
+    draft.dispose();
   }
 
   Future<void> _detectCurrentLocation() async {
@@ -543,7 +588,10 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
                       _endTime = endTime;
                     },
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 8),
+                  _buildBuildingsSection(colors),
+                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
 
                   // Submit button in Lead style
                   SizedBox(
@@ -589,6 +637,150 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
     );
   }
 
+  Widget _buildBuildingsSection(dynamic colors) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Корпуса / Дома',
+                style: TextStyle(
+                  fontFamily: 'Gilroy',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _isSaving ? null : () => _addBuilding(),
+              icon: Icon(Icons.add_rounded, size: 18, color: colors.buttonPrimaryBg),
+              label: Text(
+                'Добавить корпус',
+                style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 13, color: colors.buttonPrimaryBg),
+              ),
+            ),
+          ],
+        ),
+        if (_existingBuildings.isEmpty && _buildings.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Добавьте хотя бы один корпус',
+              style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.error),
+            ),
+          ),
+        for (final building in _existingBuildings) ...[
+          _existingBuildingCard(colors, building),
+          const SizedBox(height: 10),
+        ],
+        for (var i = 0; i < _buildings.length; i++) ...[
+          _buildingCard(colors, _buildings[i], _existingBuildings.length + i + 1),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  Widget _existingBuildingCard(dynamic colors, Building building) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.borderSubtle.withValues(alpha: 0.8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            building.name,
+            style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Подъездов: ${building.entranceCount} · Этажей: ${building.floorCount}',
+            style: TextStyle(fontFamily: 'Gilroy', fontSize: 13, fontWeight: FontWeight.w500, color: colors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildingCard(dynamic colors, _BuildingDraft building, int index) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.borderSubtle.withValues(alpha: 0.8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Корпус $index',
+                  style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary),
+                ),
+              ),
+              IconButton(
+                onPressed: _isSaving ? null : () => _removeBuilding(building),
+                icon: Icon(Icons.delete_outline_rounded, color: colors.error, size: 20),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+          RequiredFieldSlot(
+            invalid: _missingFields.contains('building_${building.id}_name'),
+            focus: _firstMissingField == 'building_${building.id}_name',
+            pulse: _fieldErrorPulse,
+            message: 'Укажите название корпуса',
+            child: CustomTextField(
+              controller: building.name,
+              label: 'Название корпуса *',
+              hintText: 'Введите название',
+              hasError: _missingFields.contains('building_${building.id}_name'),
+            ),
+          ),
+          const SizedBox(height: 10),
+          RequiredFieldSlot(
+            invalid: _missingFields.contains('building_${building.id}_entrances'),
+            focus: _firstMissingField == 'building_${building.id}_entrances',
+            pulse: _fieldErrorPulse,
+            message: 'Укажите количество',
+            child: CustomTextField(
+              controller: building.entrances,
+              label: 'Количество подъездов *',
+              hintText: 'Укажите количество',
+              keyboardType: TextInputType.number,
+              hasError: _missingFields.contains('building_${building.id}_entrances'),
+            ),
+          ),
+          const SizedBox(height: 10),
+          RequiredFieldSlot(
+            invalid: _missingFields.contains('building_${building.id}_floors'),
+            focus: _firstMissingField == 'building_${building.id}_floors',
+            pulse: _fieldErrorPulse,
+            message: 'Укажите количество',
+            child: CustomTextField(
+              controller: building.floors,
+              label: 'Количество этажей *',
+              hintText: 'Укажите количество',
+              keyboardType: TextInputType.number,
+              hasError: _missingFields.contains('building_${building.id}_floors'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _handleSubmit() async {
     final name = _nameController.text.trim();
     final address = _addressController.text.trim();
@@ -596,6 +788,14 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
     final missing = <String>[];
     if (name.isEmpty) missing.add('name');
     if (address.isEmpty) missing.add('address');
+    if (_existingBuildings.isEmpty && _buildings.isEmpty) missing.add('buildings');
+    for (final building in _buildings) {
+        if (building.name.text.trim().isEmpty) missing.add('building_${building.id}_name');
+        final entrances = int.tryParse(building.entrances.text.trim()) ?? 0;
+        final floors = int.tryParse(building.floors.text.trim()) ?? 0;
+        if (entrances <= 0) missing.add('building_${building.id}_entrances');
+        if (floors <= 0) missing.add('building_${building.id}_floors');
+    }
 
     if (missing.isNotEmpty) {
       setState(() {
@@ -640,12 +840,20 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
     setState(() => _isSaving = true);
 
     try {
+      final newBuildings = [
+        for (final building in _buildings)
+          (
+            name: building.name.text.trim(),
+            entrances: int.parse(building.entrances.text.trim()),
+            floors: int.parse(building.floors.text.trim()),
+          ),
+      ];
       if (_isEdit) {
-        await ChessGridController.instance.editComplex(
+        final warning = await ChessGridController.instance.editComplex(
           id: widget.complex!.id,
           name: name,
           address: address,
-          buildingCount: buildingCount,
+          buildingCount: _existingBuildings.length + newBuildings.length,
           salesAddress: _salesAddressController.text.trim(),
           phone: phoneToSave,
           email: _salesEmailController.text.trim(),
@@ -655,21 +863,22 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
           lat: lat,
           lng: lng,
           photos: _photos,
+          buildings: newBuildings,
         );
 
         if (mounted) {
           Navigator.pop(context);
           showCustomSnackBar(
             context: context,
-            message: 'Жилой комплекс «$name» успешно обновлен!',
-            isSuccess: true,
+            message: warning ?? 'Жилой комплекс «$name» успешно обновлен!',
+            isSuccess: warning == null,
           );
         }
       } else {
-        await ChessGridController.instance.addComplex(
+        final warning = await ChessGridController.instance.addComplex(
           name: name,
           address: address,
-          buildingCount: buildingCount,
+          buildingCount: _buildings.isEmpty ? buildingCount : _buildings.length,
           salesAddress: _salesAddressController.text.trim(),
           phone: phoneToSave,
           email: _salesEmailController.text.trim(),
@@ -679,14 +888,15 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
           lat: lat,
           lng: lng,
           photos: _photos,
+          buildings: newBuildings,
         );
 
         if (mounted) {
           Navigator.pop(context);
           showCustomSnackBar(
             context: context,
-            message: 'Жилой комплекс «$name» успешно создан!',
-            isSuccess: true,
+            message: warning ?? 'Жилой комплекс «$name» успешно создан!',
+            isSuccess: warning == null,
           );
         }
       }

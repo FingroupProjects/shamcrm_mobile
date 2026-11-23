@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
+import 'package:crm_task_manager/models/page_2/order_card.dart' as deal;
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/complex_photo_store.dart';
 
@@ -17,6 +17,8 @@ class ChessGridController extends ChangeNotifier {
   }
 
   final ApiService _apiService = ApiService();
+  final Map<int, deal.Order> _ordersByGoodId = {};
+  deal.Order? getOrderByGoodId(int goodId) => _ordersByGoodId[goodId];
 
   List<ResidentialComplex> complexes = [];
   List<Apartment> apartments = [];
@@ -464,7 +466,18 @@ class ChessGridController extends ChangeNotifier {
     return position;
   }
 
-  Future<void> addApartment(Apartment apt, {List<int>? copyToFloors}) async {
+  String _numberOnFloor(String number, int sourceFloor, int targetFloor) {
+    final raw = number.trim();
+    final source = sourceFloor.toString();
+    if (raw.startsWith(source) && raw.length > source.length) {
+      return '$targetFloor${raw.substring(source.length)}';
+    }
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    final suffix = digits.isEmpty ? '01' : digits.padLeft(2, '0');
+    return '$targetFloor$suffix';
+  }
+
+  Future<String?> addApartment(Apartment apt, {List<int>? copyToFloors}) async {
     final building = complex.buildings.firstWhereOrNull((item) => item.key == apt.buildingKey);
     final complexId = _selectedComplexId > 0
         ? _selectedComplexId
@@ -488,44 +501,52 @@ class ChessGridController extends ChangeNotifier {
       throw Exception('У корпуса нет идентификатора, квартиру создать нельзя');
     }
 
-    await _apiService.createApartmentGood(
-      buildingId: targetBuildingId,
-      entranceId: placed.entranceId,
-      entrance: placed.entrance,
-      residentialComplexId: complexId,
-      number: placed.number,
-      floor: placed.floor,
-      rooms: placed.rooms,
-      totalArea: placed.totalArea,
-      livingArea: placed.livingArea,
-      kitchenArea: placed.kitchenArea,
-      totalPrice: placed.totalPrice,
-      pricePerSqm: placed.pricePerSqm,
-      type: placed.type,
-      apartmentType: placed.type,
-      status: placed.status,
-      position: placed.position,
-      buildingKey: placed.buildingKey,
-      buildingName: placed.buildingName,
-    );
+    final maxFloor = building?.floorCount ?? placed.floor;
+    final floors = <int>{placed.floor};
+    for (final floor in copyToFloors ?? const <int>[]) {
+      if (floor >= 1 && floor <= maxFloor) floors.add(floor);
+    }
+    final ordered = floors.toList()..sort();
+
+    Future<void> createOnFloor(int floor) {
+      return _apiService.createApartmentGood(
+        buildingId: targetBuildingId,
+        entranceId: placed.entranceId,
+        entrance: placed.entrance,
+        residentialComplexId: complexId,
+        number: floor == placed.floor ? placed.number : _numberOnFloor(placed.number, placed.floor, floor),
+        floor: floor,
+        rooms: placed.rooms,
+        totalArea: placed.totalArea,
+        livingArea: placed.livingArea,
+        kitchenArea: placed.kitchenArea,
+        totalPrice: placed.totalPrice,
+        pricePerSqm: placed.pricePerSqm,
+        type: placed.type,
+        apartmentType: placed.type,
+        status: placed.status,
+        position: placed.position,
+        buildingKey: placed.buildingKey,
+        buildingName: placed.buildingName,
+      );
+    }
+
+    await createOnFloor(placed.floor);
+    final failed = <int>[];
+    for (final floor in ordered) {
+      if (floor == placed.floor) continue;
+      try {
+        await createOnFloor(floor);
+      } catch (_) {
+        failed.add(floor);
+      }
+    }
 
     // Сервер сам раскладывает квартиры по ячейкам. Повторяем ту же загрузку,
     // что при входе на экран, иначе локальная копия мелькает и пропадает.
     await loadComplexDetails(complexId);
-
-    if (copyToFloors != null && copyToFloors.isNotEmpty) {
-      int maxId = apartments.isNotEmpty ? apartments.map((a) => a.id).fold(0, max) : 0;
-      for (final f in copyToFloors) {
-        if (f == placed.floor) continue;
-        final copy = placed.copyWith(
-          id: ++maxId,
-          floor: f,
-          number: '${placed.number}-$f',
-        );
-        apartments.add(copy.copyWith(position: _freePosition(copy)));
-      }
-      notifyListeners();
-    }
+    if (failed.isEmpty) return null;
+    return 'Квартира создана. Не удалось скопировать на этажи: ${failed.join(', ')}';
   }
 
   void updateApartment(Apartment apt) {
@@ -537,7 +558,20 @@ class ChessGridController extends ChangeNotifier {
   }
 
   Future<Apartment> loadApartmentById(Apartment current) async {
-    final raw = await _apiService.getGoodById(current.id);
+    final goodFuture = _apiService.getGoodById(current.id);
+    final orderFuture = _apiService.getOrderByGoodId(current.id);
+
+    final raw = await goodFuture;
+    deal.Order? order;
+    try {
+      order = await orderFuture;
+      if (order != null) {
+        _ordersByGoodId[current.id] = order;
+      }
+    } catch (e) {
+      debugPrint('loadApartmentById: getOrderByGoodId error: $e');
+    }
+
     final data = raw['good'] is Map
         ? Map<String, dynamic>.from(raw['good'] as Map)
         : raw;
@@ -576,7 +610,8 @@ class ChessGridController extends ChangeNotifier {
       entranceId: fresh.entranceId ?? current.entranceId,
       position: sent(['position', 'позиция', 'apartment_position']) ? fresh.position : current.position,
       variantId: fresh.variantId ?? current.variantId,
-      orderId: fresh.orderId ?? current.orderId,
+      orderId: order?.id ?? fresh.orderId ?? current.orderId,
+      order: order ?? current.order,
     );
 
     updateApartment(merged);
@@ -756,7 +791,7 @@ class ChessGridController extends ChangeNotifier {
   // Complex Management (TZ section 1)
   // ─────────────────────────────────────────────────────────────────────────
 
-  Future<bool> addComplex({
+  Future<String?> addComplex({
     required String name,
     required String address,
     int buildingCount = 1,
@@ -769,13 +804,14 @@ class ChessGridController extends ChangeNotifier {
     double? lat,
     double? lng,
     List<String>? photos,
+    List<({String name, int entrances, int floors})> buildings = const [],
   }) async {
     final payload = {
       'name': name,
       'address': address,
       'latitude': (lat ?? 41.311081).toString(),
       'longitude': (lng ?? 69.240562).toString(),
-      'number_of_buildings': buildingCount,
+      'number_of_buildings': buildings.isNotEmpty ? buildings.length : buildingCount,
       'sales_department_address': (salesAddress != null && salesAddress.isNotEmpty)
           ? salesAddress
           : address,
@@ -798,6 +834,22 @@ class ChessGridController extends ChangeNotifier {
         payload,
         filePaths: photos,
       );
+      final failedBuildings = <String>[];
+      for (final building in buildings) {
+        try {
+          await _apiService.createBuilding({
+            'name': building.name,
+            'residential_complex_id': created.id,
+            'number_of_entrances': building.entrances,
+            'number_of_floors': building.floors,
+            'number_of_apartments_per_floor': 1,
+            'type_of_floors': ['Евроремонт'],
+            'apartment_types': ['Евроремонт'],
+          });
+        } catch (_) {
+          failedBuildings.add(building.name);
+        }
+      }
       List<String> effectivePhotos = created.photos;
       if (photos != null && photos.isNotEmpty) {
         effectivePhotos = await ComplexPhotoStore.savePhotos(created.id, photos);
@@ -805,14 +857,19 @@ class ChessGridController extends ChangeNotifier {
       complexes.insert(0, created.copyWith(photos: effectivePhotos));
       selectComplex(created.id);
       await loadDataFromApi(showLoading: false);
-      return true;
+      if (failedBuildings.isEmpty) return null;
+      return 'ЖК создан. Не удалось добавить корпуса: ${failedBuildings.join(', ')}';
     } catch (e) {
       debugPrint('ChessGridController.addComplex API error: $e');
       rethrow;
     }
   }
 
-  Future<bool> editComplex({
+  Future<List<Building>> buildingsOf(int complexId) {
+    return _apiService.getBuildings(residentialComplexId: complexId);
+  }
+
+  Future<String?> editComplex({
     required int id,
     required String name,
     required String address,
@@ -826,6 +883,7 @@ class ChessGridController extends ChangeNotifier {
     double? lat,
     double? lng,
     List<String>? photos,
+    List<({String name, int entrances, int floors})> buildings = const [],
   }) async {
     final payload = {
       'name': name,
@@ -851,6 +909,22 @@ class ChessGridController extends ChangeNotifier {
     };
 
     try {
+      final failedBuildings = <String>[];
+      for (final building in buildings) {
+        try {
+          await _apiService.createBuilding({
+            'name': building.name,
+            'residential_complex_id': id,
+            'number_of_entrances': building.entrances,
+            'number_of_floors': building.floors,
+            'number_of_apartments_per_floor': 1,
+            'type_of_floors': ['Евроремонт'],
+            'apartment_types': ['Евроремонт'],
+          });
+        } catch (_) {
+          failedBuildings.add(building.name);
+        }
+      }
       final updated = await _apiService.updateResidentialComplex(
         id,
         payload,
@@ -866,7 +940,8 @@ class ChessGridController extends ChangeNotifier {
       }
       notifyListeners();
       await loadDataFromApi(showLoading: false);
-      return true;
+      if (failedBuildings.isEmpty) return null;
+      return 'ЖК сохранён. Не удалось добавить корпуса: ${failedBuildings.join(', ')}';
     } catch (e) {
       debugPrint('ChessGridController.updateComplex API error: $e');
       rethrow;

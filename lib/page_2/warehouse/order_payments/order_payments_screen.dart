@@ -7,9 +7,11 @@ import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart
 import 'package:crm_task_manager/custom_widget/animation.dart';
 import 'package:crm_task_manager/custom_widget/custom_app_bar.dart';
 import 'package:crm_task_manager/models/page_2/order_payment_model.dart';
+// import 'package:crm_task_manager/screens/notifications_screen.dart';
 import 'package:crm_task_manager/page_2/warehouse/order_payments/create_order_payment_screen.dart';
 import 'package:crm_task_manager/page_2/warehouse/order_payments/order_payment_details_screen.dart';
 import 'package:crm_task_manager/page_2/warehouse/order_payments/order_payments_card.dart';
+import 'package:crm_task_manager/page_2/warehouse/order_payments/order_payments_filter_screen.dart';
 import 'package:crm_task_manager/page_2/warehouse/order_payments/widgets/pinned_order_payment_total.dart';
 import 'package:crm_task_manager/page_2/widgets/document_confirm_dialog.dart';
 import 'package:crm_task_manager/screens/profile/profile_screen.dart';
@@ -19,10 +21,12 @@ import 'package:flutter/material.dart';
 
 class OrderPaymentsScreen extends StatefulWidget {
   final int? organizationId;
+  final VoidCallback? onOpenReport;
 
   const OrderPaymentsScreen({
     super.key,
     this.organizationId,
+    this.onOpenReport,
   });
 
   @override
@@ -42,6 +46,7 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
   int _currentPage = 1;
 
   String? _searchQuery;
+  Map<String, dynamic> _filters = {};
   Timer? _debounceTimer;
   bool _isClickAvatarIcon = false;
 
@@ -116,6 +121,25 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
         page: page,
         perPage: 50,
         search: _searchQuery,
+        dateFrom: _filters['created_at_from']?.toString(),
+        dateTo: _filters['created_at_to']?.toString(),
+        status: _filters['status']?.toString(),
+        paymentStatus: _filters['payment_status']?.toString(),
+        residentialComplexId: int.tryParse(_filters['residential_complex_id']?.toString() ?? ''),
+        buildingId: int.tryParse(_filters['building_id']?.toString() ?? ''),
+        goodId: int.tryParse(_filters['good_id']?.toString() ?? ''),
+        managerIds: (_filters['manager_ids'] as List?)
+            ?.map((id) => int.tryParse(id.toString()))
+            .whereType<int>()
+            .toList(),
+        leadIds: (_filters['lead_ids'] as List?)
+            ?.map((id) => int.tryParse(id.toString()))
+            .whereType<int>()
+            .toList(),
+        authorIds: (_filters['author_ids'] as List?)
+            ?.map((id) => int.tryParse(id.toString()))
+            .whereType<int>()
+            .toList(),
       );
 
       if (!mounted) return;
@@ -156,6 +180,25 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
       });
       _fetchPayments(page: 1, forceRefresh: true);
     });
+  }
+
+  void _openFilter() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OrderPaymentsFilterScreen(
+          initialFilters: _filters,
+          onApply: (filters) {
+            setState(() => _filters = filters);
+            _fetchPayments(page: 1, forceRefresh: true);
+          },
+          onReset: () {
+            setState(() => _filters = {});
+            _fetchPayments(page: 1, forceRefresh: true);
+          },
+        ),
+      ),
+    );
   }
 
   void _clearSearch() {
@@ -212,7 +255,98 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
         shadowColor: Colors.transparent,
         automaticallyImplyLeading: false,
         title: CustomAppBar(
-          title: _isClickAvatarIcon ? 'Настройки' : 'Отчет платежей',
+          title: _isClickAvatarIcon
+              ? 'Настройки'
+              : (widget.onOpenReport != null ? 'Платежи' : 'Отчет платежей'),
+          showMenuIcon: widget.onOpenReport == null,
+          showNotification: widget.onOpenReport == null,
+          showNotificationInMenu: widget.onOpenReport == null,
+          onFilterMenuPressed: widget.onOpenReport == null ? _openFilter : null,
+          hasActiveFilterMenu: _filters.isNotEmpty,
+          menuOverride: widget.onOpenReport == null
+              ? null
+              : PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  position: PopupMenuPosition.under,
+                  icon: Icon(
+                    Icons.more_vert,
+                    color: _filters.isNotEmpty ? colors.buttonPrimaryBg : colors.textPrimary,
+                  ),
+                  color: colors.surfacePrimary,
+                  onSelected: (value) {
+                    if (value == 'filter') {
+                      _openFilter();
+                    // } else if (value == 'notifications') {
+                    //   Navigator.push(
+                    //     context,
+                    //     MaterialPageRoute(builder: (_) => NotificationsScreen()),
+                    //   );
+                    } else if (value == 'report') {
+                      widget.onOpenReport?.call();
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'filter',
+                      child: Row(
+                        children: [
+                          Image.asset(
+                            'assets/icons/AppBar/filter.png',
+                            width: 22,
+                            height: 22,
+                            color: _filters.isNotEmpty ? colors.buttonPrimaryBg : colors.textPrimary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Фильтр',
+                            style: TextStyle(
+                              fontFamily: 'Gilroy',
+                              fontWeight: FontWeight.w600,
+                              color: _filters.isNotEmpty ? colors.buttonPrimaryBg : colors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // PopupMenuItem(
+                    //   value: 'notifications',
+                    //   child: Row(
+                    //     children: [
+                    //       Image.asset(
+                    //         'assets/icons/AppBar/notification.png',
+                    //         width: 22,
+                    //         height: 22,
+                    //         color: colors.textPrimary,
+                    //       ),
+                    //       const SizedBox(width: 8),
+                    //       Text('Уведомление', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, color: colors.textPrimary)),
+                    //     ],
+                    //   ),
+                    // ),
+                    PopupMenuItem(
+                      value: 'report',
+                      child: Row(
+                        children: [
+                          Image.asset(
+                            'assets/icons/MyNavBar/dashboards.png',
+                            width: 22,
+                            height: 22,
+                            color: colors.textPrimary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Отчет',
+                            style: TextStyle(
+                              fontFamily: 'Gilroy',
+                              fontWeight: FontWeight.w600,
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
           onClickProfileAvatar: () {
             if (mounted) {
               setState(() {
@@ -241,7 +375,6 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
           showFilterIconCallCenter: false,
           showFilterIconEvent: false,
           showFilterIconChat: false,
-          showMenuIcon: true,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
             onPressed: () => Navigator.pop(context),

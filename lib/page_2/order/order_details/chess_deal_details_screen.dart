@@ -4,14 +4,14 @@ import 'package:crm_task_manager/bloc/page_2_BLOC/order_status/order_status_bloc
 import 'package:crm_task_manager/bloc/page_2_BLOC/order_status/order_status_event.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/app_field_style.dart';
+import 'package:crm_task_manager/custom_widget/file_utils.dart';
 import 'package:crm_task_manager/models/page_2/order_card.dart';
 import 'package:crm_task_manager/models/page_2/order_status_model.dart';
 import 'package:crm_task_manager/page_2/order/order_details/deal_contracts_section.dart';
 import 'package:crm_task_manager/page_2/order/order_details/deal_installment_section.dart';
 import 'package:crm_task_manager/page_2/order/order_details/new_chess_deal_screen.dart';
 import 'package:crm_task_manager/page_2/order/order_details/residential_deal_store.dart';
-import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart' as cm;
-import 'package:crm_task_manager/screens/chess_grid/widgets/payment_schedule_sheet.dart';
+import 'package:crm_task_manager/screens/lead/tabBar/lead_details_screen.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -60,6 +60,8 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
   List<OrderStatus> _statuses = [];
   bool _isUpdatingStatus = false;
   bool _wasEdited = false;
+  final bool _isDownloading = false;
+  final Map<int, double> _downloadProgress = {};
 
   @override
   void initState() {
@@ -166,6 +168,36 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
     }
   }
 
+  void _openLead() {
+    if (_order.lead.id == 0) {
+      showCustomSnackBar(context: context, message: 'Лид не найден', isSuccess: false);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LeadDetailsScreen(
+          leadId: _order.lead.id.toString(),
+          leadName: _order.lead.name,
+          leadStatus: '',
+          statusId: 0,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openOrderFile(OrderFile file) async {
+    if (file.path.trim().isEmpty || _isDownloading) return;
+    await FileUtils.showFile(
+      context: context,
+      fileUrl: file.path,
+      fileId: file.id,
+      setState: setState,
+      downloadProgress: _downloadProgress,
+      isDownloading: _isDownloading,
+      apiService: _api,
+    );
+  }
+
   void _makeCall(String phone) async {
     final clean = phone.replaceAll(RegExp(r'[^0-9+]'), '');
     if (clean.isEmpty) return;
@@ -173,63 +205,6 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     }
-  }
-
-  void _openPaymentSchedule() {
-    final d = _dealData;
-    if (d == null) return;
-
-    final down = d.downPayment ?? 0;
-    final total = d.sum ?? _order.sum ?? 0;
-    final months = d.installmentMonths ?? 12;
-    final installment = (total - down).clamp(0.0, double.infinity);
-
-    DateTime? firstDueDate;
-    if (d.firstPaymentDate != null && d.firstPaymentDate!.isNotEmpty) {
-      try {
-        firstDueDate = DateFormat('dd/MM/yyyy').parse(d.firstPaymentDate!);
-      } catch (_) {
-        try {
-          firstDueDate = DateTime.parse(d.firstPaymentDate!);
-        } catch (_) {}
-      }
-    }
-
-    final scheduleOrder = cm.Order(
-      id: _order.id.toString(),
-      complexId: 1,
-      buyerName: d.ownerName.isNotEmpty ? d.ownerName : _order.lead.name,
-      buyerPhone: _order.phone.isNotEmpty
-          ? _order.phone
-          : (d.phone?.isNotEmpty == true
-              ? d.phone!
-              : (_order.lead.phone.isNotEmpty ? _order.lead.phone : '')),
-      buyerEmail: '',
-      manager: _order.manager?.name ?? '',
-      dealType: d.dealType == 'mixed' ? cm.DealType.mixed : cm.DealType.installment,
-      price: total,
-      status: cm.OrderStatus.inProgress,
-      currency: d.cleanCurrencySymbol,
-      ownerFullName: d.ownerName,
-      paymentDetails: cm.PaymentDetails(
-        downPayment: down,
-        months: months,
-        installmentSum: installment,
-        monthlyPayment: months > 0 ? installment / months : 0,
-        barterSubject: d.barterNote,
-        barterAmount: d.barterAmount ?? 0,
-        schedule: cm.PaymentDetails.generateSchedule(
-          totalInstallmentSum: installment,
-          months: months,
-          firstDueDate: firstDueDate,
-        ),
-      ),
-    );
-
-    PaymentScheduleSheet.show(
-      context: context,
-      order: scheduleOrder,
-    );
   }
 
   String _formatPrice(double? price) {
@@ -328,6 +303,8 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
                       // Owner Details (Passport, INN, Address)
                       _buildOwnerCard(colors, d),
                       const SizedBox(height: 14),
+                      _buildFilesCard(colors),
+                      const SizedBox(height: 14),
 
                       // Deal & Payment Parameters (Installment / Mixed)
                       _buildPaymentCard(colors, d),
@@ -335,20 +312,11 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
                         const SizedBox(height: 14),
                         DealInstallmentSection(
                           orderId: widget.orderId,
-                          buyerName: (d?.ownerName.isNotEmpty == true) ? d!.ownerName : _order.lead.name,
-                          buyerPhone: _order.phone,
                           currency: '',
                         ),
                       ],
                       const SizedBox(height: 14),
-                      DealContractsSection(
-                        orderId: widget.orderId,
-                        orderNumber: _order.orderNumber,
-                        buyerName: (d?.ownerName.isNotEmpty == true) ? d!.ownerName : _order.lead.name,
-                        buyerPhone: _order.phone.isNotEmpty ? _order.phone : (d?.phone ?? ''),
-                        buyerPassport: d?.passport ?? '',
-                        buyerAddress: d?.residenceAddress ?? '',
-                      ),
+                      DealContractsSection(orderId: widget.orderId),
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -619,7 +587,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildInfoRow('Клиент (Лид)', _order.lead.name.isNotEmpty ? _order.lead.name : '—', colors),
+          _buildLeadRow(colors),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -668,6 +636,128 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
             managerName.isNotEmpty ? managerName : 'Не назначен',
             colors,
           ),
+          const SizedBox(height: 8),
+          _buildInfoRow(
+            'Автор',
+            (_order.authorName ?? '').trim().isEmpty ? '—' : _order.authorName!.trim(),
+            colors,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLeadRow(dynamic colors) {
+    final name = _order.lead.name.trim().isEmpty ? '—' : _order.lead.name.trim();
+    final canOpen = _order.lead.id != 0;
+    return GestureDetector(
+      onTap: canOpen ? _openLead : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Клиент (Лид):',
+            style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.textSecondary),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Gilroy',
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: colors.textPrimary,
+                decoration: canOpen ? TextDecoration.underline : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilesCard(dynamic colors) {
+    final files = _order.files.where((file) => file.name.trim().isNotEmpty || file.path.trim().isNotEmpty).toList();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surfacePrimary,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.borderSubtle.withValues(alpha: 0.5)),
+        boxShadow: context.appShadows.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Файлы',
+            style: TextStyle(
+              fontFamily: 'Gilroy',
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (files.isEmpty)
+            Text(
+              'Файл не прикреплён',
+              style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.textSecondary),
+            )
+          else
+            SizedBox(
+              height: 120,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: files.length,
+                itemBuilder: (context, index) {
+                  final file = files[index];
+                  final extension = file.name.contains('.') ? file.name.split('.').last.toLowerCase() : 'file';
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: GestureDetector(
+                      onTap: file.path.trim().isEmpty || _isDownloading ? null : () => _openOrderFile(file),
+                      child: SizedBox(
+                        width: 100,
+                        child: Column(
+                          children: [
+                            Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Image.asset(
+                                  'assets/icons/files/$extension.png',
+                                  width: 60,
+                                  height: 60,
+                                  errorBuilder: (_, __, ___) => Image.asset('assets/icons/files/file.png', width: 60, height: 60),
+                                ),
+                                if (_downloadProgress.containsKey(file.id))
+                                  CircularProgressIndicator(
+                                    value: _downloadProgress[file.id],
+                                    strokeWidth: 3,
+                                    color: colors.buttonPrimaryBg,
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              file.name.trim().isEmpty ? 'Файл' : file.name.trim(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 12, fontFamily: 'Gilroy', color: colors.textPrimary),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );
@@ -813,26 +903,6 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
                 _buildInfoRow('Примечание к бартеру', barterNote, colors),
               ],
             ],
-
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _openPaymentSchedule,
-                icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                label: const Text(
-                  'Посмотреть график платежей',
-                  style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colors.buttonPrimaryBg,
-                  foregroundColor: colors.buttonPrimaryFg,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  elevation: 0,
-                ),
-              ),
-            ),
           ],
         ],
       ),

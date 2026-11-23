@@ -73,65 +73,37 @@ class FloorPlan3DPainter {
       camera: camera,
     ));
 
-    // 2. Prepare 4 solid volumetric apartment blocks on the slab
-    // 2x2 grid matching Media 4:
-    // Top-Left:     № 11071 (Gray - Sold)
-    // Top-Right:    № 11072 (Green - Available)
-    // Bottom-Left:  № 11073 (Teal/Turquoise - Reserved, highlighted)
-    // Bottom-Right: № 11074 (Warm Orange - Booked)
-    const double aptW = 58.0;
-    const double aptD = 52.0;
-    const double aptH = 15.0; // Solid wall thickness
+    final displayUnits = List<Apartment>.from(floorApartments)
+      ..sort((a, b) {
+        final byPosition = a.position.compareTo(b.position);
+        if (byPosition != 0) return byPosition;
+        return a.number.compareTo(b.number);
+      });
+    final positions = <Vector3D>[];
+    const double aptH = 15.0;
+    var aptW = 58.0;
+    var aptD = 52.0;
 
-    const double offsetX = 34.0;
-    const double offsetZ = 30.0;
-
-    final positions = [
-      const Vector3D(-offsetX, slabThickness + (aptH / 2), -offsetZ), // Top-Left
-      const Vector3D(offsetX, slabThickness + (aptH / 2), -offsetZ),  // Top-Right
-      const Vector3D(-offsetX, slabThickness + (aptH / 2), offsetZ),  // Bottom-Left (Selected)
-      const Vector3D(offsetX, slabThickness + (aptH / 2), offsetZ),   // Bottom-Right
-    ];
-
-    // Guarantee 4 authentic units
-    final displayUnits = <Apartment>[];
-    for (int i = 0; i < 4; i++) {
-      if (i < floorApartments.length) {
-        displayUnits.add(floorApartments[i]);
-      } else {
-        final num = '${floor * 1000 + (entrance * 100) + 71 + i}';
-        displayUnits.add(Apartment(
-          id: 990000 + i,
-          number: num,
-          status: i == 0
-              ? ApartmentStatus.sold
-              : i == 1
-                  ? ApartmentStatus.available
-                  : i == 2
-                      ? ApartmentStatus.reserved
-                      : ApartmentStatus.booked,
-          type: '3-комнатная',
-          rooms: i == 0 ? 3 : (i % 2) + 2,
-          totalArea: 86.0 - (i * 8.0),
-          livingArea: 52.0,
-          kitchenArea: 14.0,
-          pricePerSqm: 845,
-          totalPrice: 73000,
-          currency: '\$',
-          floor: floor,
-          entrance: entrance,
-          buildingKey: building.key,
-          buildingName: building.name,
-        ));
+    if (displayUnits.isNotEmpty) {
+      final count = displayUnits.length;
+      final cols = count <= 2 ? count : (count <= 8 ? 4 : 6);
+      final rows = (count / cols).ceil();
+      const gap = 6.0;
+      aptW = ((slabWidth - 20) - gap * (cols - 1)) / cols;
+      aptD = ((slabDepth - 20) - gap * (rows - 1)) / rows;
+      for (var i = 0; i < count; i++) {
+        final col = i % cols;
+        final row = i ~/ cols;
+        final x = -((cols - 1) * (aptW + gap)) / 2 + col * (aptW + gap);
+        final z = -((rows - 1) * (aptD + gap)) / 2 + row * (aptD + gap);
+        positions.add(Vector3D(x, slabThickness + (aptH / 2), z));
       }
     }
 
-    // Generate solid 3D cuboids for each apartment
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < displayUnits.length; i++) {
       final apt = displayUnits[i];
       final pos = positions[i];
-      final isSelected = selectedApartment?.id == apt.id ||
-          (selectedApartment == null && i == 2); // Default selected bottom-left unit (Media 4)
+      final isSelected = selectedApartment?.id == apt.id;
 
       // Solid architectural colors from Three.js Web (Media 4)
       Color topColor;

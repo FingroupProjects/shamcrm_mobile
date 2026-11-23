@@ -193,11 +193,15 @@ extension ApiWarehouseOrdersX on ApiService {
     }
   }
 
-  Future<List<OrderStatus>> getOrderStatuses() async {
+  Future<List<OrderStatus>> getOrderStatuses({
+    Map<String, dynamic>? chessFilters,
+  }) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
 
     // Используем _appendQueryParams для добавления organization_id и sales_funnel_id
-    final path = await _appendQueryParams('/order-status');
+    final path = await _appendQueryParams(
+      withChessDealFilters('/order-status', chessFilters),
+    );
     if (kDebugMode) {
       //debugPrint('ApiService: getOrderStatuses - Generated path: $path');
     }
@@ -252,6 +256,7 @@ extension ApiWarehouseOrdersX on ApiService {
     String? deliveryType,
     List<int>? reasonForRefusalIds,
     Map<String, List<String>>? customFieldFilters,
+    Map<String, dynamic>? chessFilters,
   }) async {
     String url = '/order';
     url += '?page=$page&per_page=$perPage';
@@ -309,6 +314,8 @@ extension ApiWarehouseOrdersX on ApiService {
         index++;
       });
     }
+
+    url = withChessDealFilters(url, chessFilters);
 
     // Используем _appendQueryParams для добавления organization_id и sales_funnel_id
     final path = await _appendQueryParams(url);
@@ -1485,4 +1492,38 @@ extension ApiWarehouseOrdersX on ApiService {
           'Ошибка загрузки вариантов товаров: ${response.statusCode}');
     }
   }
+}
+
+/// Параметры фильтра сделок шахматки. Лишние ключи игнорируются.
+String withChessDealFilters(String url, Map<String, dynamic>? filters) {
+  if (filters == null || filters.isEmpty) return url;
+
+  final params = <String>[];
+  void put(String key) {
+    final value = filters[key]?.toString().trim() ?? '';
+    if (value.isEmpty) return;
+    params.add('$key=${Uri.encodeQueryComponent(value)}');
+  }
+
+  put('rooms');
+  put('created_at');
+  put('price_from');
+  put('price_to');
+  put('total_area_from');
+  put('total_area_to');
+  put('price_per_m2_from');
+  put('price_per_m2_to');
+  put('client_id');
+
+  final managers = filters['managerIds'];
+  if (managers is List) {
+    for (final id in managers) {
+      final value = id.toString().trim();
+      if (value.isEmpty) continue;
+      params.add('managerIds[]=${Uri.encodeQueryComponent(value)}');
+    }
+  }
+
+  if (params.isEmpty) return url;
+  return '$url${url.contains('?') ? '&' : '?'}${params.join('&')}';
 }

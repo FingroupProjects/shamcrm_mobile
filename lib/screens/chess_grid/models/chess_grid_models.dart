@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:crm_task_manager/models/page_2/order_card.dart' as deal;
 import 'package:crm_task_manager/screens/chess_grid/utils/complex_photo_store.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/utils/safe_converters.dart';
@@ -315,6 +316,7 @@ class Apartment {
   final int? entranceId;
   final int? variantId;
   final int? orderId;
+  final deal.Order? order;
   final int position;
   final String buildingKey;
   final String buildingName;
@@ -345,6 +347,7 @@ class Apartment {
     this.entranceId,
     this.variantId,
     this.orderId,
+    this.order,
     this.position = 0,
     required this.buildingKey,
     required this.buildingName,
@@ -772,6 +775,7 @@ class Apartment {
     int? entranceId,
     int? variantId,
     int? orderId,
+    deal.Order? order,
     int? position,
     String? buildingKey,
     String? buildingName,
@@ -801,7 +805,8 @@ class Apartment {
       entrance: entrance ?? this.entrance,
       entranceId: entranceId ?? this.entranceId,
       variantId: variantId ?? this.variantId,
-      orderId: orderId ?? this.orderId,
+      orderId: order != null ? order.id : (orderId ?? this.orderId),
+      order: order ?? this.order,
       position: position ?? this.position,
       buildingKey: buildingKey ?? this.buildingKey,
       buildingName: buildingName ?? this.buildingName,

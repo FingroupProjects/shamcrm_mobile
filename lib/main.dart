@@ -30,7 +30,7 @@ void main() {
     debugPrint = (String? message, {int? wrapWidth}) {};
   }
   runZonedGuarded(() async { 
-    try {
+    try { 
       WidgetsFlutterBinding.ensureInitialized();
       // Новый запуск и Reload не должны открывать прошлую колонку.
       await SectionTabMemory.clearAll();
@@ -101,3 +101,4 @@ void main() {
     await recordFatalError(error, stackTrace, reason: 'zone');
   });
 }
+

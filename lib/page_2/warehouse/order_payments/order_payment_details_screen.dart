@@ -272,12 +272,9 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final docTitle = _payment.documentNumber != null && _payment.documentNumber!.trim().isNotEmpty
-        ? '№${_payment.documentNumber}'
-        : 'Платёж №${_payment.id}';
+    final docTitle = 'Платёж №${_payment.id}';
 
     final details = [
-      {'label': 'Документ:', 'value': docTitle},
       {'label': 'Статус:', 'value': _payment.statusLabel, 'color': _payment.statusColor(colors)},
       {'label': 'Дата платежа:', 'value': _payment.formattedPaidAt},
       {'label': 'Сумма:', 'value': _payment.formattedAmount, 'strong': true},

@@ -32,6 +32,7 @@ import 'package:crm_task_manager/page_2/warehouse/movement/movement_screen.dart'
 import 'package:crm_task_manager/page_2/warehouse/references_screen.dart';
 import 'package:crm_task_manager/page_2/warehouse/supplier_return_document/supplier_return_document_screen.dart';
 import 'package:crm_task_manager/page_2/warehouse/write_off/write_off_screen.dart';
+import 'package:crm_task_manager/page_2/warehouse/salary_accrual/salary_accrual_screen.dart';
 import 'package:crm_task_manager/page_2/warehouse/pricing/pricing_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/screens/profile/profile_screen.dart';
@@ -65,6 +66,7 @@ class _WarehouseAccountingScreenState extends State<WarehouseAccountingScreen> {
   bool _hasManufactureDocument = false;
   bool _hasManufactureEnabled = false;
   bool _hasWriteOffDocument = false;
+  bool _hasSalaryAccrual = false;
   bool _hasExpenseDocument = false;
   bool _hasOrderPayments = false;
   bool _hasClientReturnDocument = false;
@@ -290,6 +292,8 @@ class _WarehouseAccountingScreenState extends State<WarehouseAccountingScreen> {
           _hasManufactureDocument && _hasManufactureEnabled;
       _hasWriteOffDocument =
           await _apiService.hasPermission('write_off_document.read');
+      _hasSalaryAccrual =
+          await _apiService.hasPermission('salary_accrual_document.read');
       _hasExpenseDocument =
           await _apiService.hasPermission('expense_document.read');
       _hasOrderPayments = await _apiService.hasPermission('order_payment.read') ||
@@ -491,6 +495,17 @@ class _WarehouseAccountingScreenState extends State<WarehouseAccountingScreen> {
       );
     }
 
+    if (_hasSalaryAccrual) {
+      allDocuments.add(
+        WarehouseDocument(
+          keyName: 'salary_accrual',
+          title: AppLocalizations.of(context)!.translate('salary_accrual'),
+          icon: Icons.payments_outlined,
+          color: docColor,
+        ),
+      );
+    }
+
     if (_hasSupplierReturnDocument) {
       allDocuments.add(
         WarehouseDocument(
@@ -651,6 +666,13 @@ class _WarehouseAccountingScreenState extends State<WarehouseAccountingScreen> {
         MaterialPageRoute(
             builder: (context) =>
                 WriteOffScreen(organizationId: organizationId)),
+      );
+    } else if (document.keyName == 'salary_accrual') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (context) =>
+                SalaryAccrualScreen(organizationId: organizationId)),
       );
     } else if (document.keyName == 'transfer') {
       Navigator.push(

@@ -74,11 +74,16 @@ class _AuthorMultiSelectWidgetState extends State<AuthorMultiSelectWidget> {
     bool triggerRebuild = false,
   }) {
     final selectedIds = widget.selectedAuthors ?? const <String>[];
-    _selectedAuthorsData = _authorsList
+    final next = _authorsList
         .where((author) => selectedIds.contains(author.id.toString()))
         .toList();
-    _allSelected = _authorsList.isNotEmpty &&
-        _selectedAuthorsData.length == _authorsList.length;
+    final sameSelection = next.length == _selectedAuthorsData.length &&
+        next.every((author) =>
+            _selectedAuthorsData.any((item) => item.id == author.id));
+    _allSelected =
+        _authorsList.isNotEmpty && next.length == _authorsList.length;
+    if (sameSelection) return;
+    _selectedAuthorsData = next;
 
     if (notifyParent) {
       widget.onSelectAuthors(_selectedAuthorsData);
@@ -238,11 +243,11 @@ class _AuthorMultiSelectWidgetState extends State<AuthorMultiSelectWidget> {
                               ),
                             ),
                             Divider(height: 20, color: colors.fieldBorder),
-                            _buildListItem(item, isSelected, onItemSelect),
+                            _buildListItem(item, isSelected),
                           ],
                         );
                       }
-                      return _buildListItem(item, isSelected, onItemSelect);
+                      return _buildListItem(item, isSelected);
                     },
                     headerListBuilder: (context, hint, enabled) {
                       return Text(
@@ -296,30 +301,26 @@ class _AuthorMultiSelectWidgetState extends State<AuthorMultiSelectWidget> {
   Widget _buildListItem(
     AuthorData item,
     bool isSelected,
-    VoidCallback onItemSelect,
   ) {
     final colors = context.appColors;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: GestureDetector(
-        onTap: onItemSelect,
-        child: Row(
-          children: [
-            _SelectionBox(isSelected: isSelected),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                '${item.name} ${item.lastname}'.trim(),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'Gilroy',
-                  color: colors.textPrimary,
-                ),
+      child: Row(
+        children: [
+          _SelectionBox(isSelected: isSelected),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              '${item.name} ${item.lastname}'.trim(),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Gilroy',
+                color: colors.textPrimary,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

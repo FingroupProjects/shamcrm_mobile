@@ -696,6 +696,44 @@ extension ApiChessGridX on ApiService {
     throw Exception('Неверный ответ сервера');
   }
 
+  /// GET /order/get-by-good-id/{goodId}
+  /// Запрос на получение сделки/заказа по id квартиры (good_id).
+  /// Используется в шахматке (в т.ч. в 3D) для статусов «бронь» и «резерв».
+  Future<Order?> getOrderByGoodId(int goodId) async {
+    try {
+      final path = await _appendQueryParams('/order/get-by-good-id/$goodId');
+      if (kDebugMode) {
+        debugPrint('ApiService: getOrderByGoodId - path: $path');
+      }
+      final response = await _getRequest(path);
+      if (response.statusCode != 200) {
+        if (kDebugMode) {
+          debugPrint('ApiService: getOrderByGoodId failed (${response.statusCode})');
+        }
+        return null;
+      }
+      if (response.body.isEmpty) return null;
+      final decoded = json.decode(response.body);
+      final dynamic rawList = decoded is Map ? (decoded['result'] ?? decoded['data']) : null;
+      if (rawList is List && rawList.isNotEmpty) {
+        final first = rawList.first;
+        if (first is Map<String, dynamic>) {
+          return Order.fromJson(first);
+        } else if (first is Map) {
+          return Order.fromJson(Map<String, dynamic>.from(first));
+        }
+      } else if (decoded is Map && decoded['result'] is Map) {
+        return Order.fromJson(Map<String, dynamic>.from(decoded['result'] as Map));
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('ApiService: getOrderByGoodId error: $e');
+      }
+      return null;
+    }
+  }
+
   /// DELETE /good/{id}
   Future<bool> deleteApartmentGood(int goodId) async {
     final path = '/good/$goodId';
@@ -948,6 +986,9 @@ extension ApiChessGridX on ApiService {
     String? firstPaymentDate,
     double? barterAmount,
     String? barterNote,
+    List<Map<String, dynamic>>? orderCustomFields,
+    List<Map<String, int>>? directoryValues,
+    List<String>? filePaths,
   }) async {
     final organizationId = await resolveSelectedOrganizationId();
     final resolvedVariantId = await _resolveOrderVariantId(goodId: goodId, variantId: variantId);
@@ -1022,8 +1063,19 @@ extension ApiChessGridX on ApiService {
         }
       }
     }
+    if (orderCustomFields != null && orderCustomFields.isNotEmpty) {
+      body['order_custom_fields'] = orderCustomFields;
+    }
+    if (directoryValues != null && directoryValues.isNotEmpty) {
+      body['directory_values'] = directoryValues;
+    }
 
-    final response = await _postRequest('/order/$orderId', body);
+    final localFiles = (filePaths ?? const <String>[])
+        .where((path) => path.isNotEmpty && !path.startsWith('http'))
+        .toList();
+    final response = localFiles.isEmpty
+        ? await _postRequest('/order/$orderId', body)
+        : await _postResidentialOrderWithFiles('/order/$orderId', body, localFiles);
     final decoded = response.body.isNotEmpty ? json.decode(response.body) : <String, dynamic>{};
     if (<int>[200, 201, 202, 203, 204].contains(response.statusCode)) {
       return {'success': true};
@@ -1386,20 +1438,49 @@ extension ApiChessGridX on ApiService {
     String? dateFrom,
     String? dateTo,
     String? status,
+    String? paymentStatus,
+    int? residentialComplexId,
+    int? buildingId,
+    int? goodId,
+    List<int>? managerIds,
+    List<int>? leadIds,
+    List<int>? authorIds,
   }) async {
     var path = '/order/payments?page=$page&per_page=$perPage';
+    void addList(String key, List<int>? ids) {
+      if (ids == null) return;
+      for (final id in ids) {
+        path += '&$key=$id';
+      }
+    }
+
     if (search != null && search.trim().isNotEmpty) {
       path += '&search=${Uri.encodeComponent(search.trim())}';
     }
     if (dateFrom != null && dateFrom.isNotEmpty) {
-      path += '&date_from=${Uri.encodeComponent(dateFrom)}';
+      path += '&created_at_from=${Uri.encodeComponent(dateFrom)}';
     }
     if (dateTo != null && dateTo.isNotEmpty) {
-      path += '&date_to=${Uri.encodeComponent(dateTo)}';
+      path += '&created_at_to=${Uri.encodeComponent(dateTo)}';
     }
     if (status != null && status.isNotEmpty) {
       path += '&status=${Uri.encodeComponent(status)}';
     }
+    if (paymentStatus != null && paymentStatus.isNotEmpty) {
+      path += '&payment_status=${Uri.encodeComponent(paymentStatus)}';
+    }
+    if (residentialComplexId != null) {
+      path += '&residential_complex_id=$residentialComplexId';
+    }
+    if (buildingId != null) {
+      path += '&building_id=$buildingId';
+    }
+    if (goodId != null) {
+      path += '&good_id=$goodId';
+    }
+    addList('manager_ids', managerIds);
+    addList('lead_ids', leadIds);
+    addList('author_ids', authorIds);
     final response = await _getRequest(path);
     if (response.statusCode != 200) {
       _throwApi(response, 'Не удалось загрузить платежи');

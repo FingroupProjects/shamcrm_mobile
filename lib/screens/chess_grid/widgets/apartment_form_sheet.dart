@@ -1202,21 +1202,22 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
                     ),
                     const SizedBox(height: 14),
 
-                    CustomTextField(
-                      controller: _livingAreaController,
-                      label: '${context.tr('chess_grid_living_area', fallback: 'Жилая')}, м²',
-                      hintText: context.tr('chess_grid_enter_area', fallback: 'Введите площадь'),
-                      keyboardType: TextInputType.number,
-                    ),
-                    const SizedBox(height: 14),
-
-                    CustomTextField(
-                      controller: _kitchenAreaController,
-                      label: '${context.tr('chess_grid_kitchen_area', fallback: 'Кухня')}, м²',
-                      hintText: context.tr('chess_grid_enter_area', fallback: 'Введите площадь'),
-                      keyboardType: TextInputType.number,
-                    ),
-                    const SizedBox(height: 14),
+                    // [Жилая площадь и площадь кухни скрыты по требованию]
+                    // CustomTextField(
+                    //   controller: _livingAreaController,
+                    //   label: '${context.tr('chess_grid_living_area', fallback: 'Жилая')}, м²',
+                    //   hintText: context.tr('chess_grid_enter_area', fallback: 'Введите площадь'),
+                    //   keyboardType: TextInputType.number,
+                    // ),
+                    // const SizedBox(height: 14),
+                    //
+                    // CustomTextField(
+                    //   controller: _kitchenAreaController,
+                    //   label: '${context.tr('chess_grid_kitchen_area', fallback: 'Кухня')}, м²',
+                    //   hintText: context.tr('chess_grid_enter_area', fallback: 'Введите площадь'),
+                    //   keyboardType: TextInputType.number,
+                    // ),
+                    // const SizedBox(height: 14),
 
                     // [Тип планировки, балконы и санузлы скрыты по требованию]
                     // CustomTextField(
@@ -1715,6 +1716,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
     final balconies = int.tryParse(_balconiesController.text) ?? 0;
     final bathrooms = int.tryParse(_bathroomsController.text) ?? 1;
 
+    String? copyWarning;
     if (widget.existingApartment != null) {
       controller.updateApartment(widget.existingApartment!.copyWith(
         number: no,
@@ -1742,11 +1744,11 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
       int maxId = controller.apartments.map((a) => a.id).fold(0, (x, y) => x > y ? x : y);
       List<int>? copyFloorsList;
       if (_copyToFloors) {
-        copyFloorsList = _parseFloors(_copyFloorsController.text, b?.floorCount ?? 9);
+        copyFloorsList = _parseFloors(_copyFloorsController.text, b?.floorCount ?? _floor);
       }
 
       try {
-        await controller.addApartment(
+        copyWarning = await controller.addApartment(
           Apartment(
             id: maxId + 1,
             complexId: controller.selectedComplexId > 0
@@ -1793,8 +1795,10 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
     navigator.pop();
     showCustomSnackBar(
       context: navigator.context,
-      message: widget.existingApartment != null ? 'Квартира обновлена' : 'Квартира успешно добавлена',
-      isSuccess: true,
+      message: widget.existingApartment != null
+          ? 'Квартира обновлена'
+          : (copyWarning ?? 'Квартира успешно добавлена'),
+      isSuccess: copyWarning == null,
     );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -1803,15 +1807,17 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
 
   List<int> _parseFloors(String str, int maxFloor) {
     final result = <int>{};
-    final parts = str.split(',');
+    final parts = str.replaceAll('.', ',').replaceAll(';', ',').split(',');
     for (final part in parts) {
       final trimmed = part.trim();
+      if (trimmed.isEmpty) continue;
       if (trimmed.contains('-')) {
         final bounds = trimmed.split('-');
         if (bounds.length == 2) {
-          final start = int.tryParse(bounds[0]) ?? 1;
-          final end = int.tryParse(bounds[1]) ?? maxFloor;
-          for (int f = start; f <= end; f++) {
+          final start = int.tryParse(bounds[0].trim()) ?? 1;
+          final end = int.tryParse(bounds[1].trim()) ?? maxFloor;
+          final last = end > maxFloor ? maxFloor : end;
+          for (int f = start; f <= last; f++) {
             if (f >= 1 && f <= maxFloor) result.add(f);
           }
         }
@@ -1820,7 +1826,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
         if (f != null && f >= 1 && f <= maxFloor) result.add(f);
       }
     }
-    return result.toList();
+    return result.toList()..sort();
   }
 
   Widget _buildTypeTab({

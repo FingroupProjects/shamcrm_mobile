@@ -1,7 +1,7 @@
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
-import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_room_layout_view.dart';
+// import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_room_layout_view.dart';
 import 'package:flutter/material.dart';
 
 /// Floating docked bottom card shown when an apartment is selected in Chessboard 2.0.
@@ -28,7 +28,7 @@ class ApartmentQuickDockV2 extends StatefulWidget {
 }
 
 class _ApartmentQuickDockV2State extends State<ApartmentQuickDockV2> {
-  bool _showLayout = true;
+  // bool _showLayout = true;
 
   @override
   Widget build(BuildContext context) {
@@ -182,53 +182,51 @@ class _ApartmentQuickDockV2State extends State<ApartmentQuickDockV2> {
             ],
           ),
 
-          const SizedBox(height: 10),
-
-          // Collapsible Plan & Layout Scheme Section
-          GestureDetector(
-            onTap: () => setState(() => _showLayout = !_showLayout),
-            behavior: HitTestBehavior.opaque,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.architecture_rounded,
-                      size: 15,
-                      color: colors.buttonPrimaryBg,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      context.tr('chess_grid_room_plan', fallback: 'Планировка комнат'),
-                      style: TextStyle(
-                        fontFamily: 'Gilroy',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.5,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                Icon(
-                  _showLayout
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_down_rounded,
-                  size: 18,
-                  color: colors.iconSecondary,
-                ),
-              ],
-            ),
-          ),
-
-          if (_showLayout) ...[
-            const SizedBox(height: 6),
-            ApartmentRoomLayoutView(
-              apartment: apartment,
-              compact: true,
-              onTap: widget.onOpenDetail,
-            ),
-          ],
+          // [Нижняя Фото и экспликация скрыта по требованию]
+          // const SizedBox(height: 10),
+          // GestureDetector(
+          //   onTap: () => setState(() => _showLayout = !_showLayout),
+          //   behavior: HitTestBehavior.opaque,
+          //   child: Row(
+          //     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          //     children: [
+          //       Row(
+          //         children: [
+          //           Icon(
+          //             Icons.architecture_rounded,
+          //             size: 15,
+          //             color: colors.buttonPrimaryBg,
+          //           ),
+          //           const SizedBox(width: 5),
+          //           Text(
+          //             context.tr('chess_grid_room_plan', fallback: 'Планировка комнат'),
+          //             style: TextStyle(
+          //               fontFamily: 'Gilroy',
+          //               fontWeight: FontWeight.w700,
+          //               fontSize: 12.5,
+          //               color: colors.textPrimary,
+          //             ),
+          //           ),
+          //         ],
+          //       ),
+          //       Icon(
+          //         _showLayout
+          //             ? Icons.keyboard_arrow_up_rounded
+          //             : Icons.keyboard_arrow_down_rounded,
+          //         size: 18,
+          //         color: colors.iconSecondary,
+          //       ),
+          //     ],
+          //   ),
+          // ),
+          // if (_showLayout) ...[
+          //   const SizedBox(height: 6),
+          //   ApartmentRoomLayoutView(
+          //     apartment: apartment,
+          //     compact: true,
+          //     onTap: widget.onOpenDetail,
+          //   ),
+          // ],
 
           const SizedBox(height: 10),
           const Divider(height: 1),
@@ -270,10 +268,14 @@ class _ApartmentQuickDockV2State extends State<ApartmentQuickDockV2> {
               ),
               const SizedBox(width: 8),
 
-              // Create Order (Strictly disabled if status != available)
+              // Create / Edit Order
               Expanded(
                 child: ElevatedButton(
-                  onPressed: isAvailable ? widget.onCreateOrder : null,
+                  onPressed: (isAvailable ||
+                          apartment.status == ApartmentStatus.booked ||
+                          apartment.status == ApartmentStatus.reserved)
+                      ? widget.onCreateOrder
+                      : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: colors.buttonPrimaryBg,
                     foregroundColor: colors.buttonPrimaryFg,
@@ -289,14 +291,22 @@ class _ApartmentQuickDockV2State extends State<ApartmentQuickDockV2> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        isAvailable ? Icons.add_shopping_cart_rounded : Icons.lock_outline_rounded,
+                        isAvailable
+                            ? Icons.add_shopping_cart_rounded
+                            : (apartment.status == ApartmentStatus.booked ||
+                                    apartment.status == ApartmentStatus.reserved)
+                                ? Icons.edit_note_rounded
+                                : Icons.lock_outline_rounded,
                         size: 14,
                       ),
                       const SizedBox(width: 5),
                       Text(
                         isAvailable
                             ? context.tr('chess_grid_take_order', fallback: 'Сделка')
-                            : context.tr('chess_grid_unavailable', fallback: 'Недоступно'),
+                            : (apartment.status == ApartmentStatus.booked ||
+                                    apartment.status == ApartmentStatus.reserved)
+                                ? context.tr('chess_grid_edit_deal', fallback: 'Сделка')
+                                : context.tr('chess_grid_unavailable', fallback: 'Недоступно'),
                         style: const TextStyle(
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w700,

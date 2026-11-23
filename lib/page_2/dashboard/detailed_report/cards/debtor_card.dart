@@ -49,12 +49,22 @@ class DebtorsCard extends StatelessWidget {
           ],
           const SizedBox(height: 8),
           Text(
-            '${localizations.translate('debt_amount')}: ${parseNumberToString(debtor.debtAmount)}',
+            '${localizations.translate('debt')}: ${parseNumberToString(debtor.debtAmount)}',
             style: textStyles.bodyMd.copyWith(
               fontWeight: FontWeight.w600,
               color: colors.textPrimary,
             ),
           ),
+          if (debtor.actualDebt != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${localizations.translate('fact')}: ${parseNumberToString(debtor.actualDebt)}',
+              style: textStyles.bodyMd.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.textPrimary,
+              ),
+            ),
+          ],
           if (debtor.author != null && debtor.author!.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(

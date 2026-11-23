@@ -69,7 +69,8 @@ class PermissionsBloc extends Bloc<PermissionsEvent, PermissionsState> {
                   permissions.contains('client_return_document.read') ||
                   permissions.contains('supplier_return_document.read') ||
                   permissions.contains('checking_account_pko.read') ||
-                  permissions.contains('checking_account_rko.read');
+                  permissions.contains('checking_account_rko.read') ||
+                  permissions.contains('salary_accrual_document.read');
           final hasWarehouseReferenceAccess =
               permissions.contains('storage.read') ||
                   permissions.contains('unit.read') ||

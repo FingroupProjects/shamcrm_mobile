@@ -1,7 +1,10 @@
+import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_overlay.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_preset.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/app_bar_shell.dart';
+import 'package:crm_task_manager/models/page_2/order_card.dart' as deal;
+import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/controllers/chess_grid_v2_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
@@ -807,12 +810,26 @@ class _ComplexChessV2ScreenState extends State<ComplexChessV2Screen> {
     );
   }
 
-  void _openApartmentDetail(Apartment apt) {
+  void _openApartmentDetail(Apartment apt) async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+    Apartment fresh;
+    try {
+      fresh = await ChessGridController.instance.loadApartmentById(apt);
+    } catch (_) {
+      fresh = apt;
+    }
+    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
+
     ApartmentDetailSheet.show(
       context: context,
-      apartment: apt,
-      onCreateOrder: () => _openCreateOrder(apt),
-      onToggleReserve: () => _toggleReserve(apt),
+      apartment: fresh,
+      onCreateOrder: () => _openCreateOrder(fresh),
+      onToggleReserve: () => _toggleReserve(fresh),
       onEdit: () {},
     );
   }
@@ -829,12 +846,71 @@ class _ComplexChessV2ScreenState extends State<ComplexChessV2Screen> {
   }
 
   void _openCreateOrder(Apartment apt) {
+    if (apt.status == ApartmentStatus.booked ||
+        apt.status == ApartmentStatus.reserved) {
+      _openDealForApartment(apt);
+      return;
+    }
     OrderCreateSheet.show(
       context: context,
       apartment: apt,
     ).then((_) {
       if (mounted) setState(() {});
     });
+  }
+
+  Future<void> _openDealForApartment(Apartment apartment) async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+    try {
+      final api = ApiService();
+      deal.Order? order = apartment.order ??
+          ChessGridController.instance.getOrderByGoodId(apartment.id);
+      order ??= await api.getOrderByGoodId(apartment.id);
+
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+
+      if (order == null) {
+        if (mounted) {
+          showCustomSnackBar(
+            context: context,
+            message: 'Сделка по этой квартире не найдена',
+            isSuccess: false,
+          );
+        }
+        return;
+      }
+
+      if (!mounted) return;
+
+      final navResult = await OrderCreateSheet.show(
+        context: context,
+        apartment: apartment,
+        existingOrder: order,
+      );
+
+      if (navResult is Map && navResult['success'] == true) {
+        if (mounted) {
+          await ChessGridController.instance.loadApartmentById(apartment);
+          _controller.loadComplexDetails(widget.complex.id, showLoading: false);
+          setState(() {});
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        showCustomSnackBar(
+          context: context,
+          message: e.toString().replaceFirst('Exception: ', ''),
+          isSuccess: false,
+        );
+      }
+    }
   }
 
   AppBar _buildAppBar(

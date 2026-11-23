@@ -32,6 +32,7 @@ class DebtorsResponse extends Equatable {
 
 class DebtorsResult extends Equatable {
   final num totalDebt;
+  final num? actualDebt;
   final List<DebtByCurrency> totalDebtByCurrency;
   final List<Debtor> debtors;
   final Period period;
@@ -41,6 +42,7 @@ class DebtorsResult extends Equatable {
 
   const DebtorsResult({
     required this.totalDebt,
+    this.actualDebt,
     required this.totalDebtByCurrency,
     required this.debtors,
     required this.period,
@@ -52,6 +54,7 @@ class DebtorsResult extends Equatable {
   factory DebtorsResult.fromJson(Map<String, dynamic> json) {
     return DebtorsResult(
       totalDebt: SafeConverters.toNum(json['total_debt']),
+      actualDebt: SafeConverters.toNumOrNull(json['actual_debt']),
       totalDebtByCurrency: SafeConverters.toList(json['total_debt_by_currency'])
           .map((e) => DebtByCurrency.fromJson(SafeConverters.toMap(e)))
           .toList(),
@@ -70,6 +73,7 @@ class DebtorsResult extends Equatable {
   Map<String, dynamic> toJson() {
     return {
       'total_debt': totalDebt,
+      'actual_debt': actualDebt,
       'total_debt_by_currency':
           totalDebtByCurrency.map((e) => e.toJson()).toList(),
       'debtors': debtors.map((e) => e.toJson()).toList(),
@@ -83,6 +87,7 @@ class DebtorsResult extends Equatable {
   @override
   List<Object?> get props => [
         totalDebt,
+        actualDebt,
         totalDebtByCurrency,
         debtors,
         period,
@@ -128,6 +133,7 @@ class Debtor extends Equatable {
   final String name;
   final String? phone;
   final num debtAmount;
+  final num? actualDebt;
   final String? author;
 
   const Debtor({
@@ -135,6 +141,7 @@ class Debtor extends Equatable {
     required this.name,
     this.phone,
     required this.debtAmount,
+    this.actualDebt,
     this.author,
   });
 
@@ -144,6 +151,7 @@ class Debtor extends Equatable {
       name: SafeConverters.toSafeString(json['name']),
       phone: SafeConverters.toStringOrNull(json['phone']),
       debtAmount: SafeConverters.toNum(json['debt_amount']),
+      actualDebt: SafeConverters.toNumOrNull(json['actual_debt']),
       author: SafeConverters.findAuthor(json),
     );
   }
@@ -154,12 +162,13 @@ class Debtor extends Equatable {
       'name': name,
       'phone': phone,
       'debt_amount': debtAmount,
+      'actual_debt': actualDebt,
       'author': author,
     };
   }
 
   @override
-  List<Object?> get props => [id, name, phone, debtAmount, author];
+  List<Object?> get props => [id, name, phone, debtAmount, actualDebt, author];
 }
 
 class Period extends Equatable {

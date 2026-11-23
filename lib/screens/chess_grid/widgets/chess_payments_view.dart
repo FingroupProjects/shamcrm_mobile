@@ -3,10 +3,11 @@ import 'dart:io';
 import 'package:animated_custom_dropdown/custom_dropdown.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
+import 'package:crm_task_manager/custom_widget/app_bar_shell.dart';
 import 'package:crm_task_manager/custom_widget/app_field_style.dart';
 import 'package:crm_task_manager/models/lead/lead_list_model.dart';
 import 'package:crm_task_manager/models/page_2/order_card.dart';
-import 'package:crm_task_manager/page_2/warehouse/order_payments/order_payments_screen.dart';
+import 'package:crm_task_manager/screens/chess_grid/services/contract_pdf.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_details/lead_with_manager.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
 import 'package:crm_task_manager/custom_widget/file_picker_dialog.dart';
@@ -20,6 +21,67 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+
+class ChessPaymentsPage extends StatelessWidget {
+  const ChessPaymentsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final appBarGradient = [
+      colors.surfacePrimary.withValues(alpha: 0.88),
+      colors.surfaceElevated.withValues(alpha: 0.72),
+    ];
+    final subtleBorder = colors.borderSubtle.withValues(alpha: 0.36);
+    return Scaffold(
+      backgroundColor: colors.backgroundPrimary,
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        backgroundColor: colors.overlay.withValues(alpha: 0),
+        forceMaterialTransparency: true,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: colors.overlay.withValues(alpha: 0),
+        shadowColor: colors.overlay.withValues(alpha: 0),
+        centerTitle: false,
+        toolbarHeight: 74,
+        titleSpacing: 16,
+        title: AppBarShell(
+          leading: AppBarShell.capsule(
+            context,
+            width: AppBarShell.orbSize,
+            padding: EdgeInsets.zero,
+            gradientColors: appBarGradient,
+            borderColor: subtleBorder,
+            child: IconButton(
+              onPressed: () => Navigator.pop(context),
+              icon: Icon(Icons.arrow_back_rounded, size: 20, color: colors.textPrimary),
+            ),
+          ),
+          center: AppBarShell.capsule(
+            context,
+            gradientColors: appBarGradient,
+            borderColor: subtleBorder,
+            child: Center(
+              child: Text(
+                'Отчет',
+                style: TextStyle(
+                  fontFamily: 'Gilroy',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  color: colors.textPrimary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: const ChessPaymentsView(),
+    );
+  }
+}
 
 class ChessPaymentsView extends StatefulWidget {
   const ChessPaymentsView({super.key});
@@ -207,28 +269,25 @@ class _PaymentsOverview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: colors.surfacePrimary,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colors.borderSubtle.withValues(alpha: 0.7)),
+          _kpiRow(
+            _kpi(colors, 'Общая задолженность', _money(totalDebt), colors.textPrimary),
+            _kpi(colors, 'Просроченная задолженность', _money(totalOverdue), totalOverdue > 0 ? colors.error : colors.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          _kpiRow(
+            _kpi(colors, 'Ожидается за период', '—', colors.textSecondary, caption: 'план'),
+            _kpi(
+              colors,
+              'Получено за период',
+              totalReceived > 0 ? _money(totalReceived) : '—',
+              totalReceived > 0 ? colors.textPrimary : colors.textSecondary,
+              caption: 'факт',
             ),
-            child: Column(
-              children: [
-                _metric(colors, 'Общая задолженность', _money(totalDebt), colors.textPrimary),
-                const SizedBox(height: 10),
-                _metric(colors, 'Просроченная задолженность', _money(totalOverdue), totalOverdue > 0 ? colors.error : colors.textPrimary),
-                const SizedBox(height: 10),
-                _metric(colors, 'Ожидается за период (план)', '—', colors.textSecondary),
-                const SizedBox(height: 10),
-                _metric(colors, 'Получено за период (факт)', totalReceived > 0 ? _money(totalReceived) : '—', totalReceived > 0 ? colors.textPrimary : colors.textSecondary),
-                const SizedBox(height: 10),
-                _metric(colors, 'Покупателей с просрочкой', '$overdueBuyers', colors.textPrimary),
-                const SizedBox(height: 10),
-                _metric(colors, 'Платежи за период', '—', colors.textSecondary, subtitle: 'оплачено / частично / не в срок'),
-              ],
-            ),
+          ),
+          const SizedBox(height: 8),
+          _kpiRow(
+            _kpi(colors, 'Покупателей с просрочкой', '$overdueBuyers', overdueBuyers > 0 ? colors.error : colors.textPrimary),
+            _kpi(colors, 'Платежи за период', '—', colors.textSecondary, caption: 'оплачено / частично / не в срок'),
           ),
           /*
           if (biggest.isNotEmpty) ...[
@@ -266,32 +325,6 @@ class _PaymentsOverview extends StatelessWidget {
             children: [
               Expanded(child: _sectionTitle(colors, 'Сделки')),
               const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const OrderPaymentsScreen(),
-                    ),
-                  );
-                },
-                icon: Icon(Icons.receipt_long_rounded, size: 16, color: colors.buttonPrimaryBg),
-                label: Text(
-                  'Отчет платежей',
-                  style: TextStyle(
-                    fontFamily: 'Gilroy',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                    color: colors.buttonPrimaryBg,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: colors.buttonPrimaryBg),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                ),
-              ),
-              const SizedBox(width: 6),
               Material(
                 color: colors.buttonPrimaryBg,
                 borderRadius: BorderRadius.circular(20),
@@ -322,29 +355,55 @@ class _PaymentsOverview extends StatelessWidget {
     );
   }
 
-  Widget _metric(dynamic colors, String label, String value, Color valueColor, {String? subtitle}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: TextStyle(fontFamily: 'Gilroy', fontSize: 13, fontWeight: FontWeight.w600, color: colors.textSecondary)),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(fontFamily: 'Gilroy', fontSize: 11, color: colors.textSecondary.withValues(alpha: 0.75)),
-                ),
-              ],
-            ],
+  Widget _kpiRow(Widget left, Widget right) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: left),
+          const SizedBox(width: 8),
+          Expanded(child: right),
+        ],
+      ),
+    );
+  }
+
+  Widget _kpi(dynamic colors, String label, String value, Color valueColor, {String? caption}) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(
+        color: colors.surfacePrimary,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.borderSubtle.withValues(alpha: 0.7)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, height: 1.2, fontWeight: FontWeight.w600, color: colors.textSecondary),
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(value, style: TextStyle(fontFamily: 'Gilroy', fontSize: 15, fontWeight: FontWeight.w700, color: valueColor)),
-      ],
+          if (caption != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              caption,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontFamily: 'Gilroy', fontSize: 11, height: 1.2, color: colors.textSecondary.withValues(alpha: 0.8)),
+            ),
+          ],
+          const Spacer(),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontFamily: 'Gilroy', fontSize: 18, height: 1.15, fontWeight: FontWeight.w800, color: valueColor),
+          ),
+        ],
+      ),
     );
   }
 
@@ -555,7 +614,8 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
   String? _contractsError;
   Map<int, String> _staff = const {};
   bool _changed = false;
-  bool _downloading = false;
+  String? _downloading;
+  bool _openingInstallmentContract = false;
 
   int get _orderId => int.tryParse(widget.item['order_id']?.toString() ?? '') ?? 0;
 
@@ -620,8 +680,71 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
     }
   }
 
-  Future<void> _download(Map<String, dynamic> data, Map<String, dynamic> down, List<Map<String, dynamic>> lines) async {
-    setState(() => _downloading = true);
+  Future<void> _downloadClient(List<Map<String, dynamic>> lines) {
+    return _sharePdf(
+      kind: 'client',
+      filename: 'grafik-$_orderId.pdf',
+      heading: 'График платежей',
+      landscape: false,
+      headers: const ['№', 'Дата платежа', 'Сумма платежа'],
+      rows: [
+        for (var i = 0; i < lines.length; i++)
+          [
+            '${lines[i]['position'] ?? i + 1}',
+            _date(lines[i]['due_date']),
+            _money(lines[i]['planned']),
+          ],
+      ],
+    );
+  }
+
+  Future<void> _downloadFull(
+    Map<String, dynamic> down,
+    List<Map<String, dynamic>> lines,
+    List<Map<String, dynamic>> payments,
+  ) {
+    final obligationId = int.tryParse(down['obligation_id']?.toString() ?? '');
+    return _sharePdf(
+      kind: 'full',
+      filename: 'grafik-polnyy-$_orderId.pdf',
+      heading: 'График',
+      landscape: true,
+      headers: const ['№', 'Дата платежа', 'Начислено', 'Оплачено', 'Остаток', 'Последний платёж', 'Статус', 'Просрочка'],
+      rows: [
+        [
+          'Взнос',
+          '—',
+          _money(down['planned']),
+          _money(down['paid']),
+          _money(down['remainder']),
+          _lastAllocated(payments, down: true, obligationId: obligationId),
+          _pdfLineStatus(down),
+          _overdueLabel(down['overdue_days']),
+        ],
+        for (var i = 0; i < lines.length; i++)
+          [
+            '${lines[i]['position'] ?? i + 1}',
+            _date(lines[i]['due_date']),
+            _money(lines[i]['planned']),
+            _money(lines[i]['paid']),
+            _money(lines[i]['remainder']),
+            _lastAllocated(payments, lineId: int.tryParse(lines[i]['id']?.toString() ?? '')),
+            _pdfLineStatus(lines[i]),
+            _overdueLabel(lines[i]['overdue_days']),
+          ],
+      ],
+    );
+  }
+
+  Future<void> _sharePdf({
+    required String kind,
+    required String filename,
+    required String heading,
+    required bool landscape,
+    required List<String> headers,
+    required List<List<String>> rows,
+  }) async {
+    setState(() => _downloading = kind);
     try {
       final regular = await rootBundle.load('assets/fonts/Gilroy-Regular.ttf');
       final bold = await rootBundle.load('assets/fonts/Gilroy-Bold.ttf');
@@ -631,40 +754,73 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       final title = 'Сделка №${widget.item['order_number'] ?? _orderId}';
       doc.addPage(
         pw.MultiPage(
-          pageFormat: PdfPageFormat.a4,
+          pageFormat: landscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
           theme: pw.ThemeData.withFont(base: font, bold: fontBold),
           build: (context) => [
             pw.Text(title, style: pw.TextStyle(font: fontBold, fontSize: 16)),
             pw.SizedBox(height: 4),
             pw.Text('${_buyerName(widget.item)} · ${_label(widget.item['object'], '—')}', style: const pw.TextStyle(fontSize: 11)),
             pw.SizedBox(height: 12),
-            pw.TableHelper.fromTextArray(
-              headerStyle: pw.TextStyle(font: fontBold, fontSize: 9),
-              cellStyle: const pw.TextStyle(fontSize: 9),
-              headers: const ['№', 'Дата', 'По графику', 'Оплачено', 'Остаток', 'Статус'],
-              data: [
-                ['Взнос', '—', _money(down['planned']), _money(down['paid']), _money(down['remainder']), _lineStatus(down['status']?.toString())],
-                ...lines.map((line) => [
-                      '${line['position'] ?? ''}',
-                      _date(line['due_date']),
-                      _money(line['planned']),
-                      _money(line['paid']),
-                      _money(line['remainder']),
-                      _lineStatus(line['status']?.toString()),
-                    ]),
-              ],
-            ),
+            pw.Text(heading, style: pw.TextStyle(font: fontBold, fontSize: 13)),
+            pw.SizedBox(height: 8),
+            if (rows.isEmpty)
+              pw.Text('Строк графика пока нет', style: const pw.TextStyle(fontSize: 11))
+            else
+              pw.TableHelper.fromTextArray(
+                headerStyle: pw.TextStyle(font: fontBold, fontSize: landscape ? 8 : 10),
+                cellStyle: pw.TextStyle(fontSize: landscape ? 8 : 10),
+                headers: headers,
+                data: rows,
+              ),
           ],
         ),
       );
-      await Printing.sharePdf(bytes: await doc.save(), filename: 'grafik-$_orderId.pdf');
+      await Printing.sharePdf(bytes: await doc.save(), filename: filename);
     } catch (e) {
       if (mounted) {
         showCustomSnackBar(context: context, message: 'Не удалось скачать график', isSuccess: false);
       }
     } finally {
-      if (mounted) setState(() => _downloading = false);
+      if (mounted) setState(() => _downloading = null);
     }
+  }
+
+  String _lastAllocated(
+    List<Map<String, dynamic>> payments, {
+    int? lineId,
+    bool down = false,
+    int? obligationId,
+  }) {
+    Map<String, dynamic>? best;
+    double bestAmount = 0;
+    DateTime? bestAt;
+    for (final payment in payments) {
+      final status = payment['status']?.toString();
+      if (status == 'reversed' || status == 'draft') continue;
+      final allocations = (payment['allocations'] as List?)?.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() ?? const <Map<String, dynamic>>[];
+      var amount = 0.0;
+      for (final allocation in allocations) {
+        if (down) {
+          final type = allocation['type']?.toString();
+          final obligation = allocation['obligation_id']?.toString();
+          if (type == 'down_payment' || (obligationId != null && obligation == obligationId.toString())) {
+            amount += _num(allocation['amount']);
+          }
+        } else if (lineId != null && allocation['schedule_line_id']?.toString() == lineId.toString()) {
+          amount += _num(allocation['amount']);
+        }
+      }
+      if (amount <= 0) continue;
+      final at = DateTime.tryParse(payment['paid_at']?.toString() ?? '');
+      final newer = best == null || (at != null && (bestAt == null || !at.isBefore(bestAt)));
+      if (newer) {
+        best = payment;
+        bestAmount = amount;
+        bestAt = at ?? bestAt;
+      }
+    }
+    if (best == null) return '—';
+    return '${_date(best['paid_at'])}, ${_money(bestAmount)}';
   }
 
   @override
@@ -737,8 +893,8 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
                               _metrics(colors, data, down),
                               const SizedBox(height: 12),
                               _contractsBlock(colors),
-                              const SizedBox(height: 12),
-                              _notices(colors, lines, data: data, down: down),
+                              // const SizedBox(height: 12),
+                              // _notices(colors, lines, data: data, down: down),
                               const SizedBox(height: 12),
                               _actions(colors, data, down, lines),
                               if (payments.where((payment) => payment['status']?.toString() == 'draft').isNotEmpty) ...[
@@ -749,9 +905,23 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
                                 ),
                               ],
                               const SizedBox(height: 16),
-                              Text(
-                                'История операций',
-                                style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'История операций',
+                                      style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary),
+                                    ),
+                                  ),
+                                  TextButton.icon(
+                                    onPressed: _downloading != null ? null : () => _downloadFull(down, lines, payments),
+                                    icon: Icon(Icons.download_rounded, size: 16, color: colors.buttonPrimaryBg),
+                                    label: Text(
+                                      _downloading == 'full' ? 'Готовим…' : 'Скачать',
+                                      style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 13, color: colors.buttonPrimaryBg),
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 10),
                               _historyList(colors, payments, lines),
@@ -845,7 +1015,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
           if (_contractsError != null)
             Text(_contractsError!, style: TextStyle(fontFamily: 'Gilroy', fontSize: 12.5, color: colors.textSecondary))
           else if (_contracts.isEmpty)
-            Text('Договор не составлен.', style: TextStyle(fontFamily: 'Gilroy', fontSize: 12.5, color: colors.textSecondary))
+            _installmentContractRow(colors)
           else
             ..._contracts.map((item) => _contractRow(colors, item)),
         ],
@@ -890,6 +1060,159 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
     );
   }
 
+  Widget _installmentContractRow(dynamic colors) {
+    final number = '${widget.item['order_number'] ?? _orderId}';
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: _openingInstallmentContract ? null : _openInstallmentContract,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Договор рассрочки', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 13.5, color: colors.textPrimary)),
+                    const SizedBox(height: 2),
+                    Text('№ $number', style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, color: colors.textSecondary)),
+                  ],
+                ),
+              ),
+              _openingInstallmentContract
+                  ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: colors.buttonPrimaryBg))
+                  : Icon(Icons.download_rounded, size: 18, color: colors.buttonPrimaryBg),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openInstallmentContract() async {
+    final data = _data;
+    if (data == null) return;
+    setState(() => _openingInstallmentContract = true);
+    try {
+      final down = data['down_payment'] is Map ? Map<String, dynamic>.from(data['down_payment'] as Map) : <String, dynamic>{};
+      final lines = (data['lines'] as List?)?.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() ?? <Map<String, dynamic>>[];
+      final apartment = data['apartment'] is Map ? Map<String, dynamic>.from(data['apartment'] as Map) : <String, dynamic>{};
+      final complex = data['residential_complex'] is Map ? Map<String, dynamic>.from(data['residential_complex'] as Map) : <String, dynamic>{};
+      final building = data['building'] is Map ? Map<String, dynamic>.from(data['building'] as Map) : <String, dynamic>{};
+      final buyer = _buyerName(widget.item);
+      final number = '${widget.item['order_number'] ?? _orderId}';
+      final apartmentName = _label(apartment['name'] ?? data['object'] ?? widget.item['object'], '—');
+      final floor = apartment['floor'] == null ? '—' : '${apartment['floor']}';
+      final area = apartment['total_area'] == null ? '—' : _money(apartment['total_area']);
+      final total = _money(data['total_amount']);
+      final downPayment = _money(down['planned']);
+      final remainder = _money(data['debt']);
+      final today = DateFormat('dd.MM.yyyy').format(DateTime.now());
+      final values = <String, String>{
+        'ФИО_покупателя': buyer,
+        'buyer_name': buyer,
+        'Паспортные_данные': '—',
+        'buyer_passport': '—',
+        'Адрес_покупателя': _label(complex['address'], '—'),
+        'buyer_address': _label(complex['address'], '—'),
+        'Телефон_покупателя': '—',
+        'buyer_phone': '—',
+        'Номер_квартиры': apartmentName,
+        'apartment_number': apartmentName,
+        'Площадь': area,
+        'apartment_area': area,
+        'Этаж': floor,
+        'apartment_floor': floor,
+        'Итоговая_сумма': total,
+        'total_amount': total,
+        'Первоначальный_взнос': downPayment,
+        'down_payment': downPayment,
+        'Остаток': remainder,
+        'remainder': remainder,
+        'Директор': '—',
+        'company_director': '—',
+        'Название_компании': _label(complex['name'], '—'),
+        'company_name': _label(complex['name'], '—'),
+        'Номер_договора': number,
+        'contract_number': number,
+        'Дата_договора': today,
+        'contract_date': today,
+        'График_платежей': contractScheduleToken,
+        'payment_schedule': contractScheduleToken,
+      };
+      final template = await _installmentTemplate();
+      final fallback = [
+        'Покупатель: $buyer',
+        'ЖК: ${_label(complex['name'], '—')}',
+        'Корпус: ${_label(building['name'], '—')}',
+        'Квартира: $apartmentName, этаж $floor, площадь $area',
+        'Сумма: $total',
+        'Взнос: $downPayment, остаток: $remainder',
+        'Договор №$number от $today',
+      ].join('\n');
+      final bytes = await buildContractPdf(
+        body: fillContractTemplate(template?['body']?.toString().trim().isNotEmpty == true ? template!['body'].toString() : fallback, values),
+        scheduleRows: [
+          for (var i = 0; i < lines.length; i++)
+            [
+              '${lines[i]['position'] ?? i + 1}',
+              _date(lines[i]['due_date']),
+              _money(lines[i]['planned']),
+              _contractLineStatus(lines[i]),
+            ],
+        ],
+      );
+      final directory = await getTemporaryDirectory();
+      final file = File('${directory.path}/dogovor-№$number.pdf');
+      await file.writeAsBytes(bytes, flush: true);
+      await OpenFile.open(file.path);
+    } catch (e) {
+      if (mounted) {
+        showCustomSnackBar(context: context, message: e.toString().replaceFirst('Exception: ', ''), isSuccess: false);
+      }
+    } finally {
+      if (mounted) setState(() => _openingInstallmentContract = false);
+    }
+  }
+
+  Future<Map<String, dynamic>?> _installmentTemplate() async {
+    try {
+      final organizationId = await _api.resolveSelectedOrganizationId();
+      final templates = await _api.getContractTemplates(organizationId);
+      final installment = templates.where((item) => item['document_type']?.toString() == 'installment').toList();
+      if (installment.isEmpty) return null;
+      installment.sort((a, b) {
+        final aSchedule = '${a['body']}'.contains('График_платежей') ? 1 : 0;
+        final bSchedule = '${b['body']}'.contains('График_платежей') ? 1 : 0;
+        final bySchedule = bSchedule.compareTo(aSchedule);
+        if (bySchedule != 0) return bySchedule;
+        final aCount = a['variables'] is List ? (a['variables'] as List).length : 0;
+        final bCount = b['variables'] is List ? (b['variables'] as List).length : 0;
+        return bCount.compareTo(aCount);
+      });
+      return installment.first;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _contractLineStatus(Map<String, dynamic> line) {
+    switch (line['status']?.toString()) {
+      case 'paid':
+        return 'Оплачено';
+      case 'partial':
+        return 'Частично';
+      case 'overdue':
+        return 'Просрочено';
+      case 'overpaid':
+        return 'Переплата';
+      default:
+        return 'Ожидается';
+    }
+  }
+
   Future<void> _openContract(Map<String, dynamic> item, {required bool scan}) async {
     final id = int.tryParse(item['id']?.toString() ?? '');
     if (id == null) return;
@@ -911,6 +1234,8 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
     return match?.group(1)?.toLowerCase() ?? fallback;
   }
 
+  // Скрыто: колонка «Уведомления» пока не нужна.
+  // ignore: unused_element
   Widget _notices(
     dynamic colors,
     List<Map<String, dynamic>> lines, {
@@ -1064,7 +1389,11 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       children: [
         _actionButton(colors, 'Добавить платёж', filled: true, onTap: _add),
         if (_isInstallment(data, lines))
-          _actionButton(colors, _downloading ? 'Готовим файл…' : 'Скачать график', onTap: _downloading ? null : () => _download(data, down, lines)),
+          _actionButton(
+            colors,
+            _downloading == 'client' ? 'Готовим…' : 'Скачать график',
+            onTap: _downloading != null ? null : () => _downloadClient(lines),
+          ),
       ],
     );
   }
@@ -1596,14 +1925,14 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
       } else if (openLine != null) {
         _type = 'schedule_line';
       } else {
-        _type = 'unallocated';
+        _type = 'early_repayment';
       }
     } else if (downLeft > 0 && _obligationId != null) {
       _type = 'down_payment';
     } else if (openLine != null) {
       _type = 'schedule_line';
     } else {
-      _type = 'unallocated';
+      _type = 'early_repayment';
     }
   }
 
@@ -1662,16 +1991,14 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
       return;
     }
     if (_type == 'down_payment' && _obligationId == null) {
-      _type = 'unallocated';
+      showCustomSnackBar(context: context, message: 'Первоначальный взнос не найден', isSuccess: false);
+      return;
     }
     if (_type == 'schedule_line') {
       final open = _openLines(_scheduleLines(widget.installment));
       final selected = open.where((line) => int.tryParse(line['id']?.toString() ?? '') == _lineId);
       if (selected.isEmpty) {
-        _lineId = open.isEmpty ? null : int.tryParse(open.first['id']?.toString() ?? '');
-      }
-      if (_lineId == null) {
-        showCustomSnackBar(context: context, message: 'Нет месяца с остатком', isSuccess: false);
+        showCustomSnackBar(context: context, message: 'Выберите неоплаченный месяц', isSuccess: false);
         return;
       }
     }
@@ -1726,6 +2053,21 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
     }
   }
 
+  TextStyle _fieldLabel(dynamic colors) => TextStyle(
+        fontFamily: 'Gilroy',
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        color: colors.textPrimary,
+      );
+
+  TextStyle _fieldValue(dynamic colors, {Color? color}) => TextStyle(
+        fontFamily: 'Gilroy',
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        height: 1.2,
+        color: color ?? colors.textPrimary,
+      );
+
   Widget _choice<T>({
     required String label,
     required T? value,
@@ -1734,16 +2076,24 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
     String? hint,
   }) {
     final colors = context.appColors;
+    final valueStyle = _fieldValue(colors);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
-        const SizedBox(height: 6),
+        Text(label, style: _fieldLabel(colors)),
+        const SizedBox(height: 4),
         DropdownButtonFormField<T>(
           initialValue: value,
           isExpanded: true,
-          hint: hint == null ? null : Text(hint, style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w500, color: colors.textSecondary)),
-          items: items,
+          hint: hint == null ? null : Text(hint, style: _fieldValue(colors, color: colors.fieldHint)),
+          items: items
+              .map(
+                (item) => DropdownMenuItem<T>(
+                  value: item.value,
+                  child: DefaultTextStyle(style: valueStyle, child: item.child),
+                ),
+              )
+              .toList(),
           onChanged: onChanged,
           decoration: InputDecoration(
             isDense: true,
@@ -1762,7 +2112,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
           ),
           icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.iconSecondary),
           dropdownColor: colors.surfacePrimary,
-          style: TextStyle(fontSize: 14, fontFamily: 'Gilroy', fontWeight: FontWeight.w500, color: colors.textPrimary),
+          style: valueStyle,
         ),
       ],
     );
@@ -1779,7 +2129,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary)),
+          Text(title, style: _fieldLabel(colors).copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
           ...children,
         ],
@@ -1820,7 +2170,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Подтверждающий документ', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
+        Text('Подтверждающий документ', style: _fieldLabel(colors)),
         const SizedBox(height: 8),
         SizedBox(
           height: 112,
@@ -1845,7 +2195,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                       children: [
                         Image.asset(addIcon, width: 42, height: 42),
                         const SizedBox(height: 6),
-                        Text('Добавить файл', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Gilroy', fontSize: 11, color: colors.textPrimary)),
+                        Text('Добавить файл', textAlign: TextAlign.center, style: _fieldValue(colors).copyWith(fontSize: 12)),
                       ],
                     ),
                   ),
@@ -1870,7 +2220,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                         children: [
                           Flexible(child: buildFileIcon(_files, file.name, extension)),
                           const SizedBox(height: 4),
-                          Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Gilroy', fontSize: 11, color: colors.textPrimary)),
+                          Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: _fieldValue(colors).copyWith(fontSize: 12)),
                         ],
                       ),
                     ),
@@ -1904,14 +2254,46 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
     return raw.startsWith('№') ? raw : '№$raw';
   }
 
+  String _allocationValue(List<Map<String, dynamic>> lines) {
+    final ids = lines.map((line) => int.tryParse(line['id']?.toString() ?? '')).whereType<int>().toSet();
+    if (_type == 'down_payment' && _obligationId != null) return 'down_payment';
+    if (_type == 'schedule_line' && _lineId != null && ids.contains(_lineId)) return 'line:$_lineId';
+    if (_type == 'early_repayment') return 'early_repayment';
+    if (_obligationId != null) return 'down_payment';
+    if (ids.isNotEmpty) return 'line:${ids.first}';
+    return 'early_repayment';
+  }
+
+  List<DropdownMenuItem<String>> _allocationItems(List<Map<String, dynamic>> lines) {
+    final sorted = [...lines]..sort((a, b) {
+        final byDate = (a['due_date']?.toString() ?? '').compareTo(b['due_date']?.toString() ?? '');
+        if (byDate != 0) return byDate;
+        return _num(a['position']).compareTo(_num(b['position']));
+      });
+    return [
+      if (_obligationId != null) const DropdownMenuItem(value: 'down_payment', child: Text('Первоначальный взнос')),
+      const DropdownMenuItem(value: 'early_repayment', child: Text('Досрочное погашение')),
+      ...sorted.map((line) {
+        final id = int.tryParse(line['id']?.toString() ?? '') ?? 0;
+        return DropdownMenuItem(
+          value: 'line:$id',
+          child: Text(
+            '№${line['position']} · ${_date(line['due_date'])} · ${_money(_lineRemainder(line))}',
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      }),
+    ];
+  }
+
   Widget _readonly(dynamic colors, String label, String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
-          const SizedBox(height: 6),
+          Text(label, style: _fieldLabel(colors)),
+          const SizedBox(height: 4),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -1920,7 +2302,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: colors.borderSubtle),
             ),
-            child: Text(value, style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 14, color: colors.textPrimary)),
+            child: Text(value, style: _fieldValue(colors)),
           ),
         ],
       ),
@@ -1930,7 +2312,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final openLines = _openLines(_scheduleLines(widget.installment));
+    final scheduleLines = _openLines(_scheduleLines(widget.installment));
     return Scaffold(
       backgroundColor: colors.surfacePrimary,
       appBar: AppBar(
@@ -1968,20 +2350,20 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                 colors,
                 'Поступление',
                 [
-                  Text('Дата поступления *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
-                  const SizedBox(height: 6),
+                  Text('Дата поступления *', style: _fieldLabel(colors)),
+                  const SizedBox(height: 4),
                   InkWell(
                     borderRadius: BorderRadius.circular(12),
                     onTap: _pickDate,
                     child: Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                       decoration: BoxDecoration(
                         color: colors.fieldBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: colors.borderSubtle),
                       ),
-                      child: Text(DateFormat('dd.MM.yyyy').format(_paidAt), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, color: colors.textPrimary)),
+                      child: Text(DateFormat('dd.MM.yyyy').format(_paidAt), style: _fieldValue(colors)),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -2000,8 +2382,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                     },
                   ),
                   const SizedBox(height: 10),
-                  CustomTextField(controller: _document, label: 'Номер квитанции или поручения', hintText: 'Введите номер документа'),
-                  const SizedBox(height: 10),
+                  // CustomTextField(controller: _document, label: 'Номер квитанции или поручения', hintText: 'Введите номер документа'),
                   _paymentFiles(colors),
                   const SizedBox(height: 10),
                   CustomTextField(controller: _comment, label: 'Комментарий', hintText: 'Комментарий'),
@@ -2014,58 +2395,22 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                 [
                   _choice<String>(
                     label: 'К чему относится *',
-                    value: _type,
-                    items: () {
-                      final hasDown = _obligationId != null;
-                      final hasSchedule = openLines.isNotEmpty;
-                      return [
-                        if (hasDown)
-                          const DropdownMenuItem(value: 'down_payment', child: Text('Первоначальный взнос')),
-                        if (hasSchedule)
-                          const DropdownMenuItem(value: 'schedule_line', child: Text('Платёж по графику')),
-                        if (hasSchedule)
-                          const DropdownMenuItem(value: 'early_repayment', child: Text('Досрочное погашение')),
-                        const DropdownMenuItem(value: 'unallocated', child: Text('Платёж по сделке')),
-                      ];
-                    }(),
+                    value: _allocationValue(scheduleLines),
+                    items: _allocationItems(scheduleLines),
                     onChanged: (value) {
                       if (value == null) return;
                       setState(() {
-                        _type = value;
-                        if (value == 'schedule_line' && openLines.isNotEmpty) {
-                          final ids = openLines.map((line) => int.tryParse(line['id']?.toString() ?? '')).toSet();
-                          if (!ids.contains(_lineId)) {
-                            _lineId = int.tryParse(openLines.first['id']?.toString() ?? '');
-                          }
+                        if (value == 'down_payment') {
+                          _type = 'down_payment';
+                        } else if (value == 'early_repayment') {
+                          _type = 'early_repayment';
+                        } else if (value.startsWith('line:')) {
+                          _type = 'schedule_line';
+                          _lineId = int.tryParse(value.substring(5));
                         }
                       });
                     },
                   ),
-                  if (_type == 'schedule_line') ...[
-                    const SizedBox(height: 10),
-                    if (openLines.isEmpty)
-                      _readonly(colors, 'Месяц', 'Нет месяцев с остатком')
-                    else
-                      _choice<int>(
-                        label: 'Месяц',
-                        value: () {
-                          final ids = openLines.map((line) => int.tryParse(line['id']?.toString() ?? '')).whereType<int>().toList();
-                          if (_lineId != null && ids.contains(_lineId)) return _lineId;
-                          return ids.isEmpty ? null : ids.first;
-                        }(),
-                        items: openLines.map((line) {
-                          final id = int.tryParse(line['id']?.toString() ?? '') ?? 0;
-                          return DropdownMenuItem(
-                            value: id,
-                            child: Text(
-                              '№${line['position']} · ${_date(line['due_date'])} · остаток ${_money(_lineRemainder(line))}',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) => setState(() => _lineId = value),
-                      ),
-                  ],
                 ],
               ),
             ],
@@ -2228,6 +2573,31 @@ Map<String, dynamic> _buildFallbackInstallment({
       'status': debt <= 0 ? 'paid' : 'open',
     },
   };
+}
+
+String _pdfLineStatus(Map<String, dynamic> line) {
+  if (_num(line['overdue_days']).round() > 0) return 'Просрочен';
+  switch (line['status']?.toString()) {
+    case 'waiting':
+    case 'open':
+      return 'Ожидает оплаты';
+    case 'partial':
+      return 'Частично';
+    case 'paid':
+      return 'Оплачен';
+    case 'overdue':
+      return 'Просрочен';
+    case 'overpaid':
+      return 'Переплата';
+    default:
+      return '—';
+  }
+}
+
+String _overdueLabel(dynamic days) {
+  final count = _num(days).round();
+  if (count <= 0) return '—';
+  return '$count дн.';
 }
 
 String _lineStatus(String? value) {

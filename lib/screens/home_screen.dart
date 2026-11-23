@@ -1212,7 +1212,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         hasPermission('client_return_document.read') ||
         hasPermission('supplier_return_document.read') ||
         hasPermission('checking_account_pko.read') ||
-        hasPermission('checking_account_rko.read');
+        hasPermission('checking_account_rko.read') ||
+        hasPermission('salary_accrual_document.read');
     final hasWarehouseReferenceAccess = hasPermission('storage.read') ||
         hasPermission('unit.read') ||
         hasPermission('supplier.read') ||

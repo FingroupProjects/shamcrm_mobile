@@ -49,12 +49,12 @@ class OrderPaymentAllocation {
       case 'down_payment':
         return 'Первоначальный взнос';
       case 'schedule_line':
-        return 'Платёж по графику';
+        return 'Месяц графика';
       case 'early_repayment':
         return 'Досрочное погашение';
       case 'unallocated':
       default:
-        return 'Платёж по сделке';
+        return 'Не распределён';
     }
   }
 }

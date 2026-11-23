@@ -18,6 +18,7 @@ import 'package:crm_task_manager/page_2/order/order_details/delete_status_order.
 import 'package:crm_task_manager/page_2/order/order_details/new_chess_deal_screen.dart';
 import 'package:crm_task_manager/page_2/order/order_details/order_add.dart';
 import 'package:crm_task_manager/page_2/order/order_details/order_column.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/chess_deal_filter_screen.dart';
 import 'package:crm_task_manager/page_2/order/order_details/order_status_add.dart';
 import 'package:crm_task_manager/page_2/order/order_details/order_status_edit.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
@@ -32,6 +33,9 @@ class OrderScreen extends StatefulWidget {
   final String? title;
   final bool hideAppBar;
   final bool residentialDeal;
+  final TextEditingController? externalSearchController;
+  final ChessDealFilterHandle? dealFilterHandle;
+  final ValueChanged<bool>? onDealFilterActive;
 
   const OrderScreen({
     super.key,
@@ -39,6 +43,9 @@ class OrderScreen extends StatefulWidget {
     this.title,
     this.hideAppBar = false,
     this.residentialDeal = false,
+    this.externalSearchController,
+    this.dealFilterHandle,
+    this.onDealFilterActive,
   });
 
   @override
@@ -49,7 +56,9 @@ class _OrderScreenState extends State<OrderScreen>
     with TickerProviderStateMixin {
   late TabController _tabController;
   final ScrollController _scrollController = ScrollController();
-  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _ownedSearchController = TextEditingController();
+  TextEditingController get _searchController =>
+      widget.externalSearchController ?? _ownedSearchController;
   final FocusNode _focusNode = FocusNode();
   List<GlobalKey> _tabKeys = [];
   bool _isSearching = false;
@@ -70,12 +79,15 @@ class _OrderScreenState extends State<OrderScreen>
   bool _shouldShowLoader = false;
   bool _skipNextTabListener = false;
   String _lastSearchQuery = "";
+  Map<String, dynamic> _chessFilters = {};
 
   @override
   void initState() {
     super.initState();
+    _bindDealFilter();
 
     _tabController = TabController(length: 0, vsync: this);
+    widget.externalSearchController?.addListener(_onExternalSearch);
     SectionScrollBus.instance.tick.addListener(_onSectionScrollToTop);
     _orderBloc = OrderBloc(ApiService())..add(FetchOrderStatuses());
     _checkPermissions();
@@ -110,11 +122,62 @@ class _OrderScreenState extends State<OrderScreen>
   }
 
   @override
+  void didUpdateWidget(covariant OrderScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _bindDealFilter();
+  }
+
+  void _bindDealFilter() {
+    if (!widget.residentialDeal) return;
+    widget.dealFilterHandle?.open = _openChessDealFilter;
+  }
+
+  void _openChessDealFilter() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChessDealFilterScreen(
+          initialFilters: _chessFilters,
+          onApply: (filters) {
+            setState(() {
+              _chessFilters = filters;
+              _isFilterLoading = true;
+              _shouldShowLoader = true;
+              _skipNextTabListener = true;
+            });
+            widget.onDealFilterActive?.call(true);
+            _orderBloc.add(FetchOrderStatusesWithFilters(
+              chessFilters: filters,
+              replaceChessFilters: true,
+            ));
+          },
+          onReset: () {
+            setState(() {
+              _chessFilters = {};
+              _isFilterLoading = true;
+              _shouldShowLoader = true;
+            });
+            widget.onDealFilterActive?.call(false);
+            _orderBloc.add(FetchOrderStatuses(
+              forceRefresh: true,
+              resetChessFilters: true,
+            ));
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
   void dispose() {
+    if (widget.dealFilterHandle?.open == _openChessDealFilter) {
+      widget.dealFilterHandle?.open = null;
+    }
     SectionScrollBus.instance.tick.removeListener(_onSectionScrollToTop);
     _scrollController.dispose();
     _tabController.dispose();
-    _searchController.dispose();
+    widget.externalSearchController?.removeListener(_onExternalSearch);
+    _ownedSearchController.dispose();
     _focusNode.dispose();
     _orderBloc.close();
     super.dispose();
@@ -134,6 +197,8 @@ class _OrderScreenState extends State<OrderScreen>
           _isFilterLoading = false;
           _shouldShowLoader = false;
           _currentFilters.clear();
+          _chessFilters = {};
+          widget.onDealFilterActive?.call(false);
           _statuses.clear();
           _tabKeys.clear();
           _currentTabIndex = 0;
@@ -205,6 +270,12 @@ class _OrderScreenState extends State<OrderScreen>
     return (_currentFilters['reason_for_refusal_ids'] as List?)
         ?.map((id) => int.parse(id.toString()))
         .toList();
+  }
+
+  void _onExternalSearch() {
+    final query = _searchController.text;
+    if (query.trim() == _lastSearchQuery) return;
+    _onSearch(query);
   }
 
   void _onSearch(String query) {
@@ -850,7 +921,8 @@ class _OrderScreenState extends State<OrderScreen>
                           child: Column(
                             children: [
                               SizedBox(height: widget.hideAppBar ? 4 : 15),
-                              if (widget.hideAppBar) _buildEmbeddedSearchBar(context),
+                              if (widget.hideAppBar && widget.externalSearchController == null)
+                                _buildEmbeddedSearchBar(context),
                               if (!_isSearching && _showCustomTabBar)
                                 _buildCustomTabBar(context),
                               Expanded(

@@ -4,6 +4,8 @@ import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart
 import 'package:crm_task_manager/custom_widget/app_field_style.dart';
 import 'package:crm_task_manager/custom_widget/country_data_list.dart';
 import 'package:crm_task_manager/custom_widget/custom_phone_number_input.dart';
+import 'package:crm_task_manager/custom_widget/file_picker_dialog.dart';
+import 'package:crm_task_manager/custom_widget/file_utils.dart';
 import 'package:crm_task_manager/models/lead/lead_list_model.dart';
 import 'package:crm_task_manager/models/lead/manager_model.dart';
 import 'package:crm_task_manager/models/page_2/order_status_model.dart';
@@ -85,6 +87,10 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
   double? _area;
   double? _pricePerSqm;
   int _fillToken = 0;
+  final List<OrderFile> _existingFiles = [];
+  final List<PickedFileInfo> _newFiles = [];
+  final bool _isDownloading = false;
+  final Map<int, double> _downloadProgress = {};
 
   @override
   void initState() {
@@ -122,6 +128,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
       if (order.sum != null && order.sum! > 0) {
         _sum = order.sum!;
       }
+      _existingFiles.addAll(order.files);
       if (order.goods.isNotEmpty) {
         final g = order.goods.first;
         _goodId = g.good.id > 0 ? g.good.id : (g.goodId > 0 ? g.goodId : null);
@@ -415,6 +422,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
           firstPaymentDate: firstPaymentDate,
           barterAmount: barterAmount,
           barterNote: barterNote,
+          filePaths: _newFiles.map((file) => file.path).toList(),
         );
         if (!mounted) return;
         if (result['success'] != true) {
@@ -492,6 +500,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
           firstPaymentDate: firstPaymentDate,
           barterAmount: barterAmount,
           barterNote: barterNote,
+          filePaths: _newFiles.map((file) => file.path).toList(),
         );
         if (!mounted) return;
         if (result['success'] != true) {
@@ -783,6 +792,150 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
     );
   }
 
+  Future<void> _pickFiles() async {
+    final picked = await FilePickerDialog.show(
+      context: context,
+      allowMultiple: true,
+      maxSizeMB: 50,
+      fileLabel: 'Файл',
+      galleryLabel: 'Галерея',
+      cameraLabel: 'Камера',
+      cancelLabel: 'Отмена',
+      fileSizeTooLargeMessage: 'Файл слишком большой',
+      errorPickingFileMessage: 'Не удалось выбрать файл',
+    );
+    if (picked == null || picked.isEmpty || !mounted) return;
+    setState(() => _newFiles.addAll(picked));
+  }
+
+  Future<void> _openExistingFile(OrderFile file) async {
+    if (file.path.trim().isEmpty || _isDownloading) return;
+    await FileUtils.showFile(
+      context: context,
+      fileUrl: file.path,
+      fileId: file.id,
+      setState: setState,
+      downloadProgress: _downloadProgress,
+      isDownloading: _isDownloading,
+      apiService: _api,
+    );
+  }
+
+  Widget _buildFilesField(dynamic colors) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Файлы',
+          style: context.appTextStyles.bodyMd.copyWith(
+            fontWeight: FontWeight.w500,
+            color: colors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (_existingFiles.isEmpty && _newFiles.isEmpty)
+          Text(
+            'Файл не прикреплён',
+            style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.textSecondary),
+          ),
+        ..._existingFiles.map((file) => _editFileTile(
+              colors,
+              title: file.name.trim().isEmpty ? 'Файл' : file.name.trim(),
+              caption: 'Уже прикреплён · нажмите, чтобы открыть',
+              onTap: file.path.trim().isEmpty ? null : () => _openExistingFile(file),
+            )),
+        ..._newFiles.asMap().entries.map((entry) => _editFileTile(
+              colors,
+              title: entry.value.name,
+              caption: 'Будет прикреплён при сохранении',
+              onTap: null,
+              onRemove: () => setState(() => _newFiles.removeAt(entry.key)),
+            )),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _saving ? null : _pickFiles,
+            icon: Icon(Icons.attach_file_rounded, color: colors.buttonPrimaryBg, size: 18),
+            label: Text(
+              'Прикрепить файл',
+              style: TextStyle(
+                fontFamily: 'Gilroy',
+                fontWeight: FontWeight.w600,
+                color: colors.buttonPrimaryBg,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colors.buttonPrimaryBg,
+              side: BorderSide(color: colors.buttonPrimaryBg, width: 1.2),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _editFileTile(
+    dynamic colors, {
+    required String title,
+    required String caption,
+    VoidCallback? onTap,
+    VoidCallback? onRemove,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: colors.fieldBg,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Icon(Icons.insert_drive_file_outlined, color: colors.buttonPrimaryBg, size: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Gilroy',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        caption,
+                        style: TextStyle(fontFamily: 'Golos', fontSize: 12, color: colors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onRemove != null)
+                  IconButton(
+                    onPressed: onRemove,
+                    icon: Icon(Icons.close_rounded, color: colors.textSecondary, size: 18),
+                  )
+                else if (onTap != null)
+                  Icon(Icons.visibility_outlined, size: 20, color: colors.buttonPrimaryBg),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -941,6 +1094,8 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                       },
                     ),
                   ),
+                  _buildFilesField(colors),
+                  const SizedBox(height: 8),
                   ResidentialDealFields(
                     key: _residentialKey,
                     orderSum: _sum,

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
+import 'package:crm_task_manager/api/service/api_service.dart';
+import 'package:crm_task_manager/models/page_2/order_card.dart' as deal;
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/controllers/chess_grid_v2_controller.dart';
@@ -8,6 +10,7 @@ import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dar
 import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_detail_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/complex_map_picker_screen.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/order_create_sheet.dart';
+import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/painters/building_3d_painter.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/painters/complex_3d_painter.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/painters/floor_plan_3d_painter.dart';
@@ -719,10 +722,15 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
                   context: context,
                   apartment: fresh,
                   onCreateOrder: () {
-                    OrderCreateSheet.show(
-                      context: context,
-                      apartment: fresh,
-                    );
+                    if (fresh.status == ApartmentStatus.booked ||
+                        fresh.status == ApartmentStatus.reserved) {
+                      _openDealForApartment(fresh);
+                    } else {
+                      OrderCreateSheet.show(
+                        context: context,
+                        apartment: fresh,
+                      );
+                    }
                   },
                   onToggleReserve: () {
                     _handleToggleReserve(fresh);
@@ -733,15 +741,79 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
                 _handleToggleReserve(_state.selectedApartment!);
               },
               onCreateOrder: () {
-                OrderCreateSheet.show(
-                  context: context,
-                  apartment: _state.selectedApartment!,
-                );
+                final apt = _state.selectedApartment!;
+                if (apt.status == ApartmentStatus.booked ||
+                    apt.status == ApartmentStatus.reserved) {
+                  _openDealForApartment(apt);
+                } else {
+                  OrderCreateSheet.show(
+                    context: context,
+                    apartment: apt,
+                  );
+                }
               },
             ),
           ),
       ],
     );
+  }
+
+  Future<void> _openDealForApartment(Apartment apartment) async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+    try {
+      final api = ApiService();
+      deal.Order? order = apartment.order ??
+          ChessGridController.instance.getOrderByGoodId(apartment.id);
+      order ??= await api.getOrderByGoodId(apartment.id);
+
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+
+      if (order == null) {
+        if (mounted) {
+          showCustomSnackBar(
+            context: context,
+            message: 'Сделка по этой квартире не найдена',
+            isSuccess: false,
+          );
+        }
+        return;
+      }
+
+      if (!mounted) return;
+
+      final navResult = await OrderCreateSheet.show(
+        context: context,
+        apartment: apartment,
+        existingOrder: order,
+      );
+
+      if (navResult is Map && navResult['success'] == true) {
+        if (mounted) {
+          final updated =
+              await ChessGridController.instance.loadApartmentById(apartment);
+          if (mounted && _state.selectedApartment?.id == updated.id) {
+            setState(() {
+              _state = _state.copyWith(selectedApartment: updated);
+            });
+          }
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        showCustomSnackBar(
+          context: context,
+          message: e.toString().replaceFirst('Exception: ', ''),
+          isSuccess: false,
+        );
+      }
+    }
   }
 
   /// Real Geolocation Aura & Rotating 3D Compass HUD Badge
@@ -897,12 +969,8 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
             a.entrance == _state.selectedEntrance)
         .toList();
 
-    final total = entApts.isNotEmpty
-        ? entApts.length
-        : (building.floorCount * building.apartsPerFloor);
-    final free = entApts.isNotEmpty
-        ? entApts.where((a) => a.status == ApartmentStatus.available).length
-        : (total * 0.5).round();
+    final total = entApts.length;
+    final free = entApts.where((a) => a.status == ApartmentStatus.available).length;
 
     return GestureDetector(
       onTap: () => _navigateLevel(Scene3DLevel.section),
@@ -1066,6 +1134,20 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
                   HapticFeedback.selectionClick();
                   setState(() => _state =
                       _state.copyWith(selectedApartment: info.apartment));
+                  if (info.apartment.status == ApartmentStatus.booked ||
+                      info.apartment.status == ApartmentStatus.reserved) {
+                    ChessGridController.instance
+                        .loadApartmentById(info.apartment)
+                        .then((fresh) {
+                      if (mounted &&
+                          _state.selectedApartment?.id == fresh.id) {
+                        setState(() {
+                          _state =
+                              _state.copyWith(selectedApartment: fresh);
+                        });
+                      }
+                    });
+                  }
                 },
               ),
             ),

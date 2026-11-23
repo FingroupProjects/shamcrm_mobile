@@ -32,6 +32,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
   String? _currentDeliveryType;
   List<int>? _currentReasonForRefusalIds;
   Map<String, List<String>>? _currentCustomFieldFilters;
+  Map<String, dynamic>? _chessFilters;
 
   OrderBloc(this.apiService) : super(OrderInitial()) {
     on<FetchOrderStatuses>(_fetchOrderStatuses);
@@ -64,7 +65,8 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
         (_currentReasonForRefusalIds != null &&
             _currentReasonForRefusalIds!.isNotEmpty) ||
         (_currentCustomFieldFilters != null &&
-            _currentCustomFieldFilters!.isNotEmpty);
+            _currentCustomFieldFilters!.isNotEmpty) ||
+        (_chessFilters != null && _chessFilters!.isNotEmpty);
 
     return listsOrQuery || flagsOrDates;
   }
@@ -80,6 +82,9 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
 
   Future<void> _fetchOrderStatuses(
       FetchOrderStatuses event, Emitter<OrderState> emit) async {
+    if (event.resetChessFilters) {
+      _chessFilters = null;
+    }
     emit(OrderLoading());
 
     try {
@@ -115,7 +120,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
         _currentCustomFieldFilters = null;
 
         // Загружаем статусы с сервера
-        response = await apiService.getOrderStatuses();
+        response = await apiService.getOrderStatuses(chessFilters: _chessFilters);
 
         // ПОЛНОСТЬЮ перезаписываем кэш новыми данными
         await OrderCache.clearEverything();
@@ -177,7 +182,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
         }
 
         // ВСЕГДА загружаем с API для получения актуальных счётчиков
-        response = await apiService.getOrderStatuses();
+        response = await apiService.getOrderStatuses(chessFilters: _chessFilters);
 
         if (response.isEmpty) {
           debugPrint("OrderBloc: API returned empty statuses array");
@@ -285,7 +290,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
             '✅ OrderBloc: _fetchOrders - Emitting ${cachedOrders.length} cached orders for status ${event.statusId}');
         final statuses = currentState is OrderLoaded
             ? currentState.statuses
-            : await apiService.getOrderStatuses();
+            : await apiService.getOrderStatuses(chessFilters: _chessFilters);
         emit(OrderLoaded(
           statuses,
           orders: cachedOrders,
@@ -296,7 +301,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
       if (await _checkInternetConnection()) {
         debugPrint('📡 OrderBloc: Internet available, fetching from API');
 
-        final statuses = await apiService.getOrderStatuses();
+        final statuses = await apiService.getOrderStatuses(chessFilters: _chessFilters);
         final orderResponse = await apiService.getOrders(
           statusId: event.statusId,
           page: event.page,
@@ -312,6 +317,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
           deliveryType: event.deliveryType,
           reasonForRefusalIds: event.reasonForRefusalIds,
           customFieldFilters: event.customFieldFilters,
+          chessFilters: _chessFilters,
         );
 
         if (event.page == 1) {
@@ -364,7 +370,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
         if (cachedOrders.isEmpty && event.page == 1) {
           final statuses = currentState is OrderLoaded
               ? currentState.statuses
-              : await apiService.getOrderStatuses();
+              : await apiService.getOrderStatuses(chessFilters: _chessFilters);
           emit(OrderLoaded(
             statuses,
             orders: const [],
@@ -432,6 +438,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
         deliveryType: _currentDeliveryType,
         reasonForRefusalIds: _currentReasonForRefusalIds,
         customFieldFilters: _currentCustomFieldFilters,
+        chessFilters: _chessFilters,
       );
 
       final existingOrderIds =
@@ -463,7 +470,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     // //print('OrderBloc: Начало _fetchOrderDetails для orderId=${event.orderId}');
     emit(OrderLoading());
     try {
-      final statuses = await apiService.getOrderStatuses();
+      final statuses = await apiService.getOrderStatuses(chessFilters: _chessFilters);
       // //print(
       //     'OrderBloc: Получены статусы для деталей заказа: ${statuses.map((s) => s.toJson()).toList()}');
       final orderDetails = await apiService.getOrderDetails(event.orderId);
@@ -666,7 +673,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
       );
       // //print('OrderBloc: Результат смены статуса заказа: $success');
       if (success) {
-        final statuses = await apiService.getOrderStatuses();
+        final statuses = await apiService.getOrderStatuses(chessFilters: _chessFilters);
         // //print(
         //     'OrderBloc: Получены статусы после смены статуса: ${statuses.map((s) => s.toJson()).toList()}');
         if (state is OrderLoaded) {
@@ -743,7 +750,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
         if (newStatusId == null) {
           // //print(
           //     'OrderBloc: newStatusId не получен из ответа, запрашиваем FetchOrderStatuses');
-          final statuses = await apiService.getOrderStatuses();
+          final statuses = await apiService.getOrderStatuses(chessFilters: _chessFilters);
           // //print(
           //     'OrderBloc: Получены статусы после FetchOrderStatuses: ${statuses.map((s) => s.toJson()).toList()}');
           if (statuses.isNotEmpty) {
@@ -762,7 +769,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
           newStatusId: newStatusId,
         ));
         try {
-          final statuses = await apiService.getOrderStatuses();
+          final statuses = await apiService.getOrderStatuses(chessFilters: _chessFilters);
           for (final status in statuses) {
             _orderCounts[status.id] = status.ordersCount;
           }
@@ -809,7 +816,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
       if (response.statusCode == 200 || response.statusCode == 204) {
         emit(OrderStatusUpdated('Статус успешно обновлен'));
         try {
-          final statuses = await apiService.getOrderStatuses();
+          final statuses = await apiService.getOrderStatuses(chessFilters: _chessFilters);
           for (final status in statuses) {
             _orderCounts[status.id] = status.ordersCount;
           }
@@ -992,12 +999,15 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     Emitter<OrderState> emit,
   ) async {
     debugPrint('🔍 OrderBloc: _fetchOrderStatusesWithFilters - START');
+    if (event.replaceChessFilters) {
+      _chessFilters = _usableChessFilters(event.chessFilters);
+    }
 
     emit(OrderLoading());
 
     try {
       // 1. Получаем ВСЕ статусы (метод getOrderStatuses не поддерживает фильтры)
-      final statuses = await apiService.getOrderStatuses();
+      final statuses = await apiService.getOrderStatuses(chessFilters: _chessFilters);
 
       debugPrint('✅ OrderBloc: Got ${statuses.length} statuses');
 
@@ -1126,6 +1136,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
         deliveryType: deliveryType,
         reasonForRefusalIds: reasonForRefusalIds,
         customFieldFilters: customFieldFilters,
+        chessFilters: _chessFilters,
       );
 
       debugPrint(
@@ -1148,6 +1159,25 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
   }
 
   // ======================== ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ========================
+
+  Map<String, dynamic>? _usableChessFilters(Map<String, dynamic>? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    final next = <String, dynamic>{};
+    for (final entry in raw.entries) {
+      final value = entry.value;
+      if (value == null) continue;
+      if (value is List) {
+        final items = value.map((item) => item.toString().trim()).where((item) => item.isNotEmpty).toList();
+        if (items.isEmpty) continue;
+        next[entry.key] = items;
+        continue;
+      }
+      final text = value.toString().trim();
+      if (text.isEmpty) continue;
+      next[entry.key] = text;
+    }
+    return next.isEmpty ? null : next;
+  }
 
   /// РАДИКАЛЬНАЯ очистка - удаляет ВСЕ данные и сбрасывает состояние блока
   Future<void> clearAllCountsAndCache() async {
@@ -1172,6 +1202,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
     _currentDeliveryType = null;
     _currentReasonForRefusalIds = null;
     _currentCustomFieldFilters = null;
+    _chessFilters = null;
 
     // Радикальная очистка кэша
     await OrderCache.clearEverything();

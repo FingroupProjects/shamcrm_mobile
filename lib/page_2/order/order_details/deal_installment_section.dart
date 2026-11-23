@@ -1,23 +1,17 @@
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
-import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart' as cm;
-import 'package:crm_task_manager/screens/chess_grid/widgets/payment_schedule_sheet.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 class DealInstallmentSection extends StatefulWidget {
   final int orderId;
-  final String buyerName;
-  final String buyerPhone;
   final String currency;
 
   const DealInstallmentSection({
     super.key,
     required this.orderId,
-    required this.buyerName,
-    required this.buyerPhone,
     required this.currency,
   });
 
@@ -122,49 +116,6 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
       default:
         return value ?? '—';
     }
-  }
-
-  void _openTemplate() {
-    final data = _data;
-    if (data == null) return;
-    final lines = (data['lines'] as List?) ?? const [];
-    final rows = <cm.InstallmentScheduleRow>[];
-    var remaining = _num(data['schedule_amount']);
-    for (final raw in lines.whereType<Map>()) {
-      final planned = _num(raw['planned']);
-      remaining = (remaining - planned).clamp(0, double.infinity);
-      rows.add(cm.InstallmentScheduleRow(
-        number: int.tryParse(raw['position']?.toString() ?? '') ?? rows.length + 1,
-        date: DateTime.tryParse(raw['due_date']?.toString() ?? '') ?? DateTime.now(),
-        paymentAmount: planned,
-        remainingDebt: remaining,
-      ));
-    }
-    final down = data['down_payment'] is Map ? data['down_payment'] as Map : const {};
-    PaymentScheduleSheet.show(
-      context: context,
-      order: cm.Order(
-        id: widget.orderId.toString(),
-        complexId: 1,
-        buyerName: widget.buyerName,
-        buyerPhone: widget.buyerPhone,
-        buyerEmail: '',
-        manager: '',
-        dealType: _num(data['barter_amount']) > 0 ? cm.DealType.mixed : cm.DealType.installment,
-        price: _num(data['total_amount']),
-        status: cm.OrderStatus.inProgress,
-        currency: widget.currency,
-        paymentDetails: cm.PaymentDetails(
-          downPayment: _num(down['planned']),
-          months: rows.length,
-          installmentSum: _num(data['schedule_amount']),
-          monthlyPayment: rows.isEmpty ? 0 : rows.first.paymentAmount,
-          barterAmount: _num(data['barter_amount']),
-          barterSubject: data['barter_note']?.toString(),
-          schedule: rows,
-        ),
-      ),
-    );
   }
 
   Future<void> _addPayment() async {
@@ -315,13 +266,7 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
             ),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              ElevatedButton(onPressed: _addPayment, child: const Text('Добавить платёж')),
-              OutlinedButton(onPressed: lines.isEmpty ? null : _openTemplate, child: const Text('Шаблон графика')),
-            ],
-          ),
+          ElevatedButton(onPressed: _addPayment, child: const Text('Добавить платёж')),
           if (payments.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text('Платежи', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, color: colors.textPrimary)),

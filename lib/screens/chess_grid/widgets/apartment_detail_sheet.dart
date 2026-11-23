@@ -3,7 +3,7 @@ import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 // import 'package:crm_task_manager/screens/chess_grid/services/payment_schedule_pdf_service.dart';
-import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_room_layout_view.dart';
+// import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_room_layout_view.dart';
 import 'package:flutter/material.dart';
 
 class ApartmentDetailSheet extends StatefulWidget {
@@ -434,82 +434,73 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                   ),
                   const SizedBox(height: 18),
 
-                  // Room Floor Plan Layout Section
-                  ApartmentRoomLayoutView(
-                    apartment: apartment,
-                    compact: false,
-                  ),
-                  const SizedBox(height: 22),
-
-                  // Create Order Button (Strictly available ONLY for "Свободно")
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: canOpenDeal
-                          ? () {
-                              Navigator.pop(context);
-                              widget.onCreateOrder();
-                            }
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colors.buttonPrimaryBg,
-                        foregroundColor: colors.buttonPrimaryFg,
-                        disabledBackgroundColor: colors.borderSubtle,
-                        disabledForegroundColor: colors.textMuted,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        elevation: canOpenDeal ? 2 : 0,
-                      ),
-                      child: Text(
-                        isAvailable
-                            ? 'В сделку'
-                            : canEditDeal
-                                ? 'Редактировать сделку'
-                                : 'Проданную квартиру нельзя изменить',
-                        style: const TextStyle(
-                          fontFamily: 'Gilroy',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // [Кнопка резерва скрыта по требованию]
-                  // if (apartment.status == ApartmentStatus.available ||
-                  //     apartment.status == ApartmentStatus.reserved) ...[
-                  //   const SizedBox(height: 10),
-                  //   SizedBox(
-                  //     width: double.infinity,
-                  //     height: 46,
-                  //     child: OutlinedButton(
-                  //       onPressed: () {
-                  //         Navigator.pop(context);
-                  //         widget.onToggleReserve();
-                  //       },
-                  //       style: OutlinedButton.styleFrom(
-                  //         foregroundColor: colors.textPrimary,
-                  //         side: BorderSide(color: colors.borderSubtle),
-                  //         shape: RoundedRectangleBorder(
-                  //           borderRadius: BorderRadius.circular(14),
-                  //         ),
-                  //       ),
-                  //       child: Text(
-                  //         apartment.status == ApartmentStatus.reserved
-                  //             ? 'Снять с резерва'
-                  //             : 'Поставить в резерв',
-                  //         style: const TextStyle(
-                  //           fontFamily: 'Gilroy',
-                  //           fontWeight: FontWeight.w600,
-                  //           fontSize: 14,
-                  //         ),
-                  //       ),
-                  //     ),
-                  //   ),
-                  // ],
+                  // [Нижняя Фото и экспликация скрыта по требованию]
+                  // ApartmentRoomLayoutView(
+                  //   apartment: apartment,
+                  //   compact: false,
+                  // ),
+                  // const SizedBox(height: 22),
                 ],
+              ),
+            ),
+          ),
+
+          // Закрепленная кнопка в navBar (внизу шторки)
+          Container(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              12 + MediaQuery.of(context).padding.bottom,
+            ),
+            decoration: BoxDecoration(
+              color: colors.surfacePrimary,
+              border: Border(
+                top: BorderSide(
+                  color: colors.borderSubtle.withValues(alpha: 0.5),
+                  width: 1,
+                ),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, -3),
+                ),
+              ],
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: canOpenDeal
+                    ? () {
+                        Navigator.pop(context);
+                        widget.onCreateOrder();
+                      }
+                    : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colors.buttonPrimaryBg,
+                  foregroundColor: colors.buttonPrimaryFg,
+                  disabledBackgroundColor: colors.borderSubtle,
+                  disabledForegroundColor: colors.textMuted,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  elevation: canOpenDeal ? 2 : 0,
+                ),
+                child: Text(
+                  isAvailable
+                      ? 'В сделку'
+                      : canEditDeal
+                          ? 'Редактировать сделку'
+                          : 'Проданную квартиру нельзя изменить',
+                  style: const TextStyle(
+                    fontFamily: 'Gilroy',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
               ),
             ),
           ),

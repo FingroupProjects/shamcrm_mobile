@@ -13,10 +13,10 @@ import 'package:crm_task_manager/screens/chess_grid/widgets/chess_grid_admin_vie
 import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_preview_tooltip.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_grid_catalog_view.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_grid_cell.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/chess_deal_filter_screen.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_grid_filter_dialog.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/models/page_2/order_card.dart' as deal;
-import 'package:crm_task_manager/page_2/order/order_details/chess_deal_details_screen.dart';
 import 'package:crm_task_manager/page_2/order/order_screen.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_grid_parking_view.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_payments_view.dart';
@@ -62,6 +62,11 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
   late final ChessGridController _controller;
   late final TransformationController _transformationController;
   final GlobalKey _complexTitleKey = GlobalKey();
+  final TextEditingController _dealSearchController = TextEditingController();
+  final FocusNode _dealSearchFocus = FocusNode();
+  final ChessDealFilterHandle _dealFilterHandle = ChessDealFilterHandle();
+  bool _dealSearchOpen = false;
+  bool _dealFiltersActive = false;
   double _currentScale = 1.0;
   late ChessViewMode _currentView;
   ApartmentStatus? _quickStatusFilter;
@@ -102,6 +107,8 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
 
   @override
   void dispose() {
+    _dealSearchController.dispose();
+    _dealSearchFocus.dispose();
     _transformationController.removeListener(_onScaleChanged);
     _transformationController.dispose();
     _controller.removeListener(_onControllerUpdate);
@@ -274,25 +281,24 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       ),
       (
         mode: ChessViewMode.orders,
-        label: context.tr('chess_grid_tab_orders', fallback: 'Сделка'),
+        label: context.tr('chess_grid_tab_orders', fallback: 'Сделки'),
         icon: Icons.receipt_long_rounded,
       ),
-      (mode: ChessViewMode.payments, label: 'Платежи', icon: Icons.payments_outlined),
       (
         mode: ChessViewMode.orderPayments,
-        label: 'Отчет платежей',
-        icon: Icons.receipt_long_rounded,
+        label: 'Платежи',
+        icon: Icons.payments_outlined,
       ),
       (
         mode: ChessViewMode.admin,
         label: context.tr('chess_grid_tab_management', fallback: 'Управление'),
         icon: Icons.domain_add_rounded,
       ),
-      (
-        mode: ChessViewMode.settings,
-        label: context.tr('chess_grid_tab_settings', fallback: 'Настройки'),
-        icon: Icons.tune_rounded,
-      ),
+      // (
+      //   mode: ChessViewMode.settings,
+      //   label: context.tr('chess_grid_tab_settings', fallback: 'Настройки'),
+      //   icon: Icons.tune_rounded,
+      // ),
     ];
 
     return LayoutBuilder(
@@ -324,7 +330,14 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const OrderPaymentsScreen(),
+                              builder: (_) => OrderPaymentsScreen(
+                                onOpenReport: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => const ChessPaymentsPage()),
+                                  );
+                                },
+                              ),
                             ),
                           );
                           return;
@@ -434,13 +447,26 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
           title: context.tr('chess_grid_tab_orders', fallback: 'Сделка'),
           hideAppBar: true,
           residentialDeal: true,
+          externalSearchController: _dealSearchController,
+          dealFilterHandle: _dealFilterHandle,
+          onDealFilterActive: (active) {
+            if (!mounted || _dealFiltersActive == active) return;
+            setState(() => _dealFiltersActive = active);
+          },
         );
 
       case ChessViewMode.payments:
         return const ChessPaymentsView();
 
       case ChessViewMode.orderPayments:
-        return const OrderPaymentsScreen();
+        return OrderPaymentsScreen(
+          onOpenReport: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ChessPaymentsPage()),
+            );
+          },
+        );
 
       case ChessViewMode.parking:
         return ChessGridParkingView(
@@ -1169,17 +1195,11 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         );
         return;
       }
-      final organizationId = await api.resolveSelectedOrganizationId();
       if (!mounted) return;
-      final navResult = await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ChessDealDetailsScreen(
-            orderId: order.id,
-            order: order,
-            organizationId: organizationId,
-          ),
-        ),
+      final navResult = await OrderCreateSheet.show(
+        context: context,
+        apartment: apartment,
+        existingOrder: order,
       );
       if (navResult is Map && navResult['success'] == true) {
         if (mounted) {
@@ -1198,6 +1218,17 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
   }
 
   Future<deal.Order?> _findApartmentOrder(ApiService api, Apartment apartment) async {
+    if (apartment.order != null) return apartment.order;
+    final cachedOrder = _controller.getOrderByGoodId(apartment.id);
+    if (cachedOrder != null) return cachedOrder;
+
+    try {
+      final directOrder = await api.getOrderByGoodId(apartment.id);
+      if (directOrder != null) return directOrder;
+    } catch (e) {
+      debugPrint('ApiService: error getting order by good id #${apartment.id}: $e');
+    }
+
     var orderId = apartment.orderId;
     if (orderId == null || orderId <= 0) {
       final localOrder = _controller.orders.firstWhereOrNull(
@@ -1303,6 +1334,64 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     }
 
     return null;
+  }
+
+  String _complexAppBarTitle(String name) {
+    final value = name.trim();
+    if (value.toLowerCase().startsWith('жк')) return value;
+    return 'ЖК $value';
+  }
+
+  void _closeDealSearch() {
+    _dealSearchFocus.unfocus();
+    _dealSearchController.clear();
+    if (_dealSearchOpen) setState(() => _dealSearchOpen = false);
+  }
+
+  Widget _buildComplexSwitchCapsule(
+    BuildContext context, {
+    required ResidentialComplex complex,
+    required dynamic colors,
+    required Color primaryText,
+    required List<Color> appBarGradient,
+    required Color subtleBorder,
+  }) {
+    return AppBarShell.capsule(
+      context,
+      gradientColors: appBarGradient,
+      borderColor: subtleBorder,
+      child: InkWell(
+        key: _complexTitleKey,
+        onTap: () => _showComplexPicker(context),
+        borderRadius: BorderRadius.circular(16),
+        child: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  _complexAppBarTitle(complex.name),
+                  style: TextStyle(
+                    fontFamily: 'Gilroy',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: primaryText,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: colors.buttonPrimaryBg,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _showComplexPicker(BuildContext context) async {
@@ -1460,24 +1549,94 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         ),
       );
     } else if (isOrders) {
-      centerWidget = AppBarShell.capsule(
-        context,
-        gradientColors: appBarGradient,
-        borderColor: subtleBorder,
-        child: Center(
-          child: Text(
-            context.tr('chess_grid_tab_orders', fallback: 'Сделка'),
+      if (_dealSearchOpen) {
+        centerWidget = AppBarShell.capsule(
+          context,
+          gradientColors: appBarGradient,
+          borderColor: subtleBorder,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: TextField(
+            controller: _dealSearchController,
+            focusNode: _dealSearchFocus,
+            autofocus: true,
             style: TextStyle(
               fontFamily: 'Gilroy',
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
               color: primaryText,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            decoration: InputDecoration(
+              isDense: true,
+              border: InputBorder.none,
+              hintText: context.tr('search', fallback: 'Поиск'),
+              hintStyle: TextStyle(
+                fontFamily: 'Gilroy',
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: colors.textSecondary,
+              ),
+            ),
           ),
-        ),
-      );
+        );
+        trailingWidget = AppBarShell.capsule(
+          context,
+          width: AppBarShell.orbSize,
+          padding: EdgeInsets.zero,
+          gradientColors: appBarGradient,
+          borderColor: subtleBorder,
+          child: IconButton(
+            onPressed: _closeDealSearch,
+            icon: Icon(Icons.close_rounded, size: 20, color: primaryText),
+          ),
+        );
+      } else {
+        centerWidget = _buildComplexSwitchCapsule(
+          context,
+          complex: complex,
+          colors: colors,
+          primaryText: primaryText,
+          appBarGradient: appBarGradient,
+          subtleBorder: subtleBorder,
+        );
+        trailingWidget = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppBarShell.capsule(
+              context,
+              width: AppBarShell.orbSize,
+              padding: EdgeInsets.zero,
+              gradientColors: appBarGradient,
+              borderColor: subtleBorder,
+              child: IconButton(
+                onPressed: () => _dealFilterHandle.open?.call(),
+                icon: Image.asset(
+                  'assets/icons/AppBar/filter.png',
+                  width: 20,
+                  height: 20,
+                  color: _dealFiltersActive ? colors.buttonPrimaryBg : primaryText,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            AppBarShell.capsule(
+              context,
+              width: AppBarShell.orbSize,
+              padding: EdgeInsets.zero,
+              gradientColors: appBarGradient,
+              borderColor: subtleBorder,
+              child: IconButton(
+                onPressed: () {
+                  setState(() => _dealSearchOpen = true);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _dealSearchFocus.requestFocus();
+                  });
+                },
+                icon: Icon(Icons.search_rounded, size: 22, color: primaryText),
+              ),
+            ),
+          ],
+        );
+      }
     } else if (isSections) {
       centerWidget = AppBarShell.capsule(
         context,
@@ -1493,7 +1652,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
               children: [
                 Flexible(
                   child: Text(
-                    complex.name,
+                    _complexAppBarTitle(complex.name),
                     style: TextStyle(
                       fontFamily: 'Gilroy',
                       fontWeight: FontWeight.w700,
@@ -1535,7 +1694,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
                   children: [
                     Flexible(
                       child: Text(
-                        complex.name,
+                        _complexAppBarTitle(complex.name),
                         style: TextStyle(
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w700,
@@ -1652,6 +1811,9 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
           borderColor: subtleBorder,
           child: IconButton(
             onPressed: () {
+              if (_dealSearchOpen) {
+                _closeDealSearch();
+              }
               if (_currentView != ChessViewMode.sections) {
                 setState(() => _currentView = ChessViewMode.sections);
                 return;

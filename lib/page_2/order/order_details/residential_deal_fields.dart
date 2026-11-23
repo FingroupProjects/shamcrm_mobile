@@ -77,7 +77,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
   final _areaController = TextEditingController();
   final _sumController = TextEditingController();
   final _downPaymentController = TextEditingController();
-  final _monthsController = TextEditingController(text: '12');
+  final _monthsController = TextEditingController();
   final _installmentSumController = TextEditingController();
   final _monthlyController = TextEditingController();
   final _firstPaymentController = TextEditingController();
@@ -594,7 +594,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
             'months',
             CustomTextField(
               controller: _monthsController,
-              hintText: '12',
+              hintText: 'Введите срок',
               label: 'Срок рассрочки',
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],

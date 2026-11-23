@@ -43,7 +43,10 @@ class Complex3DPainter {
     // Building dimensions
     const double bWidth = 92.0;
     const double bDepth = 62.0;
-    const double floorHeight = 12.0;
+    final maxFloors = buildings
+        .map((b) => b.getEffectiveFloorCount(allApartments).clamp(1, 40))
+        .reduce((a, b) => a > b ? a : b);
+    final double floorHeight = maxFloors * 12.0 <= 200 ? 12.0 : 200 / maxFloors;
     const double plinthHeight = 14.0;
     const double parapetHeight = 3.5;
 
@@ -63,7 +66,7 @@ class Complex3DPainter {
 
     for (int i = 0; i < buildings.length; i++) {
       final b = buildings[i];
-      final floors = b.floorCount.clamp(6, 18);
+      final floors = b.getEffectiveFloorCount(allApartments).clamp(1, 40);
       final double totalBuildingHeight = floors * floorHeight;
 
       // Position: custom coordinates if moved, otherwise diagonal formation
@@ -117,13 +120,9 @@ class Complex3DPainter {
       final isHighlighted = highlightedBuilding?.key == b.key;
 
       // Statistics for floating badge
-      final bApts = allApartments.where((a) => a.buildingKey == b.key).toList();
-      final totalCount = bApts.isNotEmpty
-          ? bApts.length
-          : (b.entranceCount * b.floorCount * b.apartsPerFloor);
-      final freeCount = bApts.isNotEmpty
-          ? bApts.where((a) => a.status == ApartmentStatus.available).length
-          : (totalCount * 0.5).round();
+      final bApts = allApartments.where((a) => a.buildingKey == b.key || (b.id != null && a.buildingId == b.id)).toList();
+      final totalCount = bApts.length;
+      final freeCount = bApts.where((a) => a.status == ApartmentStatus.available).length;
 
       // 1. Basement Styloplate / Plinth (Цоколь)
       allPolys.addAll(Poly3D.createBox(
@@ -274,6 +273,7 @@ class Complex3DPainter {
         bWidth: bWidth,
         bDepth: bDepth,
         floorHeight: floorHeight,
+        allApartments: allApartments,
         customOffsets: customOffsets,
       );
     }
@@ -334,7 +334,7 @@ class Complex3DPainter {
 
     for (int i = 0; i < buildings.length; i++) {
       final b = buildings[i];
-      final floors = b.floorCount.clamp(6, 18);
+      final floors = b.getEffectiveFloorCount(allApartments).clamp(1, 40);
       final double progress = buildings.length > 1 ? i / (buildings.length - 1) : 0.5;
       final defaultPosX = 115.0 - (progress * 230.0);
       final defaultPosZ = -120.0 + (progress * 220.0);
@@ -614,6 +614,7 @@ class Complex3DPainter {
     required double bWidth,
     required double bDepth,
     required double floorHeight,
+    required List<Apartment> allApartments,
     Map<String, Offset>? customOffsets,
   }) {
     final ledBeamPaint = Paint()
@@ -628,7 +629,7 @@ class Complex3DPainter {
 
     for (int i = 0; i < buildings.length; i++) {
       final b = buildings[i];
-      final floors = b.floorCount.clamp(6, 18);
+      final floors = b.getEffectiveFloorCount(allApartments).clamp(1, 40);
       final double totalHeight = floors * floorHeight;
 
       final double progress = buildings.length > 1 ? i / (buildings.length - 1) : 0.5;

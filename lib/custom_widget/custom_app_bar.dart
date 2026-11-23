@@ -50,6 +50,8 @@ class CustomAppBar extends StatefulWidget {
   Function(bool) clearButtonClick;
   Function(bool) clearButtonClickFiltr;
   bool showSearchIcon;
+  final VoidCallback? onFilterMenuPressed;
+  final bool hasActiveFilterMenu;
   bool showFilterIconEvent;
   final bool showFilterIcon;
   final bool showFilterIconOnSelectLead;
@@ -214,6 +216,7 @@ class CustomAppBar extends StatefulWidget {
   final VoidCallback? onChatTaskFiltersReset; // Новый параметр для сброса
   final VoidCallback? onLeadFilterPressed;
   final Widget? leading;
+  final Widget? menuOverride;
 
   CustomAppBar({
     super.key,
@@ -307,6 +310,8 @@ class CustomAppBar extends StatefulWidget {
     this.onDealResetFilters,
     this.onEventResetFilters,
     this.showSearchIcon = true,
+    this.onFilterMenuPressed,
+    this.hasActiveFilterMenu = false,
     this.showFilterIconEvent = false,
     this.showFilterIcon = true,
     this.showFilterIconOnSelectLead = false,
@@ -343,6 +348,7 @@ class CustomAppBar extends StatefulWidget {
     this.showSeparateMyTasks = false,
     this.showMyTaskIcon = false,
     this.showMenuIcon = true,
+    this.menuOverride,
     this.showProjectsMenuItem = false,
     this.onProjectsPressed,
     this.showNotification = true,
@@ -1579,7 +1585,9 @@ class _CustomAppBarState extends State<CustomAppBar>
                         ),
                       ),
                     ),
-                  if (widget.showMenuIcon)
+                  if (widget.menuOverride != null)
+                    widget.menuOverride!
+                  else if (widget.showMenuIcon)
                     Transform.translate(
                         offset: const Offset(8, 0),
                         child: PopupMenuButton<String>(
@@ -1714,6 +1722,9 @@ class _CustomAppBarState extends State<CustomAppBar>
                                 case 'filter_dashboard':
                                   widget.onDashboardFilterPressed?.call();
                                   break;
+                                case 'custom_filter':
+                                  widget.onFilterMenuPressed?.call();
+                                  break;
                                 case 'dashboard_chart_settings':
                                   widget.onDashboardChartSettingsPressed
                                       ?.call();
@@ -1730,6 +1741,24 @@ class _CustomAppBarState extends State<CustomAppBar>
                             },
                             itemBuilder: (BuildContext context) =>
                                 <PopupMenuEntry<String>>[
+                                  if (widget.onFilterMenuPressed != null)
+                                    PopupMenuItem<String>(
+                                      value: 'custom_filter',
+                                      child: Row(
+                                        children: [
+                                          _buildAppBarAssetIcon(
+                                            context,
+                                            'assets/icons/AppBar/filter.png',
+                                            color: widget.hasActiveFilterMenu
+                                                ? context.appColors.buttonPrimaryBg
+                                                : inactiveIconColor,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(AppLocalizations.of(context)!
+                                              .translate('filter')),
+                                        ],
+                                      ),
+                                    ),
                                   if (_canShowMasterclassQrScanner)
                                     PopupMenuItem<String>(
                                       value: 'masterclass_qr',
@@ -2073,6 +2102,7 @@ class _CustomAppBarState extends State<CustomAppBar>
         widget.showFilterIconOnSelectTask ||
         widget.showSeparateMyTasks ||
         (widget.showCalendarDashboard && _canReadCalendar) ||
+        widget.menuOverride != null ||
         widget.showMenuIcon;
   }
 

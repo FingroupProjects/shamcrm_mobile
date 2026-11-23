@@ -103,12 +103,16 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
         _obligationId = int.tryParse(down?['obligation_id']?.toString() ?? '');
         final lines = (data?['lines'] as List?)?.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() ?? [];
         final openLines = lines.where((l) => _num(l['remainder']) > 0 && l['status']?.toString() != 'paid').toList();
-        if (_type == 'unallocated') {
+        final openIds = openLines.map((line) => int.tryParse(line['id']?.toString() ?? '')).whereType<int>().toSet();
+        final monthStillOpen = _type == 'schedule_line' && _lineId != null && openIds.contains(_lineId);
+        if (!monthStillOpen && _type != 'early_repayment' && !(_type == 'down_payment' && _obligationId != null)) {
           if (_obligationId != null && _num(down?['remainder']) > 0) {
             _type = 'down_payment';
           } else if (openLines.isNotEmpty) {
             _type = 'schedule_line';
             _lineId = int.tryParse(openLines.first['id']?.toString() ?? '');
+          } else {
+            _type = 'early_repayment';
           }
         }
       });
@@ -209,17 +213,16 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
     }
 
     if (_type == 'down_payment' && _obligationId == null) {
-      _type = 'unallocated';
+      showCustomSnackBar(context: context, message: 'Первоначальный взнос не найден', isSuccess: false);
+      return;
     }
 
     final openLines = _openLines();
     if (_type == 'schedule_line') {
       final selected = openLines.where((l) => int.tryParse(l['id']?.toString() ?? '') == _lineId);
-      if (selected.isEmpty && openLines.isNotEmpty) {
-        _lineId = int.tryParse(openLines.first['id']?.toString() ?? '');
-      }
-      if (_lineId == null && openLines.isEmpty) {
-        _type = 'unallocated';
+      if (selected.isEmpty) {
+        showCustomSnackBar(context: context, message: 'Выберите неоплаченный месяц', isSuccess: false);
+        return;
       }
     }
 
@@ -295,10 +298,39 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
     return open;
   }
 
+  String _allocationValue(List<Map<String, dynamic>> openLines) {
+    final ids = openLines.map((line) => int.tryParse(line['id']?.toString() ?? '')).whereType<int>().toSet();
+    if (_type == 'down_payment' && _obligationId != null) return 'down_payment';
+    if (_type == 'schedule_line' && _lineId != null && ids.contains(_lineId)) return 'line:$_lineId';
+    if (_type == 'early_repayment') return 'early_repayment';
+    if (_obligationId != null) return 'down_payment';
+    if (ids.isNotEmpty) return 'line:${ids.first}';
+    return 'early_repayment';
+  }
+
+  List<DropdownMenuItem<String>> _allocationItems(List<Map<String, dynamic>> openLines) {
+    final sorted = [...openLines]..sort((a, b) => (a['due_date']?.toString() ?? '').compareTo(b['due_date']?.toString() ?? ''));
+    return [
+      if (_obligationId != null) const DropdownMenuItem(value: 'down_payment', child: Text('Первоначальный взнос')),
+      const DropdownMenuItem(value: 'early_repayment', child: Text('Досрочное погашение')),
+      ...sorted.map((line) {
+        final id = int.tryParse(line['id']?.toString() ?? '') ?? 0;
+        return DropdownMenuItem(
+          value: 'line:$id',
+          child: Text(
+            '№${line['position']} · ${_date(line['due_date'])} · ${_money(_num(line['remainder']))}',
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      }),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final openLines = _openLines();
+    final showDetails = _isEdit || _selectedOrder != null;
 
     return Scaffold(
       backgroundColor: colors.surfacePrimary,
@@ -319,7 +351,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
               style: TextStyle(fontFamily: 'Gilroy', fontSize: 16, fontWeight: FontWeight.w700, color: colors.textPrimary),
             ),
             Text(
-              'Заполните реквизиты платежа',
+              showDetails || _isEdit ? 'Заполните реквизиты платежа' : 'Выберите клиента и сделку',
               style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w500, color: colors.textSecondary),
             ),
           ],
@@ -341,11 +373,22 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                   alwaysRefreshFromServer: true,
                 ),
                 const SizedBox(height: 12),
-                if (_loadingOrders)
+                Text('Сделка *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
+                const SizedBox(height: 6),
+                if (_selectedLead == null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: colors.fieldBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colors.borderSubtle),
+                    ),
+                    child: Text('Сначала выберите клиента', style: TextStyle(fontFamily: 'Gilroy', fontSize: 14, color: colors.textSecondary)),
+                  )
+                else if (_loadingOrders)
                   const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()))
-                else if (_leadOrders.isNotEmpty) ...[
-                  Text('Сделка *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
-                  const SizedBox(height: 6),
+                else if (_leadOrders.isNotEmpty)
                   _dropdown<int>(
                     colors: colors,
                     value: _selectedOrder?.id,
@@ -359,36 +402,37 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                       final found = _leadOrders.where((o) => o.id == id);
                       if (found.isNotEmpty) _onOrderSelected(found.first);
                     },
-                  ),
-                ] else if (_selectedLead != null)
+                  )
+                else
                   Text('У клиента нет активных сделок', style: TextStyle(fontFamily: 'Gilroy', fontSize: 13, color: colors.textSecondary)),
                 const SizedBox(height: 8),
               ],
-              if (_selectedOrder != null || _isEdit) ...[
+              if (_isEdit) ...[
                 _readonlyField(colors, 'Покупатель', _selectedLead?.name ?? widget.existingPayment?.buyer ?? '—'),
                 _readonlyField(
                   colors,
                   'Сделка',
                   '№${_selectedOrder?.orderNumber ?? widget.existingPayment?.orderNumber ?? widget.existingPayment?.orderId ?? '—'}',
                 ),
-                if (_selectedOrder?.goods.isNotEmpty == true || widget.existingPayment?.object != null)
-                  _readonlyField(
-                    colors,
-                    'Объект',
-                    _selectedOrder?.goods.isNotEmpty == true
-                        ? _selectedOrder!.goods.first.goodName
-                        : widget.existingPayment?.object ?? '—',
-                  ),
-                if (_loadingInstallment)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
-                  )
-                else if (_installmentData != null)
-                  _readonlyField(colors, 'Остаток долга', _money(_num(_installmentData!['debt']))),
               ],
+              if (showDetails && (_selectedOrder?.goods.isNotEmpty == true || widget.existingPayment?.object != null))
+                _readonlyField(
+                  colors,
+                  'Объект',
+                  _selectedOrder?.goods.isNotEmpty == true
+                      ? _selectedOrder!.goods.first.goodName
+                      : widget.existingPayment?.object ?? '—',
+                ),
+              if (showDetails && _loadingInstallment)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+                )
+              else if (showDetails && _installmentData != null)
+                _readonlyField(colors, 'Остаток долга', _money(_num(_installmentData!['debt']))),
             ],
           ),
+          if (showDetails) ...[
           const SizedBox(height: 14),
           _section(
             colors,
@@ -439,12 +483,11 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                 },
               ),
               const SizedBox(height: 12),
-              CustomTextField(
-                controller: _documentController,
-                label: 'Номер квитанции или поручения',
-                hintText: 'Введите номер документа',
-              ),
-              const SizedBox(height: 12),
+              // CustomTextField(
+              //   controller: _documentController,
+              //   label: 'Номер квитанции или поручения',
+              //   hintText: 'Введите номер документа',
+              // ),
               _paymentFilesWidget(colors),
               const SizedBox(height: 12),
               CustomTextField(
@@ -462,59 +505,31 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
               Text('К чему относится *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
               const SizedBox(height: 6),
               _dropdown<String>(
+                key: ValueKey('allocation-${_installmentData != null}-${_allocationValue(openLines)}'),
                 colors: colors,
-                value: _type,
-                items: () {
-                  final hasDown = _obligationId != null;
-                  final hasSchedule = openLines.isNotEmpty;
-                  return [
-                    if (hasDown) const DropdownMenuItem(value: 'down_payment', child: Text('Первоначальный взнос')),
-                    if (hasSchedule) const DropdownMenuItem(value: 'schedule_line', child: Text('Платёж по графику')),
-                    if (hasSchedule) const DropdownMenuItem(value: 'early_repayment', child: Text('Досрочное погашение')),
-                    const DropdownMenuItem(value: 'unallocated', child: Text('Платёж по сделке')),
-                  ];
-                }(),
+                value: _allocationValue(openLines),
+                items: _allocationItems(openLines),
                 onChanged: (val) {
                   if (val == null) return;
                   setState(() {
-                    _type = val;
-                    if (val == 'schedule_line' && openLines.isNotEmpty) {
-                      _lineId = int.tryParse(openLines.first['id']?.toString() ?? '');
+                    if (val == 'down_payment') {
+                      _type = 'down_payment';
+                    } else if (val == 'early_repayment') {
+                      _type = 'early_repayment';
+                    } else if (val.startsWith('line:')) {
+                      _type = 'schedule_line';
+                      _lineId = int.tryParse(val.substring(5));
                     }
                   });
                 },
               ),
-              if (_type == 'schedule_line') ...[
-                const SizedBox(height: 10),
-                if (openLines.isEmpty)
-                  _readonlyField(colors, 'Месяц', 'Нет месяцев с остатком')
-                else
-                  _dropdown<int>(
-                    colors: colors,
-                    value: () {
-                      final ids = openLines.map((l) => int.tryParse(l['id']?.toString() ?? '')).whereType<int>().toList();
-                      if (_lineId != null && ids.contains(_lineId)) return _lineId;
-                      return ids.isEmpty ? null : ids.first;
-                    }(),
-                    items: openLines.map((line) {
-                      final id = int.tryParse(line['id']?.toString() ?? '') ?? 0;
-                      return DropdownMenuItem(
-                        value: id,
-                        child: Text(
-                          '№${line['position']} · ${_date(line['due_date'])} · ост. ${_money(_num(line['remainder']))}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (val) => setState(() => _lineId = val),
-                  ),
-              ],
             ],
           ),
           const SizedBox(height: 20),
+          ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: showDetails ? SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: Row(
@@ -554,11 +569,12 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
             ],
           ),
         ),
-      ),
+      ) : null,
     );
   }
 
   Widget _dropdown<T>({
+    Key? key,
     required dynamic colors,
     required T? value,
     required List<DropdownMenuItem<T>> items,
@@ -566,6 +582,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
     String? hint,
   }) {
     return DropdownButtonFormField<T>(
+      key: key,
       initialValue: value,
       isExpanded: true,
       hint: hint != null ? Text(hint, style: TextStyle(fontFamily: 'Gilroy', color: colors.textSecondary)) : null,

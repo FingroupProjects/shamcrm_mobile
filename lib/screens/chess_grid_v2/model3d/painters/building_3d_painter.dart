@@ -35,12 +35,12 @@ class Building3DPainter {
     final result = <EntranceRenderInfo>[];
     final allPolys = <Poly3D>[];
 
-    final entrances = building.entranceCount.clamp(1, 4);
-    final floors = building.floorCount.clamp(6, 18);
+    final entrances = building.getEffectiveEntranceCount(allApartments).clamp(1, 12);
+    final floors = building.getEffectiveFloorCount(allApartments).clamp(1, 40);
 
-    const double sectionWidth = 84.0;
+    final double sectionWidth = entrances <= 3 ? 84.0 : (250 / entrances).clamp(28.0, 84.0);
     const double bDepth = 74.0;
-    const double floorHeight = 12.5;
+    final double floorHeight = floors * 12.5 <= 220 ? 12.5 : 220 / floors;
     const double plinthHeight = 14.0;
     const double parapetHeight = 3.5;
 
@@ -54,7 +54,9 @@ class Building3DPainter {
     final cRoofSide = isNightMode ? const Color(0xFF08331A) : const Color(0xFF146A36);
     final cParapet = isNightMode ? const Color(0xFF394852) : const Color(0xFFDFE6E4);
 
-    final buildingApts = allApartments.where((a) => a.buildingKey == building.key).toList();
+    final buildingApts = allApartments
+        .where((a) => a.buildingKey == building.key || (building.id != null && a.buildingId == building.id))
+        .toList();
 
     final shape = building.buildingShape ??
         (entrances >= 3 && floors >= 12
@@ -71,18 +73,14 @@ class Building3DPainter {
 
       // Cascading height adjustment per entrance section
       final double sectionFloors = isCascading
-          ? (floors * (1.0 - ((e - 1) * 0.16))).clamp(5.0, floors.toDouble())
+          ? (floors * (1.0 - ((e - 1) * 0.16))).clamp(1.0, floors.toDouble())
           : floors.toDouble();
       final double sectionTotalHeight = sectionFloors * floorHeight;
 
       // Stats for this entrance
       final entApts = buildingApts.where((a) => a.entrance == e).toList();
-      final totalCount = entApts.isNotEmpty
-          ? entApts.length
-          : (floors * building.apartsPerFloor);
-      final freeCount = entApts.isNotEmpty
-          ? entApts.where((a) => a.status == ApartmentStatus.available).length
-          : (totalCount * 0.5).round();
+      final totalCount = entApts.length;
+      final freeCount = entApts.where((a) => a.status == ApartmentStatus.available).length;
 
       // Basement (Цоколь)
       allPolys.addAll(Poly3D.createBox(
@@ -181,7 +179,7 @@ class Building3DPainter {
 
     // 3. Render Neon 3D Wireframe Highlight around selected Entrance
     final selectedSectionFloors = isCascading
-        ? (floors * (1.0 - ((selectedEntrance - 1) * 0.16))).clamp(5.0, floors.toDouble())
+        ? (floors * (1.0 - ((selectedEntrance - 1) * 0.16))).clamp(1.0, floors.toDouble())
         : floors.toDouble();
     final selectedSectionHeight = selectedSectionFloors * floorHeight + parapetHeight;
 
@@ -252,7 +250,7 @@ class Building3DPainter {
       const double posZ = 0.0;
 
       final double sectionFloors = isCascading
-          ? (floors * (1.0 - ((e - 1) * 0.16))).clamp(5.0, floors.toDouble())
+          ? (floors * (1.0 - ((e - 1) * 0.16))).clamp(1.0, floors.toDouble())
           : floors.toDouble();
       final int sectionFloorsCount = sectionFloors.round();
 
@@ -452,7 +450,7 @@ class Building3DPainter {
         final sideSpacing = bDepth / (sideCols + 1);
 
         final lastSectionFloorsCount = isCascading
-            ? (floors * (1.0 - ((entrances - 1) * 0.16))).clamp(5.0, floors.toDouble()).round()
+            ? (floors * (1.0 - ((entrances - 1) * 0.16))).clamp(1.0, floors.toDouble()).round()
             : floors;
 
         for (int f = 1; f < lastSectionFloorsCount; f++) {
@@ -500,7 +498,6 @@ class Building3DPainter {
     final hw = (sectionWidth / 2) + 1.5;
     final hd = (bDepth / 2) + 1.5;
 
-    // 8 box corners of the neon cage
     final b0 = camera.project(Vector3D(posX - hw, 0, posZ - hd), size);
     final b1 = camera.project(Vector3D(posX + hw, 0, posZ - hd), size);
     final b2 = camera.project(Vector3D(posX + hw, 0, posZ + hd), size);
@@ -511,7 +508,6 @@ class Building3DPainter {
     final t2 = camera.project(Vector3D(posX + hw, totalHeight + 4.0, posZ + hd), size);
     final t3 = camera.project(Vector3D(posX - hw, totalHeight + 4.0, posZ + hd), size);
 
-    // Neon Glow Line (Electric Blue)
     final neonPaint = Paint()
       ..color = const Color(0xFF2979FF)
       ..strokeWidth = 2.5
@@ -534,3 +530,4 @@ class Building3DPainter {
     }
   }
 }
+
