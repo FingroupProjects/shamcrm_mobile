@@ -97,22 +97,38 @@ class Camera3D {
         -math.cos(yaw) * math.sin(pitch),
       );
 
+  /// Базис камеры (sin/cos yaw/pitch) считается один раз на экземпляр камеры,
+  /// а не по 21 тригонометрической функции на каждую точку.
+  static final Expando<List<double>> _basisCache = Expando<List<double>>();
+
+  List<double> get _basis {
+    final cached = _basisCache[this];
+    if (cached != null) return cached;
+    final sy = math.sin(yaw), cy = math.cos(yaw);
+    final sp = math.sin(pitch), cp = math.cos(pitch);
+    final basis = <double>[
+      cy, 0.0, -sy, // right
+      -sy * sp, cp, -cy * sp, // up
+      sy * cp, sp, cy * cp, // cameraDir
+    ];
+    _basisCache[this] = basis;
+    return basis;
+  }
+
   /// Transforms a world-space Vector3D into camera view-space (camX, camY, camZ).
   /// - camX: distance to the right on screen.
   /// - camY: distance upwards on screen.
   /// - camZ: distance away from camera into the scene (larger = further away).
   Vector3D transformToCamera(Vector3D worldPoint) {
+    final b = _basis;
     final rx = worldPoint.x - target.x;
     final ry = worldPoint.y - target.y;
     final rz = worldPoint.z - target.z;
-
-    final camX = rx * rightDir.x + ry * rightDir.y + rz * rightDir.z;
-    final camY = rx * upDir.x + ry * upDir.y + rz * upDir.z;
-    // Points closer to camera have positive projection along cameraDir,
-    // so depth away from camera is -projection.
-    final camZ = -(rx * cameraDir.x + ry * cameraDir.y + rz * cameraDir.z);
-
-    return Vector3D(camX, camY, camZ);
+    return Vector3D(
+      rx * b[0] + ry * b[1] + rz * b[2],
+      rx * b[3] + ry * b[4] + rz * b[5],
+      -(rx * b[6] + ry * b[7] + rz * b[8]),
+    );
   }
 
   /// Projects a 3D world-space coordinate to 2D screen coordinates.
@@ -134,7 +150,10 @@ class Camera3D {
   /// Calculates depth (distance away from camera) for Z-sorting polygons.
   /// Larger value = further away (drawn earlier).
   double depthOf(Vector3D worldPoint) {
-    return transformToCamera(worldPoint).z;
+    final b = _basis;
+    return -((worldPoint.x - target.x) * b[6] +
+        (worldPoint.y - target.y) * b[7] +
+        (worldPoint.z - target.z) * b[8]);
   }
 }
 

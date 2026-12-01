@@ -9,11 +9,11 @@ import 'package:crm_task_manager/screens/chess_grid/widgets/building_form_sheet.
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_delete_dialog.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/complex_cover_image.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/complex_map_picker_screen.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_location.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/work_schedule_selector.dart';
 import 'package:crm_task_manager/widgets/required_field_slot.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
 class ComplexAddSheet extends StatefulWidget {
@@ -64,10 +64,14 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
   TimeOfDay _startTime = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _endTime = const TimeOfDay(hour: 18, minute: 0);
   String _workingHoursSummary = 'Пн–Пт: 09:00 – 18:00';
+  /// Сохранённый график ЖК (при редактировании) — чтобы не сбрасывать на Пн–Пт.
+  List<DayScheduleItem>? _initialScheduleDays;
+  List<DayScheduleItem> _scheduleDays = createDefaultDays();
 
   // TZ Section 1: Geolocation & Photos
-  final _latController = TextEditingController(text: '41.311081');
-  final _lngController = TextEditingController(text: '69.240562');
+  // Пусто, пока пользователь не выбрал точку (GPS или карта).
+  final _latController = TextEditingController();
+  final _lngController = TextEditingController();
   final List<String> _photos = [];
   // Required fields validation like LeadAddScreen
   Set<String> _missingFields = {};
@@ -103,12 +107,18 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
       _formattedPhone = c.salesOffice.phone;
 
       _salesEmailController.text = c.salesOffice.email;
-      _latController.text = c.lat.toString();
-      _lngController.text = c.lng.toString();
+      if (c.lat != 0 && c.lng != 0) {
+        _latController.text = c.lat.toString();
+        _lngController.text = c.lng.toString();
+      }
       if (c.photos.isNotEmpty) {
         _photos.addAll(c.photos);
       }
       _workingHoursSummary = ResidentialComplex.formatScheduleString(c.salesOffice.workingHours);
+      _initialScheduleDays = parseScheduleSummary(_workingHoursSummary);
+      if (_initialScheduleDays != null) {
+        _scheduleDays = _initialScheduleDays!.map((d) => d.copyWith()).toList();
+      }
       if (c.startTime != null && c.startTime!.contains(':')) {
         final p = c.startTime!.split(':');
         _startTime = TimeOfDay(hour: int.tryParse(p[0]) ?? 9, minute: int.tryParse(p[1]) ?? 0);
@@ -158,48 +168,22 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
   Future<void> _detectCurrentLocation() async {
     setState(() => _isLocating = true);
     try {
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        if (mounted) {
-          showCustomSnackBar(
-            context: context,
-            message: 'Разрешите доступ к геолокации в настройках',
-            isSuccess: false,
-          );
-        }
-        return;
-      }
-
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      final pos = await chessCurrentPosition(context);
+      if (pos == null || !mounted) return;
+      setState(() {
+        _latController.text = pos.latitude.toStringAsFixed(6);
+        _lngController.text = pos.longitude.toStringAsFixed(6);
+      });
+      showCustomSnackBar(
+        context: context,
+        message: context.tr('chess_grid_coordinates_detected', fallback: 'Координаты определены'),
+        isSuccess: true,
       );
-      if (mounted) {
-        setState(() {
-          _latController.text = pos.latitude.toStringAsFixed(6);
-          _lngController.text = pos.longitude.toStringAsFixed(6);
-        });
-        showCustomSnackBar(
-          context: context,
-          message: 'Координаты определены',
-          isSuccess: true,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        showCustomSnackBar(
-          context: context,
-          message: 'Не удалось определить координаты: $e',
-          isSuccess: false,
-        );
-      }
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
   }
+
 
   Future<void> _pickPhotos() async {
     try {
@@ -227,7 +211,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
       initialAddress: _addressController.text.trim().isNotEmpty
           ? _addressController.text.trim()
           : null,
-      complexName: name.isNotEmpty ? name : 'Новый ЖК',
+      complexName: name.isNotEmpty ? name : context.tr('chess_grid_new_complex', fallback: 'Новый ЖК'),
       buildingCount: bCount,
     );
 
@@ -241,7 +225,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
       });
       showCustomSnackBar(
         context: context,
-        message: 'Точка на карте выбрана',
+        message: context.tr('chess_grid_map_point_selected', fallback: 'Точка на карте выбрана'),
         isSuccess: true,
       );
     }
@@ -582,12 +566,14 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
 
                   // Working Hours Interactive Schedule Selector
                   WorkScheduleSelector(
+                    initialDays: _initialScheduleDays,
                     initialTimeFrom: _startTime,
                     initialTimeTo: _endTime,
                     onChanged: (summary, startTime, endTime, days) {
                       _workingHoursSummary = summary;
                       _startTime = startTime;
                       _endTime = endTime;
+                      _scheduleDays = days;
                     },
                   ),
                   const SizedBox(height: 8),
@@ -647,7 +633,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
           children: [
             Expanded(
               child: Text(
-                'Корпуса / Дома',
+                context.tr('chess_grid_buildings_houses', fallback: 'Корпуса / Дома'),
                 style: TextStyle(
                   fontFamily: 'Gilroy',
                   fontWeight: FontWeight.w700,
@@ -660,7 +646,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
               onPressed: _isSaving ? null : () => _addBuilding(),
               icon: Icon(Icons.add_rounded, size: 18, color: colors.buttonPrimaryBg),
               label: Text(
-                'Добавить корпус',
+                context.tr('chess_grid_action_add_building', fallback: 'Добавить корпус'),
                 style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 13, color: colors.buttonPrimaryBg),
               ),
             ),
@@ -670,7 +656,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'Добавьте хотя бы один корпус',
+              context.tr('chess_grid_add_at_least_one_building', fallback: 'Добавьте хотя бы один корпус'),
               style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.error),
             ),
           ),
@@ -708,7 +694,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Подъездов: ${building.entranceCount} · Этажей: ${building.floorCount}',
+                  context.trArgs('chess_grid_building_entrances_floors', fallback: 'Подъездов: {entrances} · Этажей: {floors}', args: {'entrances': building.entranceCount, 'floors': building.floorCount}),
                   style: TextStyle(fontFamily: 'Gilroy', fontSize: 13, fontWeight: FontWeight.w500, color: colors.textSecondary),
                 ),
               ],
@@ -745,7 +731,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
     final confirmed = await showChessDeleteDialog(
       context,
       title: context.tr('chess_grid_delete_building', fallback: 'Удалить корпус'),
-      message: 'Вы уверены, что хотите удалить этот корпус?',
+      message: context.tr('chess_grid_delete_building_confirm', fallback: 'Вы уверены, что хотите удалить этот корпус?'),
     );
     if (!confirmed || !mounted) return;
 
@@ -767,7 +753,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
       setState(() => _isSaving = false);
       showCustomSnackBar(
         context: context,
-        message: e.toString().replaceFirst('Exception: ', ''),
+        message: chessErrorText(context, e),
         isSuccess: false,
       );
     }
@@ -788,7 +774,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
             children: [
               Expanded(
                 child: Text(
-                  'Корпус $index',
+                  context.trArgs('chess_grid_building_n', fallback: 'Корпус {n}', args: {'n': index}),
                   style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary),
                 ),
               ),
@@ -803,11 +789,11 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
             invalid: _missingFields.contains('building_${building.id}_name'),
             focus: _firstMissingField == 'building_${building.id}_name',
             pulse: _fieldErrorPulse,
-            message: 'Укажите название корпуса',
+            message: context.tr('chess_grid_enter_building_name', fallback: 'Укажите название корпуса'),
             child: CustomTextField(
               controller: building.name,
-              label: 'Название корпуса *',
-              hintText: 'Введите название',
+              label: '${context.tr('chess_grid_building_name', fallback: 'Название корпуса')} *',
+              hintText: context.tr('chess_grid_enter_name', fallback: 'Введите название'),
               hasError: _missingFields.contains('building_${building.id}_name'),
             ),
           ),
@@ -816,11 +802,11 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
             invalid: _missingFields.contains('building_${building.id}_entrances'),
             focus: _firstMissingField == 'building_${building.id}_entrances',
             pulse: _fieldErrorPulse,
-            message: 'Укажите количество',
+            message: context.tr('chess_grid_enter_count', fallback: 'Укажите количество'),
             child: CustomTextField(
               controller: building.entrances,
-              label: 'Количество подъездов *',
-              hintText: 'Укажите количество',
+              label: '${context.tr('chess_grid_entrances_count', fallback: 'Количество подъездов')} *',
+              hintText: context.tr('chess_grid_enter_count', fallback: 'Укажите количество'),
               keyboardType: TextInputType.number,
               hasError: _missingFields.contains('building_${building.id}_entrances'),
             ),
@@ -830,11 +816,11 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
             invalid: _missingFields.contains('building_${building.id}_floors'),
             focus: _firstMissingField == 'building_${building.id}_floors',
             pulse: _fieldErrorPulse,
-            message: 'Укажите количество',
+            message: context.tr('chess_grid_enter_count', fallback: 'Укажите количество'),
             child: CustomTextField(
               controller: building.floors,
-              label: 'Количество этажей *',
-              hintText: 'Укажите количество',
+              label: '${context.tr('chess_grid_floors_count', fallback: 'Количество этажей')} *',
+              hintText: context.tr('chess_grid_enter_count', fallback: 'Укажите количество'),
               keyboardType: TextInputType.number,
               hasError: _missingFields.contains('building_${building.id}_floors'),
             ),
@@ -842,6 +828,13 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
         ],
       ),
     );
+  }
+
+  /// Координата из поля или null; 0 считается «не задано».
+  static double? _parsedCoordinate(String text) {
+    final value = double.tryParse(text.trim().replaceAll(',', '.'));
+    if (value == null || value == 0) return null;
+    return value;
   }
 
   Future<void> _handleSubmit() async {
@@ -858,6 +851,12 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
         final floors = int.tryParse(building.floors.text.trim()) ?? 0;
         if (entrances <= 0) missing.add('building_${building.id}_entrances');
         if (floors <= 0) missing.add('building_${building.id}_floors');
+    }
+
+    final scheduleError = validateScheduleDays(context, _scheduleDays);
+    if (missing.isEmpty && scheduleError != null) {
+      showCustomSnackBar(context: context, message: scheduleError, isSuccess: false);
+      return;
     }
 
     if (missing.isNotEmpty) {
@@ -889,16 +888,20 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
         ? _workingHoursSummary
         : '$startTime – $endTime';
 
-    final lat = double.tryParse(_latController.text) ?? 41.311081;
-    final lng = double.tryParse(_lngController.text) ?? 69.240562;
+    final lat = _parsedCoordinate(_latController.text);
+    final lng = _parsedCoordinate(_lngController.text);
 
     final localPhone = _salesPhoneController.text.trim();
     final dial = _selectedCountry?.dialCode ?? '';
-    final phoneToSave = _formattedPhone.isNotEmpty
+    final rawPhone = _formattedPhone.isNotEmpty
         ? _formattedPhone
         : (dial.isNotEmpty && localPhone.isNotEmpty
             ? '$dial$localPhone'
             : localPhone);
+    // Один код страны («+992») — это пустой телефон, не сохраняем его.
+    final phoneDigits = rawPhone.replaceAll(RegExp(r'\D'), '');
+    final dialDigits = dial.replaceAll(RegExp(r'\D'), '');
+    final phoneToSave = phoneDigits.length > dialDigits.length ? rawPhone : '';
 
     setState(() => _isSaving = true);
 
@@ -933,7 +936,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
           Navigator.pop(context);
           showCustomSnackBar(
             context: context,
-            message: warning ?? 'Жилой комплекс «$name» успешно обновлен!',
+            message: warning ?? context.trArgs('chess_grid_complex_updated', fallback: 'Жилой комплекс «{name}» успешно обновлен!', args: {'name': name}),
             isSuccess: warning == null,
           );
         }
@@ -958,7 +961,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
           Navigator.pop(context);
           showCustomSnackBar(
             context: context,
-            message: warning ?? 'Жилой комплекс «$name» успешно создан!',
+            message: warning ?? context.trArgs('chess_grid_complex_created', fallback: 'Жилой комплекс «{name}» успешно создан!', args: {'name': name}),
             isSuccess: warning == null,
           );
         }
@@ -968,7 +971,7 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
         setState(() => _isSaving = false);
         showCustomSnackBar(
           context: context,
-          message: 'Ошибка при сохранении ЖК: $e',
+          message: context.trArgs('chess_grid_err_complex_save', fallback: 'Ошибка при сохранении ЖК: {error}', args: {'error': chessErrorText(context, e)}),
           isSuccess: false,
         );
       }

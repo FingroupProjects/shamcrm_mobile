@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/scene_3d_state.dart';
@@ -25,13 +24,14 @@ class Scene3DBreadcrumbs extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+      child: RepaintBoundary(
+        // Без BackdropFilter: размытие под панелью пересчитывалось каждый
+        // кадр при вращении сцены; подложка и так почти непрозрачная.
         child: Container(
           constraints: const BoxConstraints(maxWidth: 380),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFF202B33).withValues(alpha: 0.88),
+            color: const Color(0xFF202B33).withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.12),
@@ -53,7 +53,12 @@ class Scene3DBreadcrumbs extends StatelessWidget {
                 if (state.level != Scene3DLevel.complex) ...[
                   GestureDetector(
                     onTap: onBack,
-                    child: Container(
+                    behavior: HitTestBehavior.opaque,
+                    // Зона тапа шире видимой кнопки (~25 px); высоту панели
+                    // не меняем.
+                    child: Padding(
+                     padding: const EdgeInsets.symmetric(horizontal: 6),
+                     child: Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.12),
@@ -65,8 +70,9 @@ class Scene3DBreadcrumbs extends StatelessWidget {
                         color: Colors.white,
                       ),
                     ),
+                    ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 2),
                 ],
 
                 // Level 1: Complex
@@ -100,8 +106,8 @@ class Scene3DBreadcrumbs extends StatelessWidget {
                 if (state.level.index >= Scene3DLevel.floor.index) ...[
                   _buildSeparator(),
                   _buildCrumb(
-                    title: state.selectedFloor == 0
-                        ? 'Паркинг'
+                    title: state.selectedFloor <= 0
+                        ? context.tr('chess_grid_parking', fallback: 'Парковка')
                         : '${context.tr('chess_grid_floor', fallback: 'Этаж')} ${state.selectedFloor}',
                     isActive: state.level == Scene3DLevel.floor,
                     onTap: () => onSelectLevel(Scene3DLevel.floor),

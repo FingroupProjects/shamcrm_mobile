@@ -26,6 +26,11 @@ class ChessGridAccess {
     required this.canManageContractSettings,
     required this.canViewDepartmentKpi,
     required this.canUpdateKpiPlan,
+    this.canReadInstallments = false,
+    this.canCreatePayment = false,
+    this.canUpdatePayment = false,
+    this.canDeletePayment = false,
+    this.canConfirmPayment = false,
   });
 
   final bool canReadApartment;
@@ -51,6 +56,21 @@ class ChessGridAccess {
   final bool canViewDepartmentKpi;
   final bool canUpdateKpiPlan;
 
+  /// installment.read — раздел «Платежи» (рассрочки и платежи) виден.
+  final bool canReadInstallments;
+
+  /// payment.create — кнопка добавления платежа.
+  final bool canCreatePayment;
+
+  /// payment.update — редактирование платежа.
+  final bool canUpdatePayment;
+
+  /// payment.delete — удаление (отмена) платежа.
+  final bool canDeletePayment;
+
+  /// payment.confirm — подтверждение (проведение) платежа.
+  final bool canConfirmPayment;
+
   static const modulePermissionKeys = <String>[
     'residential_complex.read',
     'residential_complex.create',
@@ -74,6 +94,7 @@ class ChessGridAccess {
     'contract.manage_settings',
     'kpi.view.department',
     'kpi.plan.update',
+    'installment.read',
   ];
 
   static const none = ChessGridAccess(
@@ -155,6 +176,11 @@ class ChessGridAccess {
       canManageContractSettings: await _allow(api, 'contract.manage_settings'),
       canViewDepartmentKpi: await _allow(api, 'kpi.view.department'),
       canUpdateKpiPlan: await _allow(api, 'kpi.plan.update'),
+      canReadInstallments: await _allow(api, 'installment.read'),
+      canCreatePayment: await _allow(api, 'payment.create'),
+      canUpdatePayment: await _allow(api, 'payment.update'),
+      canDeletePayment: await _allow(api, 'payment.delete'),
+      canConfirmPayment: await _allow(api, 'payment.confirm'),
     );
   }
 }

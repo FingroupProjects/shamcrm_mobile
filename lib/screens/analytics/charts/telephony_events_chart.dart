@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/analytics/models/telephony_events_model.dart';
+import 'package:crm_task_manager/screens/analytics/utils/analytics_details_sheet.dart';
 import 'package:crm_task_manager/screens/analytics/utils/analytics_localization.dart';
 import 'package:crm_task_manager/screens/analytics/utils/chart_request_policy.dart';
 import 'package:crm_task_manager/screens/analytics/widgets/chart_empty_overlay.dart';
@@ -147,6 +148,7 @@ class _TelephonyEventsChartState extends State<TelephonyEventsChart> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: colors.surfacePrimary,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -154,7 +156,8 @@ class _TelephonyEventsChartState extends State<TelephonyEventsChart> {
       builder: (context) {
         return SafeArea(
           child: SizedBox(
-            height: MediaQuery.of(context).size.height * 0.82,
+            height: MediaQuery.of(context).size.height *
+                kAnalyticsDetailsSheetHeightFactor,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(

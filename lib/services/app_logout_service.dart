@@ -7,6 +7,7 @@ import 'package:crm_task_manager/services/notification_cache.dart';
 import 'package:crm_task_manager/offline/core/offline_runtime.dart';
 import 'package:crm_task_manager/page_2/order/order_cache.dart';
 import 'package:crm_task_manager/screens/deal/deal_cache.dart';
+import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/event/event_cache.dart';
 import 'package:crm_task_manager/screens/lead/lead_cache.dart';
 import 'package:crm_task_manager/screens/my-task/my_task_cache.dart';
@@ -98,6 +99,7 @@ class AppLogoutService {
         _runCleanup('my tasks', MyTaskCache.clearAllMyTasks),
         _runCleanup('my task cache', MyTaskCache.clearCache),
         _runCleanup('orders', OrderCache.clearAllData),
+        _runCleanup('chess grid', ChessGridController.resetSession),
         _runCleanup('notifications', NotificationCacheHandler.clearCache),
         _runCleanup('chat messages', MessageCacheService().clearAllCache),
         _runCleanup(

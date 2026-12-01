@@ -70,8 +70,12 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
     _selectedSalesCountry = parsedPhone.country;
     _salesPhoneController.text = parsedPhone.localNumber;
     _formattedSalesPhone = c.salesOffice.phone;
-    _salesHoursController.text = ResidentialComplex.formatScheduleString(c.salesOffice.workingHours);
+    _salesHours = ResidentialComplex.formatScheduleString(c.salesOffice.workingHours);
+    _salesHoursController.text = _salesHours;
   }
+
+  /// График в формате хранения на сервере; в поле показан перевод.
+  String _salesHours = '';
 
   void _onControllerChanged() {
     if (!mounted) return;
@@ -106,14 +110,14 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Row(
             children: [
-              _buildSubTab(0, 'Комплекс'),
+              _buildSubTab(0, context.tr('chess_grid_admin_tab_complex', fallback: 'Комплекс')),
               if (widget.controller.access.canOpenBuildings) ...[
                 const SizedBox(width: 6),
-                _buildSubTab(1, 'Дома'),
+                _buildSubTab(1, context.tr('chess_grid_admin_tab_buildings', fallback: 'Дома')),
               ],
               if (widget.controller.access.canOpenApartmentAdmin) ...[
                 const SizedBox(width: 6),
-                _buildSubTab(2, 'Объекты'),
+                _buildSubTab(2, context.tr('chess_grid_admin_tab_objects', fallback: 'Объекты')),
               ],
             ],
           ),
@@ -196,37 +200,37 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildCard(
-          title: 'Параметры жилого комплекса (ЖК)',
+          title: context.tr('chess_grid_admin_complex_params', fallback: 'Параметры жилого комплекса (ЖК)'),
           child: Column(
             children: [
-              _buildTextField(_complexNameController, 'Название ЖК *'),
+              _buildTextField(_complexNameController, '${context.tr('chess_grid_complex_name', fallback: 'Название ЖК')} *'),
               const SizedBox(height: 10),
-              _buildTextField(_complexAddrController, 'Адрес ЖК *'),
+              _buildTextField(_complexAddrController, '${context.tr('chess_grid_complex_address', fallback: 'Адрес ЖК')} *'),
               const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
-                    child: _buildTextField(_complexLatController, 'Широта', keyboardType: TextInputType.number),
+                    child: _buildTextField(_complexLatController, context.tr('chess_grid_latitude', fallback: 'Широта'), keyboardType: TextInputType.number),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: _buildTextField(_complexLngController, 'Долгота', keyboardType: TextInputType.number),
+                    child: _buildTextField(_complexLngController, context.tr('chess_grid_longitude', fallback: 'Долгота'), keyboardType: TextInputType.number),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
               Text(
-                'Блок: Отдел продаж',
+                context.tr('chess_grid_admin_sales_block', fallback: 'Блок: Отдел продаж'),
                 style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 13, color: colors.textPrimary),
               ),
               const SizedBox(height: 8),
-              _buildTextField(_salesAddrController, 'Адрес офиса'),
+              _buildTextField(_salesAddrController, context.tr('chess_grid_office_address', fallback: 'Адрес офиса')),
               const SizedBox(height: 10),
               _buildTextField(_salesMailController, 'Email'),
               const SizedBox(height: 10),
               CustomPhoneNumberInput(
                 controller: _salesPhoneController,
-                label: 'Телефон',
+                label: context.tr('chess_grid_phone', fallback: 'Телефон'),
                 initialCountry: _selectedSalesCountry,
                 onInputChanged: (value) => _formattedSalesPhone = value,
               ),
@@ -303,7 +307,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Список корпусов (${buildings.length})',
+              context.trArgs('chess_grid_admin_buildings_list', fallback: 'Список корпусов ({count})', args: {'count': buildings.length}),
               style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary),
             ),
             if (controller.access.canCreateBuilding)
@@ -352,7 +356,11 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
                         style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary),
                       ),
                       Text(
-                        '${b.entranceCount} подъезда · ${b.floorCount} этажей · ${b.apartsPerFloor} кв. на этаже',
+                        context.trArgs(
+                          'chess_grid_admin_building_summary',
+                          fallback: 'Подъездов: {entrances} · этажей: {floors} · кв. на этаже: {perFloor}',
+                          args: {'entrances': b.entranceCount, 'floors': b.floorCount, 'perFloor': b.apartsPerFloor},
+                        ),
                         style: TextStyle(fontFamily: 'Golos', fontSize: 12, color: colors.textSecondary),
                       ),
                     ],
@@ -386,10 +394,10 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
 
   Widget _buildObjectTypeSwitch(BuildContext context) {
     final colors = context.appColors;
-    const options = <(String, String)>[
-      ('all', 'Все'),
-      ('flat', 'Квартиры'),
-      ('park', 'Парковки'),
+    final options = <(String, String)>[
+      ('all', context.tr('chess_grid_filter_all', fallback: 'Все')),
+      ('flat', context.tr('chess_grid_apartments', fallback: 'Квартиры')),
+      ('park', context.tr('chess_grid_admin_parkings', fallback: 'Парковки')),
     ];
 
     return Container(
@@ -446,14 +454,25 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
 
     final query = _nomSearchController.text.trim().toLowerCase();
 
+    // Только объекты текущего ЖК: в памяти могут лежать квартиры ЖК,
+    // открытых раньше, и их нельзя показывать (и удалять) отсюда.
+    final complex = controller.complex;
+    final buildingIds = complex.buildings.map((b) => b.id).whereType<int>().toSet();
+    final buildingKeys = complex.buildings.map((b) => b.key).toSet();
+
     final flatItems = controller.apartments.where((a) {
       if (_nomType == 'park') return false;
+      if (a.complexId != complex.id) return false;
       if (query.isNotEmpty && !a.number.toLowerCase().contains(query)) return false;
       return true;
     }).toList();
 
     final parkItems = controller.parkingSpots.where((p) {
       if (_nomType == 'flat') return false;
+      final inComplex = p.complexId == complex.id ||
+          (p.buildingId != null && buildingIds.contains(p.buildingId)) ||
+          buildingKeys.contains(p.buildingKey);
+      if (!inComplex) return false;
       if (query.isNotEmpty && !p.number.toLowerCase().contains(query)) return false;
       return true;
     }).toList();
@@ -472,7 +491,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
                 controller: _nomSearchController,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: 'Поиск',
+                  hintText: context.tr('chess_grid_search', fallback: 'Поиск'),
                   prefixIcon: const Icon(Icons.search, size: 20),
                   isDense: true,
                   filled: true,
@@ -503,22 +522,31 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
         for (final a in flatItems) ...[
           _buildNomRow(
             context,
-            title: 'Квартира № ${a.number}',
-            subtitle: '${a.buildingName}, ${a.floor} эт., ${a.rooms}к, ${a.totalArea} м²',
+            title: context.trArgs('chess_grid_apartment_no', fallback: 'Квартира № {number}', args: {'number': a.number}),
+            subtitle: context.trArgs(
+              'chess_grid_admin_apartment_summary',
+              fallback: '{building}, {floor} эт., {rooms}к, {area}',
+              args: {
+                'building': a.buildingName,
+                'floor': a.floor,
+                'rooms': a.rooms,
+                'area': Apartment.areaLabel(a.totalArea),
+              },
+            ),
             price: a.totalPrice.toStringAsFixed(0),
             status: a.status,
             onEdit: controller.access.canUpdateApartment
                 ? () => ApartmentFormSheet.show(context: context, existingApartment: a)
                 : null,
             onDelete: controller.access.canDeleteApartment
-                ? () {
-                    final ok = controller.deleteApartment(a.id);
-                    if (ok) {
-                      showCustomSnackBar(context: context, message: 'Квартира удалена', isSuccess: true);
-                    } else {
-                      showCustomSnackBar(context: context, message: 'Нельзя удалить: есть активная сделка', isSuccess: false);
-                    }
-                  }
+                ? () => _confirmAndDelete(
+                      context,
+                      blocker: controller.apartmentDeleteBlocker(a),
+                      title: context.trArgs('chess_grid_delete_apartment_title', fallback: 'Удалить квартиру № {number}?', args: {'number': a.number}),
+                      message: context.tr('chess_grid_delete_apartment_message', fallback: 'Квартира будет удалена из шахматки без возможности восстановления.'),
+                      successMessage: context.tr('chess_grid_apartment_deleted', fallback: 'Квартира удалена'),
+                      action: () => controller.deleteApartment(a.id),
+                    )
                 : null,
           ),
         ],
@@ -526,27 +554,60 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
         for (final p in parkItems) ...[
           _buildNomRow(
             context,
-            title: 'Место ${p.number}',
-            subtitle: '${p.type} парковка · Корпус ${p.buildingKey} · ${p.area} м²',
+            title: context.trArgs('chess_grid_parking_place_no', fallback: 'Место {number}', args: {'number': p.number}),
+            subtitle: context.trArgs(
+              'chess_grid_admin_parking_summary',
+              fallback: 'Парковка: {type} · {area}',
+              args: {'type': p.type, 'area': Apartment.areaLabel(p.area)},
+            ),
             price: p.price.toStringAsFixed(0),
             status: p.status,
             onEdit: controller.access.canUpdateApartment
                 ? () => ApartmentFormSheet.show(context: context, existingParking: p)
                 : null,
             onDelete: controller.access.canDeleteApartment
-                ? () {
-                    final ok = controller.deleteParkingSpot(p.id);
-                    if (ok) {
-                      showCustomSnackBar(context: context, message: 'Парковка удалена', isSuccess: true);
-                    } else {
-                      showCustomSnackBar(context: context, message: 'Нельзя удалить: есть активная сделка', isSuccess: false);
-                    }
-                  }
+                ? () => _confirmAndDelete(
+                      context,
+                      blocker: controller.parkingDeleteBlocker(p),
+                      title: context.trArgs('chess_grid_delete_parking_title', fallback: 'Удалить место {number}?', args: {'number': p.number}),
+                      message: context.tr('chess_grid_delete_parking_message', fallback: 'Парковочное место будет удалено без возможности восстановления.'),
+                      successMessage: context.tr('chess_grid_parking_deleted', fallback: 'Парковочное место удалено'),
+                      action: () => controller.deleteParkingSpot(p.id),
+                    )
                 : null,
           ),
         ],
       ],
     );
+  }
+
+  /// Подтверждение → удаление на сервере → честный результат.
+  Future<void> _confirmAndDelete(
+    BuildContext context, {
+    required ChessException? blocker,
+    required String title,
+    required String message,
+    required String successMessage,
+    required Future<void> Function() action,
+  }) async {
+    if (blocker != null) {
+      showCustomSnackBar(context: context, message: chessErrorText(context, blocker), isSuccess: false);
+      return;
+    }
+    final confirmed = await showChessDeleteDialog(context, title: title, message: message);
+    if (!confirmed || !context.mounted) return;
+    try {
+      await action();
+      if (!context.mounted) return;
+      showCustomSnackBar(context: context, message: successMessage, isSuccess: true);
+    } catch (e) {
+      if (!context.mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: chessErrorText(context, e),
+        isSuccess: false,
+      );
+    }
   }
 
   Widget _buildNomRow(
@@ -596,7 +657,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: 'Сумма  ',
+                        text: '${context.tr('chess_grid_sum', fallback: 'Сумма')}  ',
                         style: TextStyle(fontFamily: 'Golos', fontSize: 11.5, color: colors.textSecondary),
                       ),
                       TextSpan(
@@ -645,7 +706,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
 
     final current = widget.controller.complex;
     final times = RegExp(r'(\d{1,2}:\d{2})')
-        .allMatches(_salesHoursController.text)
+        .allMatches(_salesHours)
         .map((match) => match.group(1)!)
         .toList();
     final start = times.isNotEmpty ? times.first : (current.startTime ?? '09:00');
@@ -666,7 +727,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
         salesAddress: _salesAddrController.text.trim(),
         phone: phone,
         email: _salesMailController.text.trim(),
-        workingHours: _salesHoursController.text.trim(),
+        workingHours: _salesHours.trim(),
         startTime: start,
         endTime: end,
         lat: double.tryParse(_complexLatController.text.trim()),
@@ -682,7 +743,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
       if (!mounted) return;
       showCustomSnackBar(
         context: context,
-        message: e.toString().replaceFirst('Exception: ', ''),
+        message: chessErrorText(context, e),
         isSuccess: false,
       );
     } finally {
@@ -695,7 +756,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
     final confirmed = await showChessDeleteDialog(
       context,
       title: context.tr('chess_grid_delete_complex', fallback: 'Удалить ЖК'),
-      message: 'Вы уверены, что хотите удалить этот ЖК?',
+      message: context.tr('chess_grid_delete_complex_confirm', fallback: 'Вы уверены, что хотите удалить этот ЖК?'),
     );
     if (!confirmed || !mounted) return;
 
@@ -714,7 +775,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
       setState(() => _isSavingComplex = false);
       showCustomSnackBar(
         context: context,
-        message: e.toString().replaceFirst('Exception: ', ''),
+        message: chessErrorText(context, e),
         isSuccess: false,
       );
     }
@@ -724,7 +785,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
     final confirmed = await showChessDeleteDialog(
       context,
       title: context.tr('chess_grid_delete_building', fallback: 'Удалить корпус'),
-      message: 'Вы уверены, что хотите удалить этот корпус?',
+      message: context.tr('chess_grid_delete_building_confirm', fallback: 'Вы уверены, что хотите удалить этот корпус?'),
     );
     if (!confirmed || !mounted) return;
 
@@ -740,7 +801,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
       if (!mounted) return;
       showCustomSnackBar(
         context: context,
-        message: e.toString().replaceFirst('Exception: ', ''),
+        message: chessErrorText(context, e),
         isSuccess: false,
       );
     }
@@ -772,24 +833,30 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
 
   Widget _buildWorkingHoursField(BuildContext context) {
     final colors = context.appColors;
-    return CustomTextField(
-      controller: _salesHoursController,
-      label: 'Режим работы',
-      hintText: 'Например: Пн–Пт: 09:00 – 18:00',
-      suffixIcon: IconButton(
-        icon: Icon(Icons.edit_calendar_rounded, color: colors.buttonPrimaryBg, size: 20),
-        tooltip: 'Настроить режим работы',
-        onPressed: () async {
-          final res = await WorkScheduleSelector.showPickerBottomSheet(
-            context: context,
-            currentSchedule: _salesHoursController.text.trim(),
-          );
-          if (res != null && res.isNotEmpty) {
-            setState(() {
-              _salesHoursController.text = res;
-            });
-          }
-        },
+    // Поле только для показа (на языке пользователя); меняется через окно
+    // графика, чтобы на сервер уходил формат, который читается обратно.
+    final shown = localizeScheduleSummary(context, _salesHours);
+    if (_salesHoursController.text != shown) _salesHoursController.text = shown;
+    Future<void> pick() async {
+      final res = await WorkScheduleSelector.showPickerBottomSheet(
+        context: context,
+        currentSchedule: _salesHours.trim(),
+      );
+      if (res != null && res.isNotEmpty && mounted) {
+        setState(() => _salesHours = res);
+      }
+    }
+
+    return GestureDetector(
+      onTap: pick,
+      child: AbsorbPointer(
+        child: CustomTextField(
+          controller: _salesHoursController,
+          label: context.tr('chess_grid_working_hours', fallback: 'Режим работы'),
+          hintText: context.tr('chess_grid_working_hours_hint', fallback: 'Например: Пн–Пт: 09:00 – 18:00'),
+          readOnly: true,
+          suffixIcon: Icon(Icons.edit_calendar_rounded, color: colors.buttonPrimaryBg, size: 20),
+        ),
       ),
     );
   }
@@ -798,7 +865,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
     return CustomTextField(
       controller: controller,
       label: label,
-      hintText: 'Введите ${label.toLowerCase()}',
+      hintText: context.trArgs('chess_grid_enter_value', fallback: 'Введите {field}', args: {'field': label.replaceAll('*', '').trim().toLowerCase()}),
       keyboardType: keyboardType ?? TextInputType.text,
     );
   }

@@ -267,12 +267,12 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                     invalid: _missingFields.contains('types'),
                     focus: _firstMissingField == 'types',
                     pulse: _fieldErrorPulse,
-                    message: 'Выберите хотя бы один тип квартир',
+                    message: context.tr('chess_grid_select_apartment_type', fallback: 'Выберите хотя бы один тип квартир'),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Тип квартир *',
+                          '${context.tr('chess_grid_apartment_types', fallback: 'Тип квартир')} *',
                           style: TextStyle(
                             fontFamily: 'Gilroy',
                             fontWeight: FontWeight.w600,
@@ -348,7 +348,7 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                         child: CustomTextField(
                           controller: _customTypeController,
                           label: '',
-                          hintText: 'Введите тип (напр. Пентхаус)',
+                          hintText: context.tr('chess_grid_enter_type_hint', fallback: 'Введите тип (напр. Пентхаус)'),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -356,7 +356,7 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
                         onPressed: _addCustomType,
                         icon: const Icon(Icons.add, size: 16),
                         label: const Text(
-                          'Добавить',
+                          context.tr('chess_grid_action_add', fallback: 'Добавить'),
                           style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                         style: ElevatedButton.styleFrom(
@@ -476,12 +476,12 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
 
       if (mounted) {
         Navigator.pop(context);
-        showCustomSnackBar(context: context, message: 'Корпус успешно сохранён', isSuccess: true);
+        showCustomSnackBar(context: context, message: context.tr('chess_grid_building_saved', fallback: 'Корпус успешно сохранён'), isSuccess: true);
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        final errText = e.toString().replaceFirst('Exception: ', '');
+        final errText = chessErrorText(context, e);
         showCustomSnackBar(context: context, message: errText, isSuccess: false);
       }
     }

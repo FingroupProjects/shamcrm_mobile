@@ -1,16 +1,10 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui';
-import 'package:crm_task_manager/api/service/api_service.dart';
-import 'package:crm_task_manager/models/page_2/order_card.dart' as deal;
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
-import 'package:crm_task_manager/screens/chess_grid_v2/controllers/chess_grid_v2_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
-import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_detail_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/complex_map_picker_screen.dart';
-import 'package:crm_task_manager/screens/chess_grid/widgets/order_create_sheet.dart';
-import 'package:crm_task_manager/widgets/snackbar_widget.dart';
+import 'package:crm_task_manager/screens/chess_grid_v2/model3d/apartment_index_3d.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/painters/building_3d_painter.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/painters/complex_3d_painter.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/painters/floor_plan_3d_painter.dart';
@@ -33,7 +27,12 @@ class ChessGrid3DView extends StatefulWidget {
   final VoidCallback? onSwitchTo2D;
   final List<Apartment>? apartments;
   final List<ParkingSpot> parkingSpots;
-  final Function(Apartment)? onToggleReserve;
+  /// Действия берёт на себя экран шахматки (те же права и проверки, что в 2D).
+  /// null — у пользователя нет права, кнопка выключена.
+  final Future<void> Function(Apartment)? onToggleReserve;
+  final Future<void> Function(Apartment)? onCreateOrder;
+  final Future<void> Function(Apartment)? onOpenApartmentDetail;
+  final void Function(ParkingSpot)? onParkingTap;
 
   const ChessGrid3DView({
     super.key,
@@ -42,6 +41,9 @@ class ChessGrid3DView extends StatefulWidget {
     this.apartments,
     this.parkingSpots = const [],
     this.onToggleReserve,
+    this.onCreateOrder,
+    this.onOpenApartmentDetail,
+    this.onParkingTap,
   });
 
   @override
@@ -50,7 +52,6 @@ class ChessGrid3DView extends StatefulWidget {
 
 class _ChessGrid3DViewState extends State<ChessGrid3DView>
     with TickerProviderStateMixin {
-  late final ChessGridV2Controller _controller;
   late Scene3DState _state;
 
   late final AnimationController _animController;
@@ -58,6 +59,21 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
   Camera3D? _animTargetCamera;
 
   Ticker? _rotationTicker;
+  Ticker? _flingTicker;
+  final ValueNotifier<int> _badgeTick = ValueNotifier<int>(0);
+  bool _badgeRefreshScheduled = false;
+
+  void _scheduleBadgeRefresh() {
+    if (_badgeRefreshScheduled) return;
+    _badgeRefreshScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _badgeRefreshScheduled = false;
+      if (mounted) _badgeTick.value++;
+    });
+  }
+  Offset _flingVelocity = Offset.zero;
+  Duration _lastFlingTick = Duration.zero;
+  Duration _lastRotationTick = Duration.zero;
   double _lastScale = 1.0;
   Offset _lastFocalPoint = Offset.zero;
 
@@ -73,51 +89,82 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
   List<Apartment3DRenderInfo> _apartmentInfos = [];
   List<Parking3DRenderInfo> _parkingInfos = [];
 
+  // Единственный источник данных — ChessGridController (как в 2D).
   ResidentialComplex get _effectiveComplex {
     if (widget.complex.buildings.isNotEmpty) return widget.complex;
     final c1 = ChessGridController.instance.complex;
     if (c1.id == widget.complex.id && c1.buildings.isNotEmpty) return c1;
-    final c2 = _controller.complex;
-    if (c2.id == widget.complex.id && c2.buildings.isNotEmpty) return c2;
     return widget.complex;
   }
 
+  /// Список квартир кэшируется: painters строят по нему индекс
+  /// (ApartmentIndex3D) один раз, а не фильтруют всё в каждом кадре.
+  /// Сбрасывается при изменении данных контроллера или виджета.
+  List<Apartment>? _apartmentsCache;
+
   List<Apartment> get _allApartments {
-    if (widget.apartments != null && widget.apartments!.isNotEmpty) {
-      return widget.apartments!;
-    }
-    final v2Apts = _controller.getApartmentsForComplex(widget.complex.id);
-    if (v2Apts.isNotEmpty) return v2Apts;
-    return ChessGridController.instance.getApartmentsForComplex(widget.complex.id);
+    final cached = _apartmentsCache;
+    if (cached != null) return cached;
+    final fromWidget = widget.apartments;
+    return _apartmentsCache = (fromWidget != null && fromWidget.isNotEmpty)
+        ? fromWidget
+        : ChessGridController.instance.getApartmentsForComplex(widget.complex.id);
   }
 
-  void _handleToggleReserve(Apartment apt) {
-    if (widget.onToggleReserve != null) {
-      widget.onToggleReserve!(apt);
-    } else {
-      _controller.toggleApartmentReserve(apt);
-      ChessGridController.instance.toggleApartmentReserve(apt);
+  @override
+  void didUpdateWidget(covariant ChessGrid3DView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.apartments, widget.apartments) ||
+        oldWidget.complex.id != widget.complex.id) {
+      _apartmentsCache = null;
     }
-    setState(() {});
+  }
+
+  /// Расстановка корпусов хранится отдельно для каждой организации:
+  /// у разных организаций могут быть ЖК с одинаковым id.
+  String _buildingPosKey(SharedPreferences prefs) {
+    final org = prefs.getString('selectedOrganization') ?? '';
+    return 'chess_3d_building_pos_${org}_${widget.complex.id}';
+  }
+
+  Future<void> _handleToggleReserve(Apartment apt) async {
+    final toggle = widget.onToggleReserve;
+    if (toggle == null) return;
+    await toggle(apt);
+    if (mounted) _refreshSelectedApartment();
+  }
+
+  /// Док показывает актуальную версию выбранной квартиры, а не снимок.
+  void _refreshSelectedApartment() {
+    final selected = _state.selectedApartment;
+    if (selected == null) {
+      setState(() {});
+      return;
+    }
+    Apartment? fresh;
+    for (final a in _allApartments) {
+      if (a.id == selected.id) {
+        fresh = a;
+        break;
+      }
+    }
+    setState(() {
+      if (fresh != null && !identical(fresh, selected)) {
+        _state = _state.copyWith(selectedApartment: fresh);
+      }
+    });
   }
 
   void _onControllersChanged() {
     if (!mounted) return;
-    setState(() {});
+    _apartmentsCache = null;
+    _refreshSelectedApartment();
   }
 
   @override
   void initState() {
     super.initState();
-    _controller = ChessGridV2Controller.instance;
-
     ChessGridController.instance.addListener(_onControllersChanged);
-    _controller.addListener(_onControllersChanged);
-
-    if (_allApartments.isEmpty) {
-      ChessGridController.instance.loadComplexDetails(widget.complex.id, showLoading: false);
-      _controller.loadComplexDetails(widget.complex.id, showLoading: false);
-    }
 
     final effComplex = _effectiveComplex;
     final initialBuilding = effComplex.buildings.isNotEmpty
@@ -128,9 +175,12 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
       level: Scene3DLevel.complex,
       selectedBuilding: initialBuilding,
       selectedEntrance: 1,
+      // Этаж по умолчанию — не выше реального и не 0 (0 — это паркинг).
       selectedFloor: initialBuilding != null
-          ? (initialBuilding.floorCount >= 7 ? 7 : initialBuilding.floorCount)
-          : 7,
+          ? ApartmentIndex3D.of(_allApartments)
+              .effectiveFloorCount(initialBuilding)
+              .clamp(1, 7)
+          : 1,
       camera: Scene3DState.defaultCameraForLevel(Scene3DLevel.complex),
     );
 
@@ -139,20 +189,27 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
       duration: const Duration(milliseconds: 650),
     )..addListener(_onCameraAnimTick);
 
+    _flingTicker = createTicker(_onFlingTick);
+
+    // Тикер работает только во время автоповорота: в простое кадры не
+    // планируются. Шаг зависит от времени, а не от частоты экрана.
     _rotationTicker = createTicker((elapsed) {
-      if (_state.isAutoRotating &&
-          !_animController.isAnimating &&
-          _draggedBuilding == null) {
+      final dt = (elapsed - _lastRotationTick).inMicroseconds / 1e6;
+      _lastRotationTick = elapsed;
+      if (!_state.isAutoRotating) {
+        _rotationTicker?.stop();
+        return;
+      }
+      if (!_animController.isAnimating && _draggedBuilding == null) {
         setState(() {
           _state = _state.copyWith(
             camera: _state.camera.copyWith(
-              yaw: _state.camera.yaw + 0.006,
+              yaw: _state.camera.yaw + 0.36 * dt.clamp(0.0, 0.1),
             ),
           );
         });
       }
     });
-    _rotationTicker?.start();
 
     _loadSavedSettings();
   }
@@ -163,7 +220,7 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
       final isNight = prefs.getBool('chess_grid_3d_night_mode') ?? false;
 
       final rawPositions =
-          prefs.getString('chess_3d_building_pos_${widget.complex.id}');
+          prefs.getString(_buildingPosKey(prefs));
       Map<String, Offset> customOffsets = {};
       if (rawPositions != null && rawPositions.isNotEmpty) {
         final decoded = jsonDecode(rawPositions) as Map<String, dynamic>;
@@ -198,7 +255,7 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
         map[key] = {'x': offset.dx, 'z': offset.dy};
       });
       await prefs.setString(
-          'chess_3d_building_pos_${widget.complex.id}', jsonEncode(map));
+          _buildingPosKey(prefs), jsonEncode(map));
     } catch (e) {
       debugPrint('Error saving building positions: $e');
     }
@@ -225,7 +282,7 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
     });
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('chess_3d_building_pos_${widget.complex.id}');
+      await prefs.remove(_buildingPosKey(prefs));
     } catch (e) {
       debugPrint('Error removing building positions: $e');
     }
@@ -255,22 +312,63 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
     if (_animStartCamera == null || _animTargetCamera == null) return;
     final t = Curves.easeInOutCubic.transform(_animController.value);
 
-    final newYaw = _animStartCamera!.yaw +
-        (_animTargetCamera!.yaw - _animStartCamera!.yaw) * t;
-    final newPitch = _animStartCamera!.pitch +
-        (_animTargetCamera!.pitch - _animStartCamera!.pitch) * t;
-    final newZoom = _animStartCamera!.zoom +
-        (_animTargetCamera!.zoom - _animStartCamera!.zoom) * t;
+    final from = _animStartCamera!;
+    final to = _animTargetCamera!;
+    // Поворот по кратчайшей дуге: после автоповорота yaw мог накопить
+    // несколько оборотов, и переход крутил сцену много раз.
+    var dYaw = (to.yaw - from.yaw) % (2 * math.pi);
+    if (dYaw > math.pi) dYaw -= 2 * math.pi;
+    final newYaw = from.yaw + dYaw * t;
+    final newPitch = from.pitch + (to.pitch - from.pitch) * t;
+    final newZoom = from.zoom + (to.zoom - from.zoom) * t;
+    // Камера уровня задаёт и точку фокуса, и сдвиг — раньше они не
+    // применялись, и высокая секция оказывалась не по центру.
+    final newTarget = from.target + (to.target - from.target) * t;
+    final newPan = Offset.lerp(from.panOffset, to.panOffset, t)!;
 
     setState(() {
       _state = _state.copyWith(
         camera: _state.camera.copyWith(
-          yaw: newYaw,
+          yaw: t >= 1 ? _normalizeYaw(newYaw) : newYaw,
           pitch: newPitch,
           zoom: newZoom,
+          target: newTarget,
+          panOffset: newPan,
         ),
       );
     });
+  }
+
+  static double _normalizeYaw(double yaw) {
+    final twoPi = 2 * math.pi;
+    var y = yaw % twoPi;
+    if (y < 0) y += twoPi;
+    return y;
+  }
+
+  /// Камера уровня с учётом размеров сцены: высокая секция — фокус по
+  /// центру высоты, большой план этажа — отдаление, чтобы он влез в экран.
+  Camera3D _cameraForLevel(Scene3DLevel level) {
+    final base = Scene3DState.defaultCameraForLevel(level);
+    final building = _state.selectedBuilding;
+    if (building == null) return base;
+    final idx = ApartmentIndex3D.of(_allApartments);
+    switch (level) {
+      case Scene3DLevel.section:
+        final floors = idx.effectiveFloorCount(building);
+        final floorHeight = floors * 15.5 <= 248 ? 15.5 : 248 / floors;
+        final height = floors * floorHeight;
+        return base.copyWith(target: Vector3D(0, height / 2, 0));
+      case Scene3DLevel.floor:
+        final count = idx
+            .onFloor(building, _state.selectedFloor, entrance: _state.selectedEntrance)
+            .length;
+        final fit = FloorPlanLayout.forCount(count).fitScale;
+        return base.copyWith(zoom: base.zoom * fit);
+      case Scene3DLevel.complex:
+      case Scene3DLevel.building:
+        return base;
+    }
   }
 
   void _animateCameraTo(Camera3D target) {
@@ -282,8 +380,9 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
   @override
   void dispose() {
     ChessGridController.instance.removeListener(_onControllersChanged);
-    _controller.removeListener(_onControllersChanged);
     _rotationTicker?.dispose();
+    _flingTicker?.dispose();
+    _badgeTick.dispose();
     _animController.dispose();
     super.dispose();
   }
@@ -294,9 +393,10 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
       _state = _state.copyWith(
         level: newLevel,
         isAutoRotating: false,
+        clearApartment: true,
       );
     });
-    _animateCameraTo(Scene3DState.defaultCameraForLevel(newLevel));
+    _animateCameraTo(_cameraForLevel(newLevel));
   }
 
   void _navigateBack() {
@@ -335,7 +435,7 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
 
   void _onResetCamera() {
     HapticFeedback.selectionClick();
-    _animateCameraTo(Scene3DState.defaultCameraForLevel(_state.level));
+    _animateCameraTo(_cameraForLevel(_state.level));
   }
 
   void _orientToNorth() {
@@ -345,14 +445,15 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
 
   void _openGoogleSatelliteMap() {
     HapticFeedback.lightImpact();
+    final complex = _effectiveComplex;
     ComplexMapPickerScreen.show(
       context: context,
-      initialLat: widget.complex.lat,
-      initialLng: widget.complex.lng,
-      initialAddress: widget.complex.address,
-      complexName: widget.complex.name,
-      buildingCount: widget.complex.buildingCount,
-      buildings: widget.complex.buildings,
+      initialLat: complex.lat,
+      initialLng: complex.lng,
+      initialAddress: complex.address,
+      complexName: complex.name,
+      buildingCount: complex.buildingCount,
+      buildings: complex.buildings,
       isReadOnly: true,
     );
   }
@@ -362,30 +463,57 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
     setState(() {
       _state = _state.copyWith(isAutoRotating: !_state.isAutoRotating);
     });
+    final ticker = _rotationTicker;
+    if (ticker != null && _state.isAutoRotating && !ticker.isActive) {
+      _lastRotationTick = Duration.zero;
+      ticker.start();
+    }
+  }
+
+  /// Корпус под пальцем; при перекрытии — ближайший к камере.
+  BuildingRenderInfo? _buildingAt(Offset p) {
+    BuildingRenderInfo? best;
+    for (final info in _buildingInfos) {
+      if (!info.hitBounds.contains(p)) continue;
+      if (best == null || info.depth < best.depth) best = info;
+    }
+    return best;
+  }
+
+  /// Выбор корпуса: подъезд и этаж приводятся к существующим в этом корпусе.
+  void _selectBuilding(Building building) {
+    final idx = ApartmentIndex3D.of(_allApartments);
+    final entrances = idx.effectiveEntranceCount(building);
+    final floors = idx.effectiveFloorCount(building);
+    setState(() {
+      _state = _state.copyWith(
+        selectedBuilding: building,
+        selectedEntrance: _state.selectedEntrance.clamp(1, entrances < 1 ? 1 : entrances),
+        selectedFloor: _state.selectedFloor.clamp(1, floors < 1 ? 1 : floors),
+        clearApartment: true,
+      );
+    });
   }
 
   // --- Long Press Building Drag & Drop ---
   void _onLongPressStart(LongPressStartDetails details) {
     if (_state.level != Scene3DLevel.complex) return;
 
-    for (final info in _buildingInfos) {
-      if (info.hitBounds.contains(details.localPosition)) {
-        HapticFeedback.heavyImpact();
-        _draggedBuilding = info.building;
-        _dragStartLocalPoint = details.localPosition;
-        _dragStartBuildingOffset =
-            _state.customBuildingOffsets[info.building.key] ??
-                _getDefaultBuildingPos(info.building);
+    final info = _buildingAt(details.localPosition);
+    if (info == null) return;
+    HapticFeedback.heavyImpact();
+    _draggedBuilding = info.building;
+    _dragStartLocalPoint = details.localPosition;
+    _dragStartBuildingOffset =
+        _state.customBuildingOffsets[info.building.key] ??
+            _getDefaultBuildingPos(info.building);
 
-        setState(() {
-          _state = _state.copyWith(
-            draggingBuildingKey: info.building.key,
-            isAutoRotating: false,
-          );
-        });
-        return;
-      }
-    }
+    setState(() {
+      _state = _state.copyWith(
+        draggingBuildingKey: info.building.key,
+        isAutoRotating: false,
+      );
+    });
   }
 
   void _onLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
@@ -435,7 +563,7 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Положение $bName сохранено 📍'),
+          content: Text(context.trArgs('chess_grid_3d_position_saved', fallback: 'Положение «{name}» сохранено', args: {'name': bName})),
           duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF1E2830),
@@ -447,11 +575,49 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
   // Gesture handling for Orbit & Zoom
   void _onScaleStart(ScaleStartDetails details) {
     if (_draggedBuilding != null) return;
+    _flingTicker?.stop();
     _lastScale = 1.0;
     _lastFocalPoint = details.focalPoint;
     if (_state.isAutoRotating) {
       setState(() => _state = _state.copyWith(isAutoRotating: false));
     }
+  }
+
+  /// Сдвиг не даёт увести сцену целиком за экран.
+  Offset _clampPan(Offset pan, Size box) {
+    final mx = box.width * 0.8;
+    final my = box.height * 0.8;
+    return Offset(pan.dx.clamp(-mx, mx), pan.dy.clamp(-my, my));
+  }
+
+  /// Инерция вращения после отпускания пальца.
+  void _onScaleEnd(ScaleEndDetails details) {
+    if (_draggedBuilding != null || details.pointerCount > 0) return;
+    final v = details.velocity.pixelsPerSecond;
+    if (v.distance < 250) return;
+    _flingVelocity = v;
+    _lastFlingTick = Duration.zero;
+    if (!(_flingTicker?.isActive ?? true)) _flingTicker?.start();
+  }
+
+  void _onFlingTick(Duration elapsed) {
+    final dt = ((elapsed - _lastFlingTick).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    _lastFlingTick = elapsed;
+    // Затухание ~ за полсекунды.
+    _flingVelocity *= math.pow(0.02, dt).toDouble();
+    if (_flingVelocity.distance < 20 || !mounted) {
+      _flingTicker?.stop();
+      return;
+    }
+    const sensitivity = 0.007;
+    setState(() {
+      _state = _state.copyWith(
+        camera: _state.camera.copyWith(
+          yaw: _state.camera.yaw - _flingVelocity.dx * dt * sensitivity,
+          pitch: _state.camera.pitch + _flingVelocity.dy * dt * sensitivity,
+        ),
+      );
+    });
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
@@ -474,14 +640,21 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
         );
       });
     } else if (details.pointerCount >= 2) {
-      // Two finger pinch -> Zoom
+      // Два пальца: масштаб к точке между пальцами + сдвиг сцены.
       final scaleFactor = details.scale / _lastScale;
       _lastScale = details.scale;
 
-      final newZoom = _state.camera.zoom * scaleFactor;
+      final cam = _state.camera;
+      final newZoom = (cam.zoom * scaleFactor).clamp(0.35, 4.0);
+      final k = newZoom / cam.zoom;
+      final box = context.size ?? Size.zero;
+      final center = Offset(box.width / 2, box.height / 2);
+      final focal = details.localFocalPoint;
+      // Точка под пальцами остаётся на месте при масштабе.
+      final pan = focal - center - (focal - center - cam.panOffset) * k + delta;
       setState(() {
         _state = _state.copyWith(
-          camera: _state.camera.copyWith(zoom: newZoom),
+          camera: cam.copyWith(zoom: newZoom, panOffset: _clampPan(pan, box)),
         );
       });
     }
@@ -494,35 +667,49 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
     // Hit-testing based on level
     switch (_state.level) {
       case Scene3DLevel.complex:
-        for (final info in _buildingInfos) {
-          if (info.hitBounds.contains(tapPos)) {
-            HapticFeedback.mediumImpact();
-            setState(() {
-              _state = _state.copyWith(selectedBuilding: info.building);
-            });
-            _navigateLevel(Scene3DLevel.building);
-            return;
-          }
+        final info = _buildingAt(tapPos);
+        if (info != null) {
+          HapticFeedback.mediumImpact();
+          _selectBuilding(info.building);
+          _navigateLevel(Scene3DLevel.building);
+          return;
         }
         break;
 
       case Scene3DLevel.building:
+        // Зоны соседних подъездов могут касаться — берём ближайший по X.
+        EntranceRenderInfo? hit;
         for (final info in _entranceInfos) {
-          if (info.hitBounds.contains(tapPos)) {
-            HapticFeedback.mediumImpact();
-            setState(() {
-              _state = _state.copyWith(selectedEntrance: info.entranceNumber);
-            });
-            _navigateLevel(Scene3DLevel.section);
-            return;
+          if (!info.hitBounds.contains(tapPos)) continue;
+          if (hit == null ||
+              (info.hitBounds.center.dx - tapPos.dx).abs() <
+                  (hit.hitBounds.center.dx - tapPos.dx).abs()) {
+            hit = info;
           }
+        }
+        if (hit != null) {
+          HapticFeedback.mediumImpact();
+          final entrance = hit.entranceNumber;
+          setState(() {
+            _state = _state.copyWith(selectedEntrance: entrance);
+          });
+          _navigateLevel(Scene3DLevel.section);
+          return;
         }
         break;
 
       case Scene3DLevel.section:
         FloorRenderInfo? tappedFloor;
-        var closest = double.infinity;
+        // Сначала точное попадание в грань этажа; бейдж этажа тоже считается.
         for (final info in _floorInfos) {
+          if (info.containsPrecise(tapPos) ||
+              (info.badgePosition - tapPos).distance <= 18) {
+            tappedFloor = info;
+            break;
+          }
+        }
+        var closest = double.infinity;
+        if (tappedFloor == null) for (final info in _floorInfos) {
           if (!info.hitBounds.contains(tapPos)) continue;
           final distance = (info.hitBounds.center - tapPos).distance;
           if (distance < closest) {
@@ -543,23 +730,34 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
         for (final parking in _parkingInfos) {
           if (parking.hitBounds.contains(tapPos)) {
             HapticFeedback.mediumImpact();
-            OrderCreateSheet.show(context: context, parking: parking.spot);
+            widget.onParkingTap?.call(parking.spot);
             return;
           }
         }
+        Apartment3DRenderInfo? hitApt;
         for (final info in _apartmentInfos) {
-          if (info.hitBounds.contains(tapPos)) {
-            HapticFeedback.mediumImpact();
-            setState(() {
-              _state = _state.copyWith(
-                selectedApartment: info.apartment,
-                camera: _state.camera.copyWith(
-                  panOffset: const Offset(0, -120),
-                ),
-              );
-            });
-            return;
+          if (info.hitPath?.contains(tapPos) ?? false) {
+            hitApt = info;
+            break;
           }
+        }
+        var bestDist = double.infinity;
+        if (hitApt == null) {
+          for (final info in _apartmentInfos) {
+            if (!info.hitBounds.contains(tapPos)) continue;
+            final d = (info.hitBounds.center - tapPos).distance;
+            if (d < bestDist) {
+              bestDist = d;
+              hitApt = info;
+            }
+          }
+        }
+        if (hitApt != null) {
+          final apartment = hitApt.apartment;
+          HapticFeedback.mediumImpact();
+          setState(() {
+            _state = _state.copyWith(selectedApartment: apartment);
+          });
         }
         break;
     }
@@ -581,12 +779,16 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
         GestureDetector(
           onScaleStart: _onScaleStart,
           onScaleUpdate: _onScaleUpdate,
-          onDoubleTap: _onResetCamera,
+          onScaleEnd: _onScaleEnd,
+          // Двойной тап не слушаем: иначе каждый одиночный тап ждёт ~300 мс.
+          // Сброс камеры — кнопкой в панели управления.
           onTapUp: _handleTapUp,
           onLongPressStart: _onLongPressStart,
           onLongPressMoveUpdate: _onLongPressMoveUpdate,
           onLongPressEnd: _onLongPressEnd,
-          child: CustomPaint(
+          // Сцена — отдельный слой: перерисовка панелей и меток её не трогает.
+          child: RepaintBoundary(
+           child: CustomPaint(
             painter: _Master3DScenePainter(
               state: _state,
               complex: complex,
@@ -599,14 +801,26 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
                 _floorInfos = fInfos;
                 _apartmentInfos = aInfos;
                 _parkingInfos = pInfos;
+                _scheduleBadgeRefresh();
               },
             ),
             size: Size.infinite,
+           ),
           ),
         ),
 
-        // 2. Interactive 3D Overlay Badges
-        ..._buildInteractiveFloatingBadges(),
+        // 2. Interactive 3D Overlay Badges — перестраиваются сразу после
+        // отрисовки сцены по её свежим координатам (раньше брались
+        // координаты прошлого кадра и метки «плыли» после остановки).
+        Positioned.fill(
+          child: ValueListenableBuilder<int>(
+            valueListenable: _badgeTick,
+            builder: (context, _, __) => Stack(
+              clipBehavior: Clip.none,
+              children: _buildInteractiveFloatingBadges(),
+            ),
+          ),
+        ),
 
         // 3. Top Breadcrumb Bar
         Positioned(
@@ -693,125 +907,27 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
             child: ApartmentQuickDockV2(
               apartment: _state.selectedApartment!,
               onClose: () => setState(() {
-                _state = _state.copyWith(
-                  clearApartment: true,
-                  camera:
-                      _state.camera.copyWith(panOffset: const Offset(0, -30)),
-                );
+                // Камеру не сдвигаем: закрытие дока не должно двигать план.
+                _state = _state.copyWith(clearApartment: true);
               }),
-              onOpenDetail: () async {
+              onOpenDetail: () {
                 final selected = _state.selectedApartment;
                 if (selected == null) return;
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (_) => const Center(child: CircularProgressIndicator()),
-                );
-                Apartment fresh;
-                try {
-                  fresh = await ChessGridController.instance.loadApartmentById(selected);
-                } catch (_) {
-                  if (context.mounted) {
-                    Navigator.of(context, rootNavigator: true).pop();
-                  }
-                  return;
-                }
-                if (!context.mounted) return;
-                Navigator.of(context, rootNavigator: true).pop();
-                ApartmentDetailSheet.show(
-                  context: context,
-                  apartment: fresh,
-                  onCreateOrder: () {
-                    if (fresh.status == ApartmentStatus.booked ||
-                        fresh.status == ApartmentStatus.reserved) {
-                      _openDealForApartment(fresh);
-                    } else {
-                      OrderCreateSheet.show(
-                        context: context,
-                        apartment: fresh,
-                      );
-                    }
-                  },
-                  onToggleReserve: () {
-                    _handleToggleReserve(fresh);
-                  },
-                );
+                widget.onOpenApartmentDetail?.call(selected);
               },
-              onToggleReserve: () {
-                _handleToggleReserve(_state.selectedApartment!);
-              },
-              onCreateOrder: () {
-                final apt = _state.selectedApartment!;
-                if (apt.status == ApartmentStatus.booked ||
-                    apt.status == ApartmentStatus.reserved) {
-                  _openDealForApartment(apt);
-                } else {
-                  OrderCreateSheet.show(
-                    context: context,
-                    apartment: apt,
-                  );
-                }
-              },
+              onToggleReserve: widget.onToggleReserve == null
+                  ? null
+                  : () => _handleToggleReserve(_state.selectedApartment!),
+              onCreateOrder: widget.onCreateOrder == null
+                  ? null
+                  : () async {
+                      await widget.onCreateOrder!(_state.selectedApartment!);
+                      if (mounted) _refreshSelectedApartment();
+                    },
             ),
           ),
       ],
     );
-  }
-
-  Future<void> _openDealForApartment(Apartment apartment) async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
-    try {
-      final api = ApiService();
-      deal.Order? order = apartment.order ??
-          ChessGridController.instance.getOrderByGoodId(apartment.id);
-      order ??= await api.getOrderByGoodId(apartment.id);
-
-      if (context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-      }
-
-      if (order == null) {
-        if (!mounted) return;
-        await OrderCreateSheet.show(
-          context: context,
-          apartment: apartment,
-        );
-        return;
-      }
-
-      if (!mounted) return;
-
-      final navResult = await OrderCreateSheet.show(
-        context: context,
-        apartment: apartment,
-        existingOrder: order,
-      );
-
-      if (navResult is Map && navResult['success'] == true) {
-        if (mounted) {
-          final updated =
-              await ChessGridController.instance.loadApartmentById(apartment);
-          if (mounted && _state.selectedApartment?.id == updated.id) {
-            setState(() {
-              _state = _state.copyWith(selectedApartment: updated);
-            });
-          }
-        }
-      }
-    } catch (e) {
-      if (context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-        showCustomSnackBar(
-          context: context,
-          message: e.toString().replaceFirst('Exception: ', ''),
-          isSuccess: false,
-        );
-      }
-    }
   }
 
   /// Real Geolocation Aura & Rotating 3D Compass HUD Badge
@@ -825,8 +941,9 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+      child: RepaintBoundary(
+        // Без BackdropFilter: размытие под панелью пересчитывалось каждый
+        // кадр при вращении сцены; подложка и так почти непрозрачная.
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
@@ -961,11 +1078,8 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
     if (building == null) return const SizedBox.shrink();
 
     final allApts = _allApartments;
-    final entApts = allApts
-        .where((a) =>
-            (a.buildingKey == building.key || (building.id != null && a.buildingId == building.id)) &&
-            a.entrance == _state.selectedEntrance)
-        .toList();
+    final entApts = ApartmentIndex3D.of(allApts)
+        .forEntrance(building, _state.selectedEntrance);
 
     final total = entApts.length;
     final free = entApts.where((a) => a.status == ApartmentStatus.available).length;
@@ -1062,8 +1176,7 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
                     isBeingDragged,
                 onTap: () {
                   HapticFeedback.selectionClick();
-                  setState(() =>
-                      _state = _state.copyWith(selectedBuilding: info.building));
+                  _selectBuilding(info.building);
                   _navigateLevel(Scene3DLevel.building);
                 },
               ),
@@ -1096,12 +1209,33 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
         break;
 
       case Scene3DLevel.section:
+        // При большом числе этажей бейджи слипаются — показываем каждый N-й
+        // (и всегда выбранный, первый, последний и паркинг).
+        var badgeStep = 1;
+        final floorsOnly = _floorInfos.where((i) => i.floorNumber > 0).toList();
+        if (floorsOnly.length > 1) {
+          final spacing = (floorsOnly.first.badgePosition.dy -
+                      floorsOnly.last.badgePosition.dy)
+                  .abs() /
+              (floorsOnly.length - 1);
+          if (spacing > 0 && spacing < 24) badgeStep = (24 / spacing).ceil();
+        }
+        final topFloor = floorsOnly.isEmpty ? 0 : floorsOnly.last.floorNumber;
         for (final info in _floorInfos) {
+          final n = info.floorNumber;
+          if (badgeStep > 1 &&
+              n > 1 &&
+              n != topFloor &&
+              n != _state.selectedFloor &&
+              n % badgeStep != 0) {
+            continue;
+          }
           final pos = info.badgePosition;
           widgets.add(
             Positioned(
-              left: pos.dx - 13,
-              top: pos.dy - 11,
+              // -8: невидимый запас вокруг бейджа этажа.
+              left: pos.dx - 13 - 8,
+              top: pos.dy - 11 - 8,
                 child: FloatingFloorBadge(
                 floorNumber: info.floorNumber,
                 label: info.floorNumber == 0 ? 'P' : '${info.floorNumber}',
@@ -1120,6 +1254,9 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
 
       case Scene3DLevel.floor:
         for (final info in _apartmentInfos) {
+          // Мелкие ячейки (много квартир на этаже) — без подписи, чтобы
+          // подписи не накрывали друг друга; номер виден в доке при выборе.
+          if (!info.showLabel) continue;
           final pos = info.badgePosition;
           widgets.add(
             Positioned(
@@ -1144,6 +1281,9 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
                               _state.copyWith(selectedApartment: fresh);
                         });
                       }
+                    }).catchError((Object e) {
+                      // Остаётся последняя известная версия квартиры.
+                      debugPrint('3D: не удалось обновить квартиру: $e');
                     });
                   }
                 },
@@ -1247,12 +1387,11 @@ class _Master3DScenePainter extends CustomPainter {
 
       case Scene3DLevel.floor:
         if (building != null) {
-          final floorApts = allApartments
-              .where((a) =>
-                  (a.buildingKey == building!.key || (building!.id != null && a.buildingId == building!.id)) &&
-                  a.entrance == state.selectedEntrance &&
-                  a.floor == state.selectedFloor)
-              .toList();
+          final floorApts = ApartmentIndex3D.of(allApartments).onFloor(
+                building!,
+                state.selectedFloor,
+                entrance: state.selectedEntrance,
+              );
 
           final floorParking = state.selectedFloor <= 0
               ? parkingSpots.where((spot) {

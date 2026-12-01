@@ -1,4 +1,5 @@
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 
 /// Item representing a day of the week in the working schedule.
@@ -165,6 +166,77 @@ String formatScheduleSummary(List<DayScheduleItem> days) {
   return parts.join(', ');
 }
 
+/// Обратное к [formatScheduleSummary]: «Пн–Пт: 09:00 – 18:00, Сб: 10:00 – 16:00»
+/// → 7 дней. Понимает «Пн–Вс», «Выходной» и строку только со временем
+/// («09:00 – 18:00» = Пн–Пт). Нераспознанное → null (берётся график по умолчанию).
+List<DayScheduleItem>? parseScheduleSummary(String? text) {
+  final raw = text?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final days = createDefaultDays();
+  if (raw == 'Выходной') {
+    for (final d in days) {
+      d.isWorking = false;
+    }
+    return days;
+  }
+
+  const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  final timeRe = RegExp(r'(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})');
+  TimeOfDay t(String h, String m) => TimeOfDay(hour: int.parse(h), minute: int.parse(m));
+
+  // Только время, без дней.
+  if (!names.any(raw.contains)) {
+    final m = timeRe.firstMatch(raw);
+    if (m == null) return null;
+    for (final d in days) {
+      d.timeFrom = t(m.group(1)!, m.group(2)!);
+      d.timeTo = t(m.group(3)!, m.group(4)!);
+    }
+    return days;
+  }
+
+  for (final d in days) {
+    d.isWorking = false;
+  }
+  final partRe = RegExp(
+    r'(Пн|Вт|Ср|Чт|Пт|Сб|Вс)(?:\s*[–—-]\s*(Пн|Вт|Ср|Чт|Пт|Сб|Вс))?\s*:\s*'
+    r'(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})',
+  );
+  var matched = false;
+  for (final m in partRe.allMatches(raw)) {
+    matched = true;
+    final from = names.indexOf(m.group(1)!);
+    final to = m.group(2) != null ? names.indexOf(m.group(2)!) : from;
+    for (var i = from; i <= to && i < days.length; i++) {
+      days[i].isWorking = true;
+      days[i].timeFrom = t(m.group(3)!, m.group(4)!);
+      days[i].timeTo = t(m.group(5)!, m.group(6)!);
+    }
+  }
+  return matched ? days : null;
+}
+
+/// Первый рабочий день, у которого время «до» не позже «с», или null.
+DayScheduleItem? firstInvalidScheduleDay(List<DayScheduleItem> days) {
+  for (final d in days.where((d) => d.isWorking)) {
+    final from = d.timeFrom.hour * 60 + d.timeFrom.minute;
+    final to = d.timeTo.hour * 60 + d.timeTo.minute;
+    if (to <= from) return d;
+  }
+  return null;
+}
+
+/// Текст ошибки графика на языке пользователя или null.
+String? validateScheduleDays(BuildContext context, List<DayScheduleItem> days) {
+  final day = firstInvalidScheduleDay(days);
+  if (day == null) return null;
+  return context.trArgs(
+    'chess_grid_schedule_end_before_start',
+    fallback: '{day}: время окончания должно быть позже начала',
+    args: {'day': chessDayFull(context, day.dayIndex)},
+  );
+}
+
 /// Interactive Working Hours Schedule Selector Widget.
 class WorkScheduleSelector extends StatefulWidget {
   final List<DayScheduleItem>? initialDays;
@@ -192,6 +264,10 @@ class WorkScheduleSelector extends StatefulWidget {
   }) async {
     final colors = context.appColors;
     String selectedSummary = currentSchedule ?? 'Пн–Пт: 09:00 – 18:00';
+    // Открываем с текущим графиком, а не с Пн–Пт по умолчанию — иначе
+    // «Применить» без изменений сбрасывал настроенный график.
+    final initialDays = parseScheduleSummary(currentSchedule);
+    List<DayScheduleItem> selectedDays = initialDays ?? createDefaultDays();
 
     return showModalBottomSheet<String>(
       context: context,
@@ -228,8 +304,10 @@ class WorkScheduleSelector extends StatefulWidget {
             Flexible(
               child: SingleChildScrollView(
                 child: WorkScheduleSelector(
+                  initialDays: initialDays,
                   onChanged: (summary, startTime, endTime, days) {
                     selectedSummary = summary;
+                    selectedDays = days;
                   },
                 ),
               ),
@@ -239,7 +317,14 @@ class WorkScheduleSelector extends StatefulWidget {
               width: double.infinity,
               height: 48,
               child: ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, selectedSummary),
+                onPressed: () {
+                  final error = validateScheduleDays(ctx, selectedDays);
+                  if (error != null) {
+                    ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(SnackBar(content: Text(error)));
+                    return;
+                  }
+                  Navigator.pop(ctx, selectedSummary);
+                },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: colors.buttonPrimaryBg,
                   foregroundColor: colors.buttonPrimaryFg,
@@ -247,9 +332,9 @@ class WorkScheduleSelector extends StatefulWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text(
-                  'Применить',
-                  style: TextStyle(
+                child: Text(
+                  ctx.tr('chess_grid_apply', fallback: 'Применить'),
+                  style: const TextStyle(
                     fontFamily: 'Gilroy',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -432,7 +517,7 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Режим работы',
+              context.tr('chess_grid_working_hours', fallback: 'Режим работы'),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -458,7 +543,7 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 180),
                     child: Text(
-                      summary,
+                      localizeScheduleSummary(context, summary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -480,14 +565,14 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
         Row(
           children: [
             _buildPresetChip(
-              label: 'По будням',
+              label: context.tr('chess_grid_schedule_weekdays', fallback: 'По будням'),
               icon: Icons.calendar_today_rounded,
               isSelected: _isWeekdaysSelected,
               onTap: _toggleWeekdaysOnly,
             ),
             const SizedBox(width: 8),
             _buildPresetChip(
-              label: 'Все дни',
+              label: context.tr('chess_grid_schedule_all_days', fallback: 'Все дни'),
               icon: Icons.date_range_rounded,
               isSelected: _isAllDaysSelected,
               onTap: _toggleAllDays,
@@ -535,7 +620,7 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                 ),
                 child: Center(
                   child: Text(
-                    day.shortName,
+                    chessDayShort(context, day.dayIndex),
                     style: TextStyle(
                       fontFamily: 'Gilroy',
                       fontSize: 14,
@@ -590,7 +675,7 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Применить время ко всем выбранным дням',
+                    context.tr('chess_grid_schedule_apply_all', fallback: 'Применить время ко всем выбранным дням'),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -626,8 +711,8 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                   const SizedBox(width: 8),
                   Text(
                     _applyToAllDays
-                        ? 'Время работы (для всех дней)'
-                        : 'Основное время',
+                        ? context.tr('chess_grid_schedule_time_all', fallback: 'Время работы (для всех дней)')
+                        : context.tr('chess_grid_schedule_time_main', fallback: 'Основное время'),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -643,7 +728,7 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                   Expanded(
                     child: _buildTimeBox(
                       context: context,
-                      label: 'Время от',
+                      label: context.tr('chess_grid_time_from', fallback: 'Время от'),
                       time: _commonTimeFrom,
                       onTap: () => _pickTime(
                         context: context,
@@ -656,7 +741,7 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                   Expanded(
                     child: _buildTimeBox(
                       context: context,
-                      label: 'Время до',
+                      label: context.tr('chess_grid_time_to', fallback: 'Время до'),
                       time: _commonTimeTo,
                       onTap: () => _pickTime(
                         context: context,
@@ -690,8 +775,8 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                 const SizedBox(width: 6),
                 Text(
                   _perDayExpanded
-                      ? 'Скрыть настройку по отдельным дням'
-                      : 'Настроить каждый день отдельно',
+                      ? context.tr('chess_grid_schedule_hide_per_day', fallback: 'Скрыть настройку по отдельным дням')
+                      : context.tr('chess_grid_schedule_per_day', fallback: 'Настроить каждый день отдельно'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -866,7 +951,7 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                     ),
                     child: Center(
                       child: Text(
-                        day.shortName,
+                        chessDayShort(context, day.dayIndex),
                         style: TextStyle(
                           fontFamily: 'Gilroy',
                           fontSize: 13,
@@ -880,7 +965,7 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    day.fullName,
+                    chessDayFull(context, day.dayIndex),
                     style: TextStyle(
                       fontFamily: 'Gilroy',
                       fontSize: 15,
@@ -895,7 +980,9 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
               Row(
                 children: [
                   Text(
-                    day.isWorking ? 'Рабочий' : 'Выходной',
+                    day.isWorking
+                        ? context.tr('chess_grid_day_working', fallback: 'Рабочий')
+                        : context.tr('chess_grid_day_off', fallback: 'Выходной'),
                     style: TextStyle(
                       fontFamily: 'Gilroy',
                       fontSize: 12,
@@ -934,7 +1021,7 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                 Expanded(
                   child: _buildTimeBox(
                     context: context,
-                    label: 'Время от',
+                    label: context.tr('chess_grid_time_from', fallback: 'Время от'),
                     time: day.timeFrom,
                     onTap: () => _pickTime(
                       context: context,
@@ -953,7 +1040,7 @@ class _WorkScheduleSelectorState extends State<WorkScheduleSelector> {
                 Expanded(
                   child: _buildTimeBox(
                     context: context,
-                    label: 'Время до',
+                    label: context.tr('chess_grid_time_to', fallback: 'Время до'),
                     time: day.timeTo,
                     onTap: () => _pickTime(
                       context: context,

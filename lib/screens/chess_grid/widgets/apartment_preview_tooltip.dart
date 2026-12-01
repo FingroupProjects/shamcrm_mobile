@@ -68,7 +68,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
     final priceStr = _formatPriceFull(apartment.totalPrice);
     final roomsLabel = apartment.rooms > 0
         ? '${apartment.rooms}-комнатная'
-        : '${apartment.totalArea.toStringAsFixed(0)} м²';
+        : Apartment.areaLabel(apartment.totalArea, digits: 0);
 
     return Material(
       color: Colors.transparent,
@@ -164,7 +164,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '$roomsLabel · ${apartment.totalArea.toStringAsFixed(1)} м²',
+                        '$roomsLabel · ${Apartment.areaLabel(apartment.totalArea)}',
                         style: TextStyle(
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w700,
@@ -174,7 +174,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${apartment.pricePerSqm.toStringAsFixed(0)} / м²',
+                        apartment.pricePerSqm > 0 ? '${apartment.pricePerSqm.toStringAsFixed(0)} / м²' : '— / м²',
                         style: TextStyle(
                           fontFamily: 'Golos',
                           fontSize: 11.5,
@@ -371,7 +371,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
             bottom: 8,
             right: 10,
             child: Text(
-              '${apartment.totalArea.toStringAsFixed(1)} м²',
+              Apartment.areaLabel(apartment.totalArea),
               style: TextStyle(
                 fontFamily: 'Gilroy',
                 fontWeight: FontWeight.w700,
@@ -386,6 +386,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
   }
 
   static String _formatPriceFull(double price) {
+    if (price <= 0) return '—';
     final intPrice = price.round();
     final s = intPrice.toString();
     final buffer = StringBuffer();

@@ -110,7 +110,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         _toldNoApartmentAccess = true;
         showCustomSnackBar(
           context: context,
-          message: 'Нет доступа к просмотру квартир и шахматки',
+          message: context.tr('chess_grid_no_view_access', fallback: 'Нет доступа к просмотру квартир и шахматки'),
           isSuccess: false,
         );
       }
@@ -141,9 +141,13 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         if (!sameBuilding) return false;
       }
       if (selectedEntrance != 0 && apt.entrance != selectedEntrance) return false;
+      // Тот же фильтр, что у сетки, иначе цифры в чипах не совпадают
+      // с тем, что видно на экране.
+      if (!_controller.filter.matches(apt)) return false;
       return true;
     }).toList();
     final visibleParking = _controller.parkingSpots.where((spot) {
+      if (!_controller.filter.matchesParking(spot)) return false;
       if (building == null) {
         final buildingIds = complex.buildings.map((item) => item.id).whereType<int>().toSet();
         final keys = complex.buildings.map((item) => item.key).toSet();
@@ -188,9 +192,9 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
               foregroundColor: colors.buttonPrimaryFg,
               elevation: 4,
               icon: const Icon(Icons.add_rounded, size: 20),
-              label: const Text(
-                'Добавить',
-                style: TextStyle(
+              label: Text(
+                context.tr('chess_grid_action_add', fallback: 'Добавить'),
+                style: const TextStyle(
                   fontFamily: 'Gilroy',
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -303,11 +307,13 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         label: context.tr('chess_grid_tab_orders', fallback: 'Сделки'),
         icon: Icons.receipt_long_rounded,
       ),
-      (
-        mode: ChessViewMode.orderPayments,
-        label: 'Платежи',
-        icon: Icons.payments_outlined,
-      ),
+      // Раздел «Платежи» — только с правом installment.read.
+      if (_controller.access.canReadInstallments)
+        (
+          mode: ChessViewMode.orderPayments,
+          label: context.tr('chess_grid_tab_payments', fallback: 'Платежи'),
+          icon: Icons.payments_outlined,
+        ),
       if (_controller.access.canOpenAdmin)
         (
           mode: ChessViewMode.admin,
@@ -353,6 +359,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (_) => OrderPaymentsScreen(
+                                permissions: _paymentPermissions(),
                                 onOpenReport: () {
                                   Navigator.push(
                                     context,
@@ -431,7 +438,12 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         final currentComplex = _controller.complex.buildings.isNotEmpty
             ? _controller.complex
             : widget.complex;
-        return ChessGrid3DView(
+        // Нет корпусов или загрузка упала — то же состояние, что и в 2D,
+        // вместо пустой 3D-сцены.
+        if (currentComplex.buildings.isEmpty) {
+          return _buildNoBuildingsOrError(context, colors);
+        }
+        return _withLoadWarning(context, ChessGrid3DView(
           complex: currentComplex,
           apartments: _controller.getApartmentsForComplex(_controller.complex.id),
           parkingSpots: _controller.parkingSpots.where((spot) {
@@ -445,21 +457,22 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
             });
           },
           onToggleReserve: _controller.access.canBookApartment
-              ? (apt) {
-                  _controller.toggleApartmentReserve(apt);
-                  setState(() {});
-                }
+              ? _toggleReserve
               : null,
-        );
+          onCreateOrder: _controller.access.canBookApartment
+              ? _createOrderForApartment
+              : null,
+          onOpenApartmentDetail: _openApartmentDetail,
+          onParkingTap: _openParkingDetail,
+        ));
 
       case ChessViewMode.matrix:
-        return building == null
-            ? _buildEmptyBuildingsState(context, colors)
-            : _buildMatrix(context, building);
+        if (building == null) return _buildNoBuildingsOrError(context, colors);
+        return _withLoadWarning(context, _buildMatrix(context, building));
 
       case ChessViewMode.list:
         return building == null
-            ? _buildEmptyBuildingsState(context, colors)
+            ? _buildNoBuildingsOrError(context, colors)
             : ChessGridCatalogView(
                 controller: _controller,
                 onSelectApartment: _openApartmentDetail,
@@ -483,7 +496,9 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         return const ChessPaymentsView();
 
       case ChessViewMode.orderPayments:
+        if (!_controller.access.canReadInstallments) return const SizedBox.shrink();
         return OrderPaymentsScreen(
+          permissions: _paymentPermissions(),
           onOpenReport: () {
             Navigator.push(
               context,
@@ -509,6 +524,88 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       case ChessViewMode.settings:
         return ChessGridSettingsView(controller: _controller);
     }
+  }
+
+  /// Нет корпусов: если это ошибка загрузки — показываем ошибку и
+  /// «Повторить», а не «пустой ЖК» с кнопкой «Добавить корпус»
+  /// (иначе при плохом интернете создают дубли корпусов).
+  Widget _buildNoBuildingsOrError(BuildContext context, dynamic colors) {
+    final error = _controller.complexLoadError;
+    if (error == null) return _buildEmptyBuildingsState(context, colors);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.cloud_off_rounded, size: 52, color: colors.iconSecondary.withValues(alpha: 0.5)),
+            const SizedBox(height: 12),
+            Text(
+              chessErrorText(context, error),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Gilroy',
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+                color: colors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: _retryLoadComplex,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(context.tr('retry', fallback: 'Повторить попытку')),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colors.buttonPrimaryBg,
+                foregroundColor: colors.buttonPrimaryFg,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Данные есть, но часть не обновилась — тонкая плашка с повтором.
+  Widget _withLoadWarning(BuildContext context, Widget child) {
+    final error = _controller.complexLoadError;
+    if (error == null) return child;
+    final colors = context.appColors;
+    return Column(
+      children: [
+        Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+          decoration: BoxDecoration(
+            color: colors.warning.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colors.warning.withValues(alpha: 0.4)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.wifi_off_rounded, size: 16, color: colors.warning),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  chessErrorText(context, error),
+                  style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, color: colors.textPrimary),
+                ),
+              ),
+              TextButton(
+                onPressed: _retryLoadComplex,
+                child: Text(context.tr('retry', fallback: 'Повторить попытку')),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: child),
+      ],
+    );
+  }
+
+  void _retryLoadComplex() {
+    _controller.loadComplexDetails(_controller.complex.id);
   }
 
   Widget _buildEmptyBuildingsState(BuildContext context, dynamic colors) {
@@ -774,6 +871,12 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         : (parkingSpots.length + columns - 1) ~/ columns;
 
     final floorBadge = context.tr('chess_grid_floor_badge', fallback: 'эт');
+    final units = ChessUnits(
+      million: context.tr('chess_grid_unit_million', fallback: 'млн'),
+      thousand: context.tr('chess_grid_unit_thousand', fallback: 'тыс'),
+      roomsShort: context.tr('chess_grid_unit_rooms_short', fallback: 'к'),
+      sqm: context.tr('chess_grid_unit_sqm', fallback: 'м²'),
+    );
     final entranceLabel = context.tr('chess_grid_entrance_label', fallback: 'Подъезд');
 
     final rowLabels = <ChessMatrixRowLabel>[];
@@ -786,7 +889,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
           final key = (e, floor, p);
           final apt = visible[key];
           if (apt != null) {
-            slots.add(ChessMatrixSlot.apartment(apt, _zoomLevel));
+            slots.add(ChessMatrixSlot.apartment(apt, _zoomLevel, units));
             continue;
           }
           final ghost = all[key];
@@ -798,13 +901,13 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     for (int row = 0; row < parkingRowCount; row++) {
       rowLabels.add(ChessMatrixRowLabel(
         'P',
-        parkingRowCount == 1 ? 'парк' : '-${row + 1}',
+        parkingRowCount == 1 ? context.tr('chess_grid_parking_row_short', fallback: 'парк') : '-${row + 1}',
         isParking: true,
       ));
       for (int slot = 0; slot < columns; slot++) {
         final i = row * columns + slot;
         slots.add(i < parkingSpots.length
-            ? ChessMatrixSlot.parking(parkingSpots[i])
+            ? ChessMatrixSlot.parking(parkingSpots[i], units)
             : ChessMatrixSlot.empty);
       }
     }
@@ -839,6 +942,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
           spot.buildingKey == building.key;
       if (!sameBuilding) return false;
       if (_quickStatusFilter != null && spot.status != _quickStatusFilter) return false;
+      if (!_controller.filter.matchesParking(spot)) return false;
       return true;
     }).toList();
   }
@@ -858,7 +962,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         Navigator.of(context, rootNavigator: true).pop();
         showCustomSnackBar(
           context: context,
-          message: e.toString().replaceFirst('Exception: ', ''),
+          message: chessErrorText(context, e),
           isSuccess: false,
         );
       }
@@ -870,33 +974,59 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       context: context,
       apartment: fresh,
       canBook: _controller.access.canBookApartment,
-      onCreateOrder: () {
-        if (!_controller.access.canBookApartment) return;
-        if (fresh.status == ApartmentStatus.available) {
-          OrderCreateSheet.show(
-            context: context,
-            apartment: fresh,
-          ).then((_) {
-            if (mounted) setState(() {});
-          });
-          return;
-        }
-        if (fresh.status == ApartmentStatus.booked || fresh.status == ApartmentStatus.reserved) {
-          _openApartmentDeal(fresh);
-        }
-      },
+      onCreateOrder: () => _createOrderForApartment(fresh),
       onToggleReserve: () {
         if (!_controller.access.canBookApartment) return;
-        _controller.toggleApartmentReserve(fresh);
-        showCustomSnackBar(
-          context: context,
-          message: fresh.status == ApartmentStatus.reserved
-              ? context.tr('chess_grid_unreserved_success', fallback: 'Квартира снята с резерва')
-              : context.tr('chess_grid_reserved_success', fallback: 'Квартира поставлена в резерв'),
-          isSuccess: true,
-        );
+        _toggleReserve(fresh);
       },
     );
+  }
+
+  /// Сделка по квартире: новая для свободной, существующая для брони/резерва.
+  /// Общая точка для 2D-карточки и 3D.
+  Future<void> _createOrderForApartment(Apartment apt) async {
+    if (!_controller.access.canBookApartment || !mounted) return;
+    if (apt.status == ApartmentStatus.available) {
+      await OrderCreateSheet.show(context: context, apartment: apt);
+      if (mounted) setState(() {});
+      return;
+    }
+    if (apt.status == ApartmentStatus.booked || apt.status == ApartmentStatus.reserved) {
+      await _openApartmentDeal(apt);
+    }
+  }
+
+  /// Права на платежи рассрочки (payment.*) для экрана платежей.
+  OrderPaymentPermissions _paymentPermissions() {
+    final access = _controller.access;
+    return OrderPaymentPermissions(
+      create: access.canCreatePayment,
+      update: access.canUpdatePayment,
+      delete: access.canDeletePayment,
+      approve: access.canConfirmPayment,
+    );
+  }
+
+  /// Резерв сохраняется на сервере; сообщение об успехе — только после ответа.
+  Future<void> _toggleReserve(Apartment apt) async {
+    try {
+      final status = await _controller.toggleApartmentReserve(apt);
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: status == ApartmentStatus.reserved
+            ? context.tr('chess_grid_reserved_success', fallback: 'Квартира поставлена в резерв')
+            : context.tr('chess_grid_unreserved_success', fallback: 'Квартира снята с резерва'),
+        isSuccess: true,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: chessErrorText(context, e),
+        isSuccess: false,
+      );
+    }
   }
 
   Future<void> _openApartmentDeal(Apartment apartment) async {
@@ -918,6 +1048,16 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       closeLoader();
       if (!mounted) return;
       if (order == null) {
+        // Забронированная квартира без найденной сделки — данные не сошлись.
+        // Новую сделку не создаём, иначе квартира окажется продана дважды.
+        if (apartment.status == ApartmentStatus.booked) {
+          showCustomSnackBar(
+            context: context,
+            message: context.tr('chess_grid_deal_not_found', fallback: 'Сделка по этой квартире не найдена. Обновите шахматку или проверьте раздел «Сделки».'),
+            isSuccess: false,
+          );
+          return;
+        }
         await OrderCreateSheet.show(
           context: context,
           apartment: apartment,
@@ -940,7 +1080,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       if (!mounted) return;
       showCustomSnackBar(
         context: context,
-        message: e.toString().replaceFirst('Exception: ', ''),
+        message: chessErrorText(context, e),
         isSuccess: false,
       );
     }
@@ -979,11 +1119,11 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       try {
         final orderResp = await api.getOrders(query: apartment.number, perPage: 15);
         for (final o in orderResp.data) {
+          // Только точное совпадение по id квартиры. Сравнение по номеру
+          // («5» входит в «15», «25», другие корпуса) открывало чужую сделку,
+          // а сохранение перезаписывало её данными этой квартиры.
           final hasGood = o.goods.any(
-            (g) => g.goodId == apartment.id ||
-                g.goodName.contains(apartment.number) ||
-                g.good.id == apartment.id ||
-                g.good.name.contains(apartment.number),
+            (g) => g.goodId == apartment.id || g.good.id == apartment.id,
           );
           if (hasGood) {
             orderId = o.id;
@@ -1067,8 +1207,9 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
 
   String _complexAppBarTitle(String name) {
     final value = name.trim();
-    if (value.toLowerCase().startsWith('жк')) return value;
-    return 'ЖК $value';
+    final prefix = context.tr('chess_grid_complex_prefix', fallback: 'ЖК');
+    if (value.toLowerCase().startsWith('жк') || value.toLowerCase().startsWith(prefix.toLowerCase())) return value;
+    return '$prefix $value';
   }
 
   void _closeDealSearch() {
@@ -1221,7 +1362,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         borderColor: subtleBorder,
         child: Center(
           child: Text(
-            'Платежи',
+            context.tr('chess_grid_tab_payments', fallback: 'Платежи'),
             style: TextStyle(
               fontFamily: 'Gilroy',
               fontWeight: FontWeight.w700,
@@ -1616,7 +1757,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     final confirmed = await showChessDeleteDialog(
       context,
       title: context.tr('chess_grid_delete_complex', fallback: 'Удалить ЖК'),
-      message: 'Вы уверены, что хотите удалить этот ЖК?',
+      message: context.tr('chess_grid_delete_complex_confirm', fallback: 'Вы уверены, что хотите удалить этот ЖК?'),
     );
     if (!confirmed || !mounted) return;
 
@@ -1633,7 +1774,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       if (!mounted) return;
       showCustomSnackBar(
         context: context,
-        message: e.toString().replaceFirst('Exception: ', ''),
+        message: chessErrorText(context, e),
         isSuccess: false,
       );
     }
@@ -1842,7 +1983,7 @@ class _ComplexPickerSheetState extends State<_ComplexPickerSheet> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Жилые комплексы',
+                  context.tr('chess_grid_residential_complexes', fallback: 'Жилые комплексы'),
                   style: TextStyle(
                     fontFamily: 'Gilroy',
                     fontWeight: FontWeight.w700,
@@ -1866,7 +2007,7 @@ class _ComplexPickerSheetState extends State<_ComplexPickerSheet> {
                 ),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Поиск',
+                  hintText: context.tr('chess_grid_search', fallback: 'Поиск'),
                   hintStyle: TextStyle(
                     fontFamily: 'Gilroy',
                     fontSize: 14,
@@ -1897,7 +2038,7 @@ class _ComplexPickerSheetState extends State<_ComplexPickerSheet> {
                   ? Padding(
                       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
                       child: Text(
-                        'Ничего не найдено',
+                        context.tr('chess_grid_nothing_found', fallback: 'Ничего не найдено'),
                         style: TextStyle(
                           fontFamily: 'Gilroy',
                           fontSize: 14,

@@ -827,7 +827,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           builder: (context, setSheetState) {
             final bottomInset = MediaQuery.of(context).viewInsets.bottom;
             final safeBottom = MediaQuery.of(context).padding.bottom;
-            final maxHeight = MediaQuery.of(context).size.height * 0.82;
+            final maxHeight = MediaQuery.of(context).size.height * 0.7;
             final allSelected = entries.isNotEmpty &&
                 entries.every((entry) => tempVisibility[entry.key] ?? false);
             final selectAllLabel = analyticsText(

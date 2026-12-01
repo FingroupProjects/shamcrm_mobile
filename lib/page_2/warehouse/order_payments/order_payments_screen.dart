@@ -19,14 +19,33 @@ import 'package:crm_task_manager/widgets/helpful_empty_state.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 
+/// Готовые права на действия с платежами. Шахматка передаёт права
+/// рассрочек (payment.create/update/delete/confirm); склад — нет, и тогда
+/// права считаются по order_payment.* как раньше.
+class OrderPaymentPermissions {
+  final bool create;
+  final bool update;
+  final bool delete;
+  final bool approve;
+
+  const OrderPaymentPermissions({
+    required this.create,
+    required this.update,
+    required this.delete,
+    required this.approve,
+  });
+}
+
 class OrderPaymentsScreen extends StatefulWidget {
   final int? organizationId;
   final VoidCallback? onOpenReport;
+  final OrderPaymentPermissions? permissions;
 
   const OrderPaymentsScreen({
     super.key,
     this.organizationId,
     this.onOpenReport,
+    this.permissions,
   });
 
   @override
@@ -59,7 +78,15 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
   @override
   void initState() {
     super.initState();
-    _checkPermissions();
+    final given = widget.permissions;
+    if (given != null) {
+      _hasCreatePermission = given.create;
+      _hasUpdatePermission = given.update;
+      _hasDeletePermission = given.delete;
+      _hasApprovePermission = given.approve;
+    } else {
+      _checkPermissions();
+    }
     _fetchPayments(page: 1, forceRefresh: true);
     _scrollController.addListener(_onScroll);
   }

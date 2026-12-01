@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' hide Path;
 
@@ -121,6 +121,7 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
   @override
   void dispose() {
     _reverseGeocodeDebounce?.cancel();
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -155,18 +156,9 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
     HapticFeedback.lightImpact();
     setState(() => _isLocatingUser = true);
     try {
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        return;
-      }
-
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-      );
+      final pos = await chessCurrentPosition(context);
+      // Экран могли закрыть, пока определялась позиция.
+      if (pos == null || !mounted) return;
 
       final newPoint = LatLng(pos.latitude, pos.longitude);
       _currentZoom = 17.0;
@@ -206,6 +198,8 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
 
   Future<void> _reverseGeocode(LatLng point) async {
     if (!mounted) return;
+    // Адрес должен соответствовать последней точке, а не пришедшему позже ответу.
+    final generation = ++_reverseGeneration;
     setState(() => _isGeocoding = true);
 
     try {
@@ -216,7 +210,7 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
         'User-Agent': 'shamCRM-Mobile-App/1.0',
       }).timeout(const Duration(seconds: 4));
 
-      if (resp.statusCode == 200 && mounted) {
+      if (resp.statusCode == 200 && mounted && generation == _reverseGeneration) {
         final data = jsonDecode(resp.body) as Map<String, dynamic>;
         final displayName = data['display_name']?.toString() ?? '';
         final addr = data['address'] as Map<String, dynamic>?;
@@ -242,12 +236,30 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
     }
   }
 
-  Future<void> _searchAddress(String query) async {
+  Timer? _searchDebounce;
+  int _searchGeneration = 0;
+  int _reverseGeneration = 0;
+
+  /// Поиск по мере ввода: ждём паузу 500 мс (OpenStreetMap разрешает не
+  /// больше 1 запроса в секунду), ответы на старый текст отбрасываем.
+  void _onSearchChanged(String query) {
+    _searchDebounce?.cancel();
     final q = query.trim();
     if (q.length < 3) {
-      setState(() => _searchResults = []);
+      _searchGeneration++;
+      setState(() {
+        _searchResults = [];
+        _isSearching = false;
+      });
       return;
     }
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () => _searchAddress(q));
+  }
+
+  Future<void> _searchAddress(String query) async {
+    final q = query.trim();
+    if (q.length < 3 || !mounted) return;
+    final generation = ++_searchGeneration;
 
     setState(() => _isSearching = true);
     try {
@@ -258,7 +270,7 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
         'User-Agent': 'shamCRM-Mobile-App/1.0',
       }).timeout(const Duration(seconds: 5));
 
-      if (resp.statusCode == 200 && mounted) {
+      if (resp.statusCode == 200 && mounted && generation == _searchGeneration) {
         final list = jsonDecode(resp.body) as List;
         setState(() {
           _searchResults = list.map((item) {
@@ -273,7 +285,9 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
     } catch (_) {
       // ignore search errors
     } finally {
-      if (mounted) setState(() => _isSearching = false);
+      if (mounted && generation == _searchGeneration) {
+        setState(() => _isSearching = false);
+      }
     }
   }
 
@@ -717,7 +731,7 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
                             ),
                             child: TextField(
                               controller: _searchController,
-                              onChanged: _searchAddress,
+                              onChanged: _onSearchChanged,
                               cursorColor: const Color(0xFF38BDF8),
                               textAlignVertical: TextAlignVertical.center,
                               style: const TextStyle(
@@ -783,7 +797,7 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
                         child: IconButton(
                           icon: const Icon(Icons.layers_rounded, size: 20),
                           color: const Color(0xFF38BDF8),
-                          tooltip: 'Слои карты',
+                          tooltip: context.tr('chess_grid_map_layers', fallback: 'Слои карты'),
                           onPressed: _showLayerSelector,
                         ),
                       ),
@@ -879,7 +893,9 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          _showBuildings ? 'Скрыть корпуса' : 'Показать корпуса',
+                          _showBuildings
+                              ? context.tr('chess_grid_hide_buildings', fallback: 'Скрыть корпуса')
+                              : context.tr('chess_grid_show_buildings', fallback: 'Показать корпуса'),
                           style: TextStyle(
                             fontFamily: 'Gilroy',
                             fontWeight: FontWeight.w700,
@@ -982,7 +998,7 @@ class _ComplexMapPickerScreenState extends State<ComplexMapPickerScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
                         : const Icon(Icons.my_location_rounded, size: 18, color: Color(0xFF38BDF8)),
-                    tooltip: 'Мое местоположение',
+                    tooltip: context.tr('chess_grid_my_location', fallback: 'Мое местоположение'),
                     onPressed: _isLocatingUser ? null : _locateUser,
                   ),
                 ),

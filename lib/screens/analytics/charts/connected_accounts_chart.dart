@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:crm_task_manager/core/theme/widgets/channel_source_style.dart';
 import 'package:flutter/material.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
+import 'package:crm_task_manager/screens/analytics/utils/analytics_details_sheet.dart';
 import 'package:crm_task_manager/screens/analytics/utils/analytics_localization.dart';
 import 'package:crm_task_manager/screens/analytics/widgets/chart_shimmer_loader.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -130,6 +131,7 @@ class _ConnectedAccountsChartState extends State<ConnectedAccountsChart> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: context.appColors.surfacePrimary,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -138,7 +140,7 @@ class _ConnectedAccountsChartState extends State<ConnectedAccountsChart> {
         return DraggableScrollableSheet(
           expand: false,
           initialChildSize: 0.5,
-          maxChildSize: 0.85,
+          maxChildSize: kAnalyticsDetailsSheetHeightFactor,
           minChildSize: 0.3,
           builder: (context, scrollController) {
             return Padding(
@@ -291,6 +293,8 @@ class _ConnectedAccountsChartState extends State<ConnectedAccountsChart> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      constraints: analyticsDetailsSheetConstraints(context),
       backgroundColor: colors.surfacePrimary,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),

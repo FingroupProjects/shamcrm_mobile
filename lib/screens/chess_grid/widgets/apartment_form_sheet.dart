@@ -150,6 +150,10 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
 
     _fetchEntrances();
     _loadCurrencies();
+    if (widget.existingApartment != null) {
+      _existingGoodFuture = _apiService.getGoodById(widget.existingApartment!.id);
+      _loadServerFileIds();
+    }
     _loadGoodsFieldConfiguration();
 
     // Initialize custom field controllers
@@ -279,17 +283,24 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
     }
   }
 
+  /// Число из поля ввода: понимает «45,5», «45.5» и «82 000».
+  static double? _parseNumber(String text) {
+    final cleaned = text.replaceAll(RegExp(r'[\s\u00A0]'), '').replaceAll(',', '.');
+    if (cleaned.isEmpty) return null;
+    return double.tryParse(cleaned);
+  }
+
   void _calculatePriceFromM2() {
-    final area = double.tryParse(_totalAreaController.text) ?? 0;
-    final m2 = double.tryParse(_pricePerM2Controller.text) ?? 0;
+    final area = _parseNumber(_totalAreaController.text) ?? 0;
+    final m2 = _parseNumber(_pricePerM2Controller.text) ?? 0;
     if (area > 0 && m2 > 0) {
       _totalPriceController.text = (area * m2).round().toString();
     }
   }
 
   void _calculateM2FromPrice() {
-    final area = double.tryParse(_totalAreaController.text) ?? 0;
-    final total = double.tryParse(_totalPriceController.text) ?? 0;
+    final area = _parseNumber(_totalAreaController.text) ?? 0;
+    final total = _parseNumber(_totalPriceController.text) ?? 0;
     if (area > 0 && total > 0) {
       _pricePerM2Controller.text = (total / area).round().toString();
     }
@@ -388,11 +399,153 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
         _fieldConfigurations = response.result.toList()
           ..sort((a, b) => a.position.compareTo(b.position));
       });
+      await _prefillCrmFieldsFromServer();
     } catch (error) {
       debugPrint('ApartmentFormSheet fields: $error');
     } finally {
       if (mounted) setState(() => _isFieldsLoading = false);
     }
+  }
+
+  bool _crmFieldsPrefilled = false;
+
+  /// Ответ сервера по редактируемой квартире (один запрос на форму).
+  Future<Map<String, dynamic>>? _existingGoodFuture;
+
+  /// Уже загруженные фото: путь → id файла на сервере.
+  Map<String, int> _serverFileIds = const {};
+
+  Future<void> _loadServerFileIds() async {
+    try {
+      final raw = await _existingGoodFuture!;
+      if (!mounted) return;
+      _serverFileIds = Apartment.fileIdsFromGood(raw);
+    } catch (e) {
+      debugPrint('ApartmentFormSheet files: $e');
+    }
+  }
+
+  /// При редактировании подставляет сохранённые значения доп. полей и
+  /// справочников (как в карточке лида/сделки: customFieldValues и
+  /// directory_values из ответа сервера).
+  Future<void> _prefillCrmFieldsFromServer() async {
+    final apt = widget.existingApartment;
+    if (apt == null || _crmFieldsPrefilled) return;
+    _crmFieldsPrefilled = true;
+    Map<String, dynamic> raw;
+    try {
+      raw = await (_existingGoodFuture ?? _apiService.getGoodById(apt.id));
+    } catch (e) {
+      debugPrint('ApartmentFormSheet prefill: $e');
+      return;
+    }
+    if (!mounted) return;
+    final data = raw['good'] is Map ? Map<String, dynamic>.from(raw['good'] as Map) : raw;
+
+    List<Map<String, dynamic>> listOf(List<String> keys) {
+      for (final key in keys) {
+        final value = data[key] ?? raw[key];
+        if (value is List) {
+          return value.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        }
+      }
+      return const [];
+    }
+
+    final customValues = listOf(['customFieldValues', 'custom_field_values', 'custom_fields']);
+    final directoryValues = listOf(['directory_values', 'directoryValues']);
+
+    setState(() {
+      for (final config in _fieldConfigurations) {
+        if (!config.isActive) continue;
+        if (config.isDirectory && config.directoryId != null) {
+          final entries = directoryValues.where((item) {
+            final entry = item['entry'];
+            final directory = entry is Map ? entry['directory'] : null;
+            final directoryId = directory is Map ? directory['id'] : item['directory_id'];
+            return directoryId?.toString() == config.directoryId.toString();
+          }).toList();
+          if (entries.isEmpty) continue;
+          final ids = <int>[];
+          final labels = <String>[];
+          for (final item in entries) {
+            final entry = item['entry'] is Map ? item['entry'] as Map : item;
+            final id = int.tryParse((entry['id'] ?? item['entry_id'])?.toString() ?? '');
+            if (id != null) ids.add(id);
+            final values = entry['values'];
+            if (values is Map) {
+              labels.add(values.values.where((v) => v != null).join(' '));
+            } else if (values is List) {
+              labels.add(values.map((v) => v is Map ? (v['value'] ?? '') : v).join(' '));
+            }
+          }
+          final current = _crmFieldFor(config);
+          final index = _crmFields.indexWhere((field) => field.directoryId == config.directoryId);
+          if (index != -1) {
+            current.controller.text = labels.where((l) => l.trim().isNotEmpty).join(', ');
+            _crmFields[index] = current.copyWith(entryIds: ids);
+          }
+        } else if (config.isCustomField) {
+          final match = customValues.firstWhere(
+            (item) {
+              final info = item['custom_field'] ?? item['customField'];
+              final name = info is Map ? info['name'] : item['key'];
+              return name?.toString() == config.fieldName;
+            },
+            orElse: () => const {},
+          );
+          final value = match['value']?.toString();
+          if (value != null && value.isNotEmpty) {
+            _crmFieldFor(config).controller.text = value;
+          }
+        }
+      }
+    });
+  }
+
+  /// Доп. поля и справочники формы в формате для сервера.
+  ApartmentExtras _collectExtras() {
+    final customFields = <Map<String, String>>[];
+    final directoryValues = <Map<String, int>>[];
+    for (final field in _crmFields) {
+      if (field.isDirectoryField && field.directoryId != null) {
+        for (final entryId in field.selectedEntryIds) {
+          directoryValues.add({'directory_id': field.directoryId!, 'entry_id': entryId});
+        }
+      } else if (field.isCustomField) {
+        final value = field.controller.text.trim();
+        if (value.isEmpty) continue;
+        customFields.add({
+          'key': field.fieldName,
+          'value': value,
+          'type': (field.type == null || field.type!.isEmpty) ? 'string' : field.type!,
+        });
+      }
+    }
+    // Новые фото — только локальные файлы; уже загруженные (http) не шлём.
+    final localFiles = _planImages
+        .where((path) => !path.startsWith('http://') && !path.startsWith('https://'))
+        .toList();
+    // Уже загруженные фото: что оставить и что удалить на сервере.
+    List<int>? keep;
+    final removed = <int>[];
+    if (widget.existingApartment != null && _serverFileIds.isNotEmpty) {
+      keep = [];
+      _serverFileIds.forEach((path, id) {
+        if (_planImages.contains(path)) {
+          keep!.add(id);
+        } else {
+          removed.add(id);
+        }
+      });
+    }
+    return ApartmentExtras(
+      localFiles: localFiles,
+      customFields: customFields,
+      directoryValues: directoryValues,
+      keepFileIds: keep,
+      removedFileIds: removed,
+    );
   }
 
   FieldConfiguration _copyField(
@@ -1055,9 +1208,20 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
                     }).toList(),
                     onChanged: (val) {
                       if (val != null) {
+                        final next = controller.complex.buildings
+                            .firstWhereOrNull((b) => b.key == val);
                         setState(() {
                           _buildingKey = val;
                           _selectedEntranceId = null;
+                          // В новом корпусе может не быть такого этажа или
+                          // подъезда: иначе на экране «9», а сохраняется 14,
+                          // и квартира пропадает из шахматки.
+                          final floors = next?.floorCount ?? 0;
+                          if (floors > 0 && _floor > floors) _floor = floors;
+                          final entrances = next?.entranceCount ?? 0;
+                          if (entrances > 0 && _entrance > entrances) _entrance = entrances;
+                          // Подъезды прошлого корпуса больше не подходят.
+                          _entrances = [];
                         });
                         _fetchEntrances();
                       }
@@ -1186,7 +1350,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
                         controller: _totalAreaController,
                         label: '${context.tr('chess_grid_total_area', fallback: 'Общая')}, м² *',
                         hintText: context.tr('chess_grid_enter_area', fallback: 'Введите площадь'),
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         hasError: _missingFields.contains('totalArea'),
                         onChanged: (_) {
                           if (_totalAreaController.text.trim().isNotEmpty &&
@@ -1252,7 +1416,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
                         controller: _pricePerM2Controller,
                         label: '${context.tr('chess_grid_price_per_sqm', fallback: 'Цена за м²')} *',
                         hintText: context.tr('chess_grid_specify_price', fallback: 'Введите цену'),
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         hasError: _missingFields.contains('pricePerM2'),
                         onChanged: (_) {
                           if (_pricePerM2Controller.text.trim().isNotEmpty &&
@@ -1277,7 +1441,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
                         controller: _totalPriceController,
                         label: '${context.tr('chess_grid_total_price', fallback: 'Общая цена')} *',
                         hintText: context.tr('chess_grid_enter_amount', fallback: 'Введите сумму'),
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         hasError: _missingFields.contains('totalPrice'),
                         onChanged: (_) {
                           if (_totalPriceController.text.trim().isNotEmpty &&
@@ -1485,7 +1649,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
                             controller: _totalAreaController,
                             label: '${context.tr('chess_grid_area', fallback: 'Площадь')}, м²',
                             hintText: context.tr('chess_grid_enter_area', fallback: 'Введите площадь'),
-                            keyboardType: TextInputType.number,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -1499,7 +1663,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
                               controller: _totalPriceController,
                               label: '${context.tr('chess_grid_price', fallback: 'Цена')} *',
                               hintText: context.tr('chess_grid_specify_price', fallback: 'Введите цену'),
-                              keyboardType: TextInputType.number,
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               hasError: _missingFields.contains('parkingPrice'),
                               onChanged: (val) {
                                 if (val.trim().isNotEmpty && _missingFields.contains('parkingPrice')) {
@@ -1586,7 +1750,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
     if (widget.existingParking == null && building?.id == null) {
       showCustomSnackBar(
         context: context,
-        message: 'У корпуса нет building_id, парковку создать нельзя',
+        message: context.tr('chess_grid_err_building_no_id', fallback: 'У корпуса нет идентификатора — обновите шахматку и повторите'),
         isSuccess: false,
       );
       return;
@@ -1594,7 +1758,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
 
     try {
       if (widget.existingParking != null) {
-        controller.updateParkingSpot(widget.existingParking!.copyWith(
+        await controller.saveParkingSpot(widget.existingParking!.copyWith(
           number: number,
           buildingKey: _buildingKey,
           buildingId: building?.id,
@@ -1620,12 +1784,12 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
       }
       if (!mounted) return;
       Navigator.pop(context);
-      showCustomSnackBar(context: context, message: 'Парковочное место сохранено', isSuccess: true);
+      showCustomSnackBar(context: context, message: context.tr('chess_grid_parking_saved', fallback: 'Парковочное место сохранено'), isSuccess: true);
     } catch (e) {
       if (!mounted) return;
       showCustomSnackBar(
         context: context,
-        message: e.toString().replaceFirst('Exception: ', ''),
+        message: chessErrorText(context, e),
         isSuccess: false,
       );
     }
@@ -1635,15 +1799,15 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
     if (_isSaving) return;
     final controller = ChessGridController.instance;
     final no = _numberController.text.trim();
-    final price = double.tryParse(_totalPriceController.text) ?? 0;
-    final area = double.tryParse(_totalAreaController.text) ?? 0;
+    final price = _parseNumber(_totalPriceController.text) ?? 0;
+    final area = _parseNumber(_totalAreaController.text) ?? 0;
 
     final missing = <String>[];
     if (no.isEmpty) missing.add('number');
 
     if (!_isParking) {
       if (area <= 0) missing.add('totalArea');
-      final pm = double.tryParse(_pricePerM2Controller.text) ?? 0;
+      final pm = _parseNumber(_pricePerM2Controller.text) ?? 0;
       if (pm <= 0) missing.add('pricePerM2');
       if (price <= 0) missing.add('totalPrice');
       // Дополнительные поля скрыты, обязательность по ним не проверяем.
@@ -1696,9 +1860,10 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
     final type = typed.isNotEmpty && !Apartment.isStudioLabel(typed)
         ? typed
         : (rooms > 0 ? '$rooms-комнатная' : '');
-    final live = double.tryParse(_livingAreaController.text) ?? (area * 0.58);
-    final kit = double.tryParse(_kitchenAreaController.text) ?? 10.0;
-    final pm = double.tryParse(_pricePerM2Controller.text) ?? (area > 0 ? price / area : 800);
+    // Пустые поля не выдумываем: 0 = «не указано», на сервер не уходит.
+    final live = _parseNumber(_livingAreaController.text) ?? 0;
+    final kit = _parseNumber(_kitchenAreaController.text) ?? 0;
+    final pm = _parseNumber(_pricePerM2Controller.text) ?? (area > 0 ? price / area : 0);
 
     final buildings = controller.complex.buildings;
     final b = buildings.firstWhereOrNull((x) => x.key == _buildingKey) ??
@@ -1716,9 +1881,10 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
     final balconies = int.tryParse(_balconiesController.text) ?? 0;
     final bathrooms = int.tryParse(_bathroomsController.text) ?? 1;
 
-    String? copyWarning;
+    ChessException? copyWarning;
     if (widget.existingApartment != null) {
-      controller.updateApartment(widget.existingApartment!.copyWith(
+      try {
+      await controller.saveApartment(extras: _collectExtras(), widget.existingApartment!.copyWith(
         number: no,
         buildingKey: _buildingKey,
         buildingName: bName,
@@ -1740,6 +1906,15 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
         customFields: customFieldMap,
         status: _status,
       ));
+      } catch (e) {
+        if (!mounted) return;
+        showCustomSnackBar(
+          context: context,
+          message: chessErrorText(context, e),
+          isSuccess: false,
+        );
+        return;
+      }
     } else {
       int maxId = controller.apartments.map((a) => a.id).fold(0, (x, y) => x > y ? x : y);
       List<int>? copyFloorsList;
@@ -1778,12 +1953,13 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
             status: _status,
           ),
           copyToFloors: copyFloorsList,
+          extras: _collectExtras(),
         );
       } catch (e) {
         if (!mounted) return;
         showCustomSnackBar(
           context: context,
-          message: e.toString().replaceFirst('Exception: ', ''),
+          message: chessErrorText(context, e),
           isSuccess: false,
         );
         return;
@@ -1791,13 +1967,17 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
     }
 
     if (!mounted) return;
+    // Текст собираем до закрытия формы: после pop её context недоступен.
+    final message = widget.existingApartment != null
+        ? context.tr('chess_grid_apartment_updated', fallback: 'Квартира обновлена')
+        : (copyWarning != null
+            ? chessErrorText(context, copyWarning)
+            : context.tr('chess_grid_apartment_added', fallback: 'Квартира успешно добавлена'));
     final navigator = Navigator.of(context);
     navigator.pop();
     showCustomSnackBar(
       context: navigator.context,
-      message: widget.existingApartment != null
-          ? 'Квартира обновлена'
-          : (copyWarning ?? 'Квартира успешно добавлена'),
+      message: message,
       isSuccess: copyWarning == null,
     );
     } finally {

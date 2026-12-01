@@ -8,6 +8,20 @@ class ComplexPhotoStore {
   static const String _prefix = 'chess_complex_photos_';
   static final Map<int, List<String>> _memCache = {};
 
+  /// Забывает все фото ЖК (выход из аккаунта, смена организации):
+  /// id ЖК у разных организаций совпадают, и чужие фото подставлялись бы.
+  static Future<void> clearAll() async {
+    _memCache.clear();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in prefs.getKeys().where((k) => k.startsWith(_prefix)).toList()) {
+        await prefs.remove(key);
+      }
+    } catch (e) {
+      debugPrint('ComplexPhotoStore.clearAll error: $e');
+    }
+  }
+
   /// Synchronous retrieval from in-memory cache if available.
   static List<String> getCachedPhotosSync(int complexId) {
     return _memCache[complexId] ?? const [];

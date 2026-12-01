@@ -315,7 +315,7 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              apartment.totalPrice.toStringAsFixed(0),
+                              Apartment.priceLabel(apartment.totalPrice),
                               style: TextStyle(
                                 fontFamily: 'Gilroy',
                                 fontWeight: FontWeight.w800,
@@ -364,7 +364,7 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${apartment.pricePerSqm.toStringAsFixed(0)} / м²',
+                              apartment.pricePerSqm > 0 ? '${apartment.pricePerSqm.toStringAsFixed(0)} / м²' : '— / м²',
                               style: TextStyle(
                                 fontFamily: 'Gilroy',
                                 fontWeight: FontWeight.w700,
@@ -399,11 +399,11 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                     ),
                     child: Column(
                       children: [
-                        _buildParamRow(context, 'Площадь общая', '${apartment.totalArea.toStringAsFixed(1)} м²'),
+                        _buildParamRow(context, 'Площадь общая', Apartment.areaLabel(apartment.totalArea)),
                         _buildDivider(colors),
-                        _buildParamRow(context, 'Жилая площадь', '${apartment.livingArea.toStringAsFixed(1)} м²'),
+                        _buildParamRow(context, 'Жилая площадь', Apartment.areaLabel(apartment.livingArea)),
                         _buildDivider(colors),
-                        _buildParamRow(context, 'Площадь кухни', '${apartment.kitchenArea.toStringAsFixed(1)} м²'),
+                        _buildParamRow(context, 'Площадь кухни', Apartment.areaLabel(apartment.kitchenArea)),
                         _buildDivider(colors),
                         _buildParamRow(context, 'Кол-во комнат', '${apartment.rooms}'),
                         _buildDivider(colors),

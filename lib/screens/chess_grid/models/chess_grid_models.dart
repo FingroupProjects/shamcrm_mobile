@@ -16,6 +16,30 @@ extension ChessGridIterableX<T> on Iterable<T> {
   }
 }
 
+
+String _chessFillArgs(String template, Map<String, Object?> args) {
+  var result = template;
+  args.forEach((name, value) {
+    result = result.replaceAll('{$name}', value?.toString() ?? '');
+  });
+  return result;
+}
+
+/// Ошибка шахматки, понятная пользователю на любом языке. Контроллер и API
+/// не знают языка, поэтому бросают ключ перевода; текст собирается там, где
+/// ошибку показывают — через [chessErrorText].
+class ChessException implements Exception {
+  final String key;
+  final String fallback;
+  final Map<String, Object?> args;
+
+  const ChessException(this.key, this.fallback, [this.args = const {}]);
+
+  /// Русский текст — для логов и мест без контекста.
+  @override
+  String toString() => _chessFillArgs(fallback, args);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Enums
 // ─────────────────────────────────────────────────────────────────────────────
@@ -292,6 +316,30 @@ class CustomField {
   });
 }
 
+/// Что форма квартиры отправляет помимо основных полей: новые файлы
+/// (локальные пути), доп. поля и значения справочников.
+class ApartmentExtras {
+  final List<String> localFiles;
+  final List<Map<String, String>> customFields;
+  final List<Map<String, int>> directoryValues;
+
+  /// Уже загруженные фото, которые остаются (null — не трогать).
+  final List<int>? keepFileIds;
+
+  /// Уже загруженные фото, убранные пользователем в форме.
+  final List<int> removedFileIds;
+
+  const ApartmentExtras({
+    this.localFiles = const [],
+    this.customFields = const [],
+    this.directoryValues = const [],
+    this.keepFileIds,
+    this.removedFileIds = const [],
+  });
+
+  static const none = ApartmentExtras();
+}
+
 class Apartment {
   final int id;
   final int complexId;
@@ -354,6 +402,30 @@ class Apartment {
     this.bookingCountMonth = 0,
     this.customFields = const {},
   });
+
+  /// Файлы товара из ответа сервера: путь (как в [plans]) → id файла.
+  /// Нужен, чтобы удалить на сервере фото, убранное в форме.
+  static Map<String, int> fileIdsFromGood(Map<String, dynamic> json) {
+    final data = json['good'] is Map ? Map<String, dynamic>.from(json['good'] as Map) : json;
+    final result = <String, int>{};
+    final raw = SafeConverters.toList(data['files'] ?? json['files'] ?? data['images'] ?? json['images']);
+    for (final f in raw) {
+      if (f is! Map) continue;
+      final path = f['file_path'] ?? f['url'] ?? f['path'] ?? f['full_url'];
+      final id = SafeConverters.toIntOrNull(f['id']);
+      if (path != null && path.toString().isNotEmpty && id != null && id > 0) {
+        result[path.toString()] = id;
+      }
+    }
+    return result;
+  }
+
+  /// «45.5 м²» или «—», если площадь не указана.
+  static String areaLabel(double value, {int digits = 1}) =>
+      value > 0 ? '${value.toStringAsFixed(digits)} м²' : '—';
+
+  /// Цена без дробной части или «—», если не указана.
+  static String priceLabel(double value) => value > 0 ? value.toStringAsFixed(0) : '—';
 
   /// Номер для карточек, сетки и 3D: без префикса «Квартира» и без «Студия».
   String get displayNumber => cleanDisplayNumber(number);
@@ -499,23 +571,27 @@ class Apartment {
     // Areas
     final totalAreaVal = SafeConverters.toDoubleOrNull(data['total_area'] ?? json['total_area'] ?? data['area'] ?? json['area'] ?? data['square']) ??
         SafeConverters.toDoubleOrNull(findAttr(['общая площадь', 'площадь', 'квадратура', 'area', 'м2', 'м²'])) ??
-        (38.0 + (roomsVal * 16.0));
+        0.0; // не указано — показываем «—», а не выдумываем
 
     final livingAreaVal = SafeConverters.toDoubleOrNull(data['living_area'] ?? json['living_area'] ?? data['living_square']) ??
         SafeConverters.toDoubleOrNull(findAttr(['жилая площадь', 'жилая'])) ??
-        (totalAreaVal * 0.6).roundToDouble();
+        0.0;
 
     final kitchenAreaVal = SafeConverters.toDoubleOrNull(data['kitchen_area'] ?? json['kitchen_area'] ?? data['kitchen_square']) ??
         SafeConverters.toDoubleOrNull(findAttr(['площадь кухни', 'кухня'])) ??
-        10.0;
+        0.0;
 
     // Prices
-    final totalPriceVal = SafeConverters.toDoubleOrNull(data['price'] ?? json['price'] ?? data['total_price'] ?? json['total_price']) ??
-        (totalAreaVal * 800.0);
-
-    final pricePerSqmVal = SafeConverters.toDoubleOrNull(data['price_per_sqm'] ?? json['price_per_sqm'] ?? data['price_per_m2'] ?? json['price_m2']) ??
-        SafeConverters.toDoubleOrNull(findAttr(['цена за м', 'цена за метр', 'за кв.м'])) ??
-        (totalAreaVal > 0 ? (totalPriceVal / totalAreaVal).roundToDouble() : 800.0);
+    // Цены никогда не выдумываем: выдуманная цена попадала в сумму сделки.
+    final parsedPerSqm = SafeConverters.toDoubleOrNull(data['price_per_sqm'] ?? json['price_per_sqm'] ?? data['price_per_m2'] ?? json['price_m2']) ??
+        SafeConverters.toDoubleOrNull(findAttr(['цена за м', 'цена за метр', 'за кв.м']));
+    final parsedPrice = SafeConverters.toDoubleOrNull(data['price'] ?? json['price'] ?? data['total_price'] ?? json['total_price']);
+    final totalPriceVal = (parsedPrice != null && parsedPrice > 0)
+        ? parsedPrice
+        : ((parsedPerSqm ?? 0) > 0 && totalAreaVal > 0 ? parsedPerSqm! * totalAreaVal : 0.0);
+    final pricePerSqmVal = (parsedPerSqm != null && parsedPerSqm > 0)
+        ? parsedPerSqm
+        : (totalAreaVal > 0 && totalPriceVal > 0 ? (totalPriceVal / totalAreaVal).roundToDouble() : 0.0);
 
     // Status
     final statusStr = (data['status'] ?? json['status'] ?? data['apartment_status'] ?? json['apartment_status'] ?? data['availability_status'] ?? '').toString().toLowerCase().trim();
@@ -637,11 +713,11 @@ class Apartment {
       status: status,
       type: typeVal,
       rooms: roomsVal > 0 ? roomsVal : 1,
-      totalArea: totalAreaVal > 0 ? totalAreaVal : 45.0,
-      livingArea: livingAreaVal > 0 ? livingAreaVal : 26.0,
-      kitchenArea: kitchenAreaVal > 0 ? kitchenAreaVal : 10.0,
-      pricePerSqm: pricePerSqmVal > 0 ? pricePerSqmVal : 800.0,
-      totalPrice: totalPriceVal > 0 ? totalPriceVal : 36000.0,
+      totalArea: totalAreaVal > 0 ? totalAreaVal : 0.0,
+      livingArea: livingAreaVal > 0 ? livingAreaVal : 0.0,
+      kitchenArea: kitchenAreaVal > 0 ? kitchenAreaVal : 0.0,
+      pricePerSqm: pricePerSqmVal > 0 ? pricePerSqmVal : 0.0,
+      totalPrice: totalPriceVal > 0 ? totalPriceVal : 0.0,
       currency: SafeConverters.toSafeString(data['currency'] ?? json['currency'], defaultValue: '\$'),
       layoutImageUrl: layoutImg,
       plans: plansList,
@@ -1653,14 +1729,36 @@ class ChessGridFilter {
     this.statuses = const {},
   });
 
+  /// Значение комнат «4+» в фильтре: 4 и больше.
+  static const int roomsFourPlus = 4;
+
+  /// Совпадает ли число комнат с выбранными (4 = «4 и больше»).
+  bool matchesRooms(int aptRooms) {
+    if (rooms.isEmpty) return true;
+    if (rooms.contains(aptRooms)) return true;
+    return rooms.contains(roomsFourPlus) && aptRooms >= roomsFourPlus;
+  }
+
   bool matches(Apartment apt) {
     if (entrance != 0 && apt.entrance != entrance) return false;
-    if (rooms.isNotEmpty && !rooms.contains(apt.rooms)) return false;
+    if (!matchesRooms(apt.rooms)) return false;
     if (minPrice != null && apt.totalPrice < minPrice!) return false;
     if (maxPrice != null && apt.totalPrice > maxPrice!) return false;
     if (minArea != null && apt.totalArea < minArea!) return false;
     if (maxArea != null && apt.totalArea > maxArea!) return false;
     if (statuses.isNotEmpty && !statuses.contains(apt.status)) return false;
+    return true;
+  }
+
+  /// Парковка под тем же фильтром. Фильтр по комнатам относится к
+  /// квартирам, поэтому при выбранных комнатах парковка не показывается.
+  bool matchesParking(ParkingSpot spot) {
+    if (rooms.isNotEmpty) return false;
+    if (minPrice != null && spot.price < minPrice!) return false;
+    if (maxPrice != null && spot.price > maxPrice!) return false;
+    if (minArea != null && spot.area < minArea!) return false;
+    if (maxArea != null && spot.area > maxArea!) return false;
+    if (statuses.isNotEmpty && !statuses.contains(spot.status)) return false;
     return true;
   }
 
@@ -1673,6 +1771,8 @@ class ChessGridFilter {
       maxArea == null &&
       statuses.isEmpty;
 
+  /// Для границ цены/площади null означает «оставить как было»;
+  /// чтобы сбросить границу, передайте clearMinPrice и т.п.
   ChessGridFilter copyWith({
     String? buildingKey,
     int? entrance,
@@ -1682,15 +1782,19 @@ class ChessGridFilter {
     double? minArea,
     double? maxArea,
     Set<ApartmentStatus>? statuses,
+    bool clearMinPrice = false,
+    bool clearMaxPrice = false,
+    bool clearMinArea = false,
+    bool clearMaxArea = false,
   }) {
     return ChessGridFilter(
       buildingKey: buildingKey ?? this.buildingKey,
       entrance: entrance ?? this.entrance,
       rooms: rooms ?? this.rooms,
-      minPrice: minPrice ?? this.minPrice,
-      maxPrice: maxPrice ?? this.maxPrice,
-      minArea: minArea ?? this.minArea,
-      maxArea: maxArea ?? this.maxArea,
+      minPrice: clearMinPrice ? null : (minPrice ?? this.minPrice),
+      maxPrice: clearMaxPrice ? null : (maxPrice ?? this.maxPrice),
+      minArea: clearMinArea ? null : (minArea ?? this.minArea),
+      maxArea: clearMaxArea ? null : (maxArea ?? this.maxArea),
       statuses: statuses ?? this.statuses,
     );
   }

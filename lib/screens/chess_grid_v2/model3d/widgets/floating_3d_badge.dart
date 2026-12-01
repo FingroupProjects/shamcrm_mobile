@@ -180,9 +180,13 @@ class FloatingFloorBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Невидимый запас 8 px вокруг бейджа: зона тапа ~42×38 вместо 26×22.
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+       padding: const EdgeInsets.all(8),
+       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         width: 26,
         height: 22,
@@ -212,6 +216,7 @@ class FloatingFloorBadge extends StatelessWidget {
             height: 1.0,
           ),
         ),
+      ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/analytics/details/refusal_reasons_details_screen.dart';
 import 'package:crm_task_manager/screens/analytics/models/refusal_reasons_model.dart';
+import 'package:crm_task_manager/screens/analytics/utils/analytics_details_sheet.dart';
 import 'package:crm_task_manager/screens/analytics/utils/analytics_localization.dart';
 import 'package:crm_task_manager/screens/analytics/utils/chart_request_policy.dart';
 import 'package:crm_task_manager/screens/analytics/utils/responsive_helper.dart';
@@ -202,13 +203,14 @@ class _RefusalReasonsChartState extends State<RefusalReasonsChart> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return DraggableScrollableSheet(
           expand: false,
           initialChildSize: 0.6,
           minChildSize: 0.35,
-          maxChildSize: 0.9,
+          maxChildSize: kAnalyticsDetailsSheetHeightFactor,
           builder: (context, controller) {
             return Container(
               decoration: BoxDecoration(

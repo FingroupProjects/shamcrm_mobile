@@ -1117,11 +1117,12 @@ class _RefusalReasonsDetailsScreenState
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.7,
           ),
           child: Container(
             decoration: BoxDecoration(

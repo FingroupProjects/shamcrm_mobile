@@ -2,40 +2,34 @@ import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dar
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:flutter/material.dart';
 
+/// Перевод ключа. Значение вида «Chess Grid Foo» у ключей chess_grid_* —
+/// это автозаглушка, а не перевод, поэтому берём fallback. Для общих
+/// ключей («retry» → «Retry», «save» → «Save») совпадение с Title Case —
+/// нормальный перевод, его не отбрасываем (раньше на английском такие
+/// кнопки показывались по-русски).
+String _chessTranslate(AppLocalizations? l10n, String key, String? fallback) {
+  final value = l10n?.translate(key);
+  if (value != null && value.isNotEmpty && value != key) {
+    if (!key.startsWith('chess_grid_')) return value;
+    final generatedTitleCase = key
+        .split('_')
+        .where((part) => part.isNotEmpty)
+        .map((part) => part[0].toUpperCase() + part.substring(1))
+        .join(' ');
+    if (value != generatedTitleCase) return value;
+  }
+  return fallback ?? key;
+}
+
 extension ChessGridContextL10n on BuildContext {
   AppLocalizations? get l10n => AppLocalizations.of(this);
 
-  String tr(String key, {String? fallback}) {
-    final value = l10n?.translate(key);
-    if (value != null && value.isNotEmpty && value != key) {
-      final generatedTitleCase = key
-          .split('_')
-          .where((part) => part.isNotEmpty)
-          .map((part) => part[0].toUpperCase() + part.substring(1))
-          .join(' ');
-      if (value != generatedTitleCase) {
-        return value;
-      }
-    }
-    return fallback ?? key;
-  }
+  String tr(String key, {String? fallback}) => _chessTranslate(l10n, key, fallback);
 }
 
 class ChessGridL10n {
-  static String tr(BuildContext context, String key, {String? fallback}) {
-    final value = AppLocalizations.of(context)?.translate(key);
-    if (value != null && value.isNotEmpty && value != key) {
-      final generatedTitleCase = key
-          .split('_')
-          .where((part) => part.isNotEmpty)
-          .map((part) => part[0].toUpperCase() + part.substring(1))
-          .join(' ');
-      if (value != generatedTitleCase) {
-        return value;
-      }
-    }
-    return fallback ?? key;
-  }
+  static String tr(BuildContext context, String key, {String? fallback}) =>
+      _chessTranslate(AppLocalizations.of(context), key, fallback);
 
   static String statusLabel(BuildContext context, ApartmentStatus status) {
     final key = switch (status) {
@@ -132,3 +126,65 @@ class ChessGridL10n {
   }
 }
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Перевод с параметрами и ошибки шахматки
+// ─────────────────────────────────────────────────────────────────────────────
+
+String _fillArgs(String template, Map<String, Object?> args) {
+  var result = template;
+  args.forEach((name, value) {
+    result = result.replaceAll('{$name}', value?.toString() ?? '');
+  });
+  return result;
+}
+
+extension ChessGridContextL10nArgs on BuildContext {
+  /// Перевод с подстановкой параметров: «Удалить квартиру № {number}?».
+  String trArgs(String key, {required String fallback, Map<String, Object?> args = const {}}) {
+    return _fillArgs(tr(key, fallback: fallback), args);
+  }
+}
+
+/// Текст ошибки для пользователя на текущем языке.
+String chessErrorText(BuildContext context, Object error) {
+  if (error is ChessException) {
+    // Значения параметров тоже могут быть ошибками шахматки.
+    final args = error.args.map((k, v) => MapEntry(k, v is ChessException ? chessErrorText(context, v) : v));
+    return context.trArgs(error.key, fallback: error.fallback, args: args);
+  }
+  return error.toString().replaceFirst('Exception: ', '');
+}
+
+// ── Дни недели и график работы ─────────────────────────────────────────────
+
+const List<String> _dayShortRu = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const List<String> _dayFullRu = [
+  'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье',
+];
+const List<String> _dayKeys = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+/// Короткое название дня (1 = понедельник) на языке пользователя.
+String chessDayShort(BuildContext context, int dayIndex) {
+  final i = (dayIndex - 1).clamp(0, 6);
+  return context.tr('chess_grid_day_short_${_dayKeys[i]}', fallback: _dayShortRu[i]);
+}
+
+/// Полное название дня (1 = понедельник) на языке пользователя.
+String chessDayFull(BuildContext context, int dayIndex) {
+  final i = (dayIndex - 1).clamp(0, 6);
+  return context.tr('chess_grid_day_full_${_dayKeys[i]}', fallback: _dayFullRu[i]);
+}
+
+/// График хранится на сервере по-русски («Пн–Пт: 09:00 – 18:00») — это
+/// формат данных. Для показа переводим дни и «Выходной».
+String localizeScheduleSummary(BuildContext context, String summary) {
+  var result = summary.replaceAll(
+    'Выходной',
+    context.tr('chess_grid_day_off', fallback: 'Выходной'),
+  );
+  for (var i = 0; i < 7; i++) {
+    result = result.replaceAll(_dayShortRu[i], chessDayShort(context, i + 1));
+  }
+  return result;
+}

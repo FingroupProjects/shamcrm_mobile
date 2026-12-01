@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/scene_3d_state.dart';
 import 'package:flutter/material.dart';
@@ -25,12 +24,13 @@ class Scene3DHudControls extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+      child: RepaintBoundary(
+        // Без BackdropFilter: размытие под панелью пересчитывалось каждый
+        // кадр при вращении сцены; подложка и так почти непрозрачная.
         child: Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: const Color(0xFF202B33).withValues(alpha: 0.88),
+            color: const Color(0xFF202B33).withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.12),
@@ -107,7 +107,7 @@ class Scene3DHudControls extends StatelessWidget {
                   onPressed: onOpenGoogleMap,
                   icon: const Icon(Icons.satellite_alt_rounded, size: 20),
                   color: const Color(0xFF64B5F6),
-                  tooltip: context.tr('chess_grid_google_map', fallback: 'Спутниковая карта Google'),
+                  tooltip: context.tr('chess_grid_3d_satellite_map', fallback: 'Спутниковая карта Google'),
                   padding: const EdgeInsets.all(8),
                   constraints: const BoxConstraints(),
                 ),
@@ -207,12 +207,13 @@ class Scene3DStatusLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+      child: RepaintBoundary(
+        // Без BackdropFilter: размытие под панелью пересчитывалось каждый
+        // кадр при вращении сцены; подложка и так почти непрозрачная.
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
-            color: const Color(0xFF202B33).withValues(alpha: 0.88),
+            color: const Color(0xFF202B33).withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.12),

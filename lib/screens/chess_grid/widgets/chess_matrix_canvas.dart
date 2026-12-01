@@ -22,6 +22,23 @@ import 'package:flutter/services.dart';
 
 enum ChessSlotKind { apartment, parking, ghost, empty }
 
+/// Подписи единиц в ячейках на языке пользователя (у сцены нет context).
+class ChessUnits {
+  final String million;
+  final String thousand;
+  final String roomsShort;
+  final String sqm;
+
+  const ChessUnits({
+    this.million = 'млн',
+    this.thousand = 'тыс',
+    this.roomsShort = 'к',
+    this.sqm = 'м²',
+  });
+
+  static const ru = ChessUnits();
+}
+
 class ChessMatrixSlot {
   final ChessSlotKind kind;
   final Apartment? apartment;
@@ -45,22 +62,26 @@ class ChessMatrixSlot {
 
   static const empty = ChessMatrixSlot._(kind: ChessSlotKind.empty);
 
-  factory ChessMatrixSlot.apartment(Apartment apt, ChessZoomLevel zoom) {
-    final rooms = apt.rooms > 0 ? '${apt.rooms}к' : '';
+  factory ChessMatrixSlot.apartment(
+    Apartment apt,
+    ChessZoomLevel zoom, [
+    ChessUnits units = ChessUnits.ru,
+  ]) {
+    final m2 = units.sqm;
+    final rooms = apt.rooms > 0 ? '${apt.rooms}${units.roomsShort}' : '';
+    final hasArea = apt.totalArea > 0;
     final String subtitle;
     switch (zoom) {
       case ChessZoomLevel.large125:
-        subtitle = '${apt.totalArea.toStringAsFixed(1)} м²';
+        subtitle = hasArea ? '${apt.totalArea.toStringAsFixed(1)} $m2' : '—';
         break;
       case ChessZoomLevel.compact75:
-        subtitle = rooms.isEmpty
-            ? '${apt.totalArea.toStringAsFixed(0)}м²'
-            : '$rooms · ${apt.totalArea.toStringAsFixed(0)}м²';
+        final area = hasArea ? '${apt.totalArea.toStringAsFixed(0)}$m2' : '—';
+        subtitle = rooms.isEmpty ? area : '$rooms · $area';
         break;
       default:
-        subtitle = rooms.isEmpty
-            ? '${apt.totalArea.toStringAsFixed(0)} м²'
-            : '$rooms · ${apt.totalArea.toStringAsFixed(0)} м²';
+        final area = hasArea ? '${apt.totalArea.toStringAsFixed(0)} $m2' : '—';
+        subtitle = rooms.isEmpty ? area : '$rooms · $area';
     }
     return ChessMatrixSlot._(
       kind: ChessSlotKind.apartment,
@@ -69,19 +90,19 @@ class ChessMatrixSlot {
           ? chessDisplayNumber(apt)
           : '№${chessDisplayNumber(apt)}',
       subtitle: subtitle,
-      price: chessFormatPrice(apt.totalPrice),
+      price: apt.totalPrice > 0 ? chessFormatPrice(apt.totalPrice, units) : '—',
       statusColor: apt.status.color,
       bgColor: apt.status.bgColor,
     );
   }
 
-  factory ChessMatrixSlot.parking(ParkingSpot spot) {
+  factory ChessMatrixSlot.parking(ParkingSpot spot, [ChessUnits units = ChessUnits.ru]) {
     return ChessMatrixSlot._(
       kind: ChessSlotKind.parking,
       parking: spot,
       title: '№${spot.number}',
-      subtitle: spot.area > 0 ? '${spot.area.toStringAsFixed(0)} м²' : spot.type,
-      price: spot.price > 0 ? chessFormatPrice(spot.price) : '',
+      subtitle: spot.area > 0 ? '${spot.area.toStringAsFixed(0)} ${units.sqm}' : spot.type,
+      price: spot.price > 0 ? chessFormatPrice(spot.price, units) : '',
       statusColor: spot.status.color,
       bgColor: spot.status.bgColor,
     );
@@ -179,9 +200,9 @@ final Expando<String> _displayNumberCache = Expando<String>('chessDisplayNumber'
 String chessDisplayNumber(Apartment apt) =>
     _displayNumberCache[apt] ??= apt.displayNumber;
 
-String chessFormatPrice(double price) {
-  if (price >= 1e6) return '${(price / 1e6).toStringAsFixed(1)} млн';
-  if (price >= 1e3) return '${(price / 1e3).toStringAsFixed(0)} тыс';
+String chessFormatPrice(double price, [ChessUnits units = ChessUnits.ru]) {
+  if (price >= 1e6) return '${(price / 1e6).toStringAsFixed(1)} ${units.million}';
+  if (price >= 1e3) return '${(price / 1e3).toStringAsFixed(0)} ${units.thousand}';
   return price.toStringAsFixed(0);
 }
 

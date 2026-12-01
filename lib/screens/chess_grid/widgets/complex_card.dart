@@ -35,6 +35,9 @@ class _ComplexCardState extends State<ComplexCard> {
     final controller = ChessGridController.instance;
     final complex = widget.complex;
 
+    // Пока квартиры этого ЖК не загружены, процентов нет — показываем
+    // «Загрузка…», а не «100% свободно».
+    final statsReady = controller.hasStatsFor(complex.id);
     final apts = controller.getApartmentsForComplex(complex.id);
     final parkings = controller.parkingSpots.where((p) => p.complexId == complex.id).toList();
 
@@ -228,6 +231,7 @@ class _ComplexCardState extends State<ComplexCard> {
                       reserved: parkReserved,
                       sold: parkSold,
                       total: parkTotal,
+                      ready: statsReady,
                     ),
                     const SizedBox(height: 12),
 
@@ -242,6 +246,7 @@ class _ComplexCardState extends State<ComplexCard> {
                       reserved: aptReserved,
                       sold: aptSold,
                       total: aptTotal,
+                      ready: statsReady,
                     ),
                     if (widget.onOpenChess != null) ...[
                       const SizedBox(height: 16),
@@ -287,10 +292,13 @@ class _ComplexCardState extends State<ComplexCard> {
     required int reserved,
     required int sold,
     required int total,
+    required bool ready,
   }) {
     final colors = context.appColors;
     final sumKnown = free + booked + reserved + sold;
-    final effectiveFree = (sumKnown == 0 && total > 0) ? total : free;
+    // Только реальные статусы; без данных — нейтральная полоса.
+    final effectiveFree = free;
+    final showBar = ready && sumKnown > 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,10 +381,12 @@ class _ComplexCardState extends State<ComplexCard> {
             height: 18,
             width: double.infinity,
             color: colors.borderSubtle.withValues(alpha: 0.3),
-            child: total == 0
+            child: !showBar
                 ? Center(
                     child: Text(
-                      context.tr('chess_grid_no_data', fallback: 'Нет данных'),
+                      ready || total == 0
+                          ? context.tr('chess_grid_no_data', fallback: 'Нет данных')
+                          : context.tr('loading', fallback: 'Загрузка…'),
                       style: TextStyle(fontFamily: 'Golos', fontSize: 9.5, color: colors.textSecondary),
                     ),
                   )

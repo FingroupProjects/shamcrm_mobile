@@ -596,6 +596,85 @@ extension ApiChessGridX on ApiService {
         .toList();
   }
 
+  /// Отправка товара шахматки (создание или обновление).
+  /// Без новых файлов — обычный JSON, с файлами — multipart в том же
+  /// формате, что у товаров склада: files[i][file] + files[i][is_main].
+  /// Доп. поля и справочники — как у лидов/сделок: custom_fields[i][...] и
+  /// directory_values[i][...].
+  Future<http.Response> _sendChessGood(
+    String path,
+    Map<String, dynamic> body, {
+    List<String> localFiles = const [],
+    List<Map<String, String>> customFields = const [],
+    List<Map<String, int>> directoryValues = const [],
+    List<int>? keepFileIds,
+  }) async {
+    final existingFiles = localFiles.where((p) => File(p).existsSync()).toList();
+    if (existingFiles.isEmpty) {
+      final payload = Map<String, dynamic>.from(body);
+      // Какие уже загруженные фото оставить (как existing_files у сделок
+      // и заказов): иначе сервер может заменить их новыми.
+      if (keepFileIds != null) payload['existing_files'] = keepFileIds;
+      if (customFields.isNotEmpty) {
+        payload['custom_fields'] = customFields;
+        payload['good_custom_fields'] = customFields;
+      }
+      if (directoryValues.isNotEmpty) payload['directory_values'] = directoryValues;
+      return _postRequest(path, payload);
+    }
+
+    final token = await getToken();
+    final updatedPath = await _appendQueryParams(path);
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$updatedPath'));
+    request.headers.addAll({
+      'Authorization': 'Bearer $token',
+      'Accept': 'application/json',
+      'Device': 'mobile',
+    });
+    body.forEach((key, value) {
+      if (value == null) return;
+      request.fields[key] = value is bool ? (value ? '1' : '0') : value.toString();
+    });
+    for (var i = 0; i < customFields.length; i++) {
+      customFields[i].forEach((k, v) {
+        request.fields['custom_fields[$i][$k]'] = v;
+        request.fields['good_custom_fields[$i][$k]'] = v;
+      });
+    }
+    for (var i = 0; i < directoryValues.length; i++) {
+      directoryValues[i].forEach((k, v) {
+        request.fields['directory_values[$i][$k]'] = v.toString();
+      });
+    }
+    if (keepFileIds != null) {
+      for (var i = 0; i < keepFileIds.length; i++) {
+        request.fields['existing_files[$i]'] = keepFileIds[i].toString();
+      }
+    }
+    for (var i = 0; i < existingFiles.length; i++) {
+      request.files.add(await http.MultipartFile.fromPath('files[$i][file]', existingFiles[i]));
+      request.fields['files[$i][is_main]'] = i == 0 ? '1' : '0';
+    }
+    return _multipartPostRequest('', request);
+  }
+
+  /// DELETE /good/deleteFile/{fileId} — удаление фото товара. Тот же
+  /// маршрут, что у задач (/task/deleteFile) и заказов (/order/deleteFile).
+  Future<void> deleteChessGoodFile(int fileId) async {
+    final path = await _appendQueryParams('/good/deleteFile/$fileId');
+    final response = await _deleteRequest(path);
+    if (response.statusCode == 200 || response.statusCode == 204) return;
+    throw ChessException('chess_grid_err_photo_delete', 'Не удалось удалить фото: {error}', {'error': _chessGoodError(response)});
+  }
+
+  /// Ответ сервера с ошибкой → понятный текст.
+  /// Текст сервера или [ChessException] (переводится там, где показывают).
+  Object _chessGoodError(http.Response response) {
+    final msg = _extractErrorMessageFromResponse(response);
+    if (msg != null && msg.trim().isNotEmpty && !msg.contains('<html')) return msg;
+    return ChessException('chess_grid_err_server_code', 'сервер ответил кодом {code}', {'code': response.statusCode});
+  }
+
   /// POST /good - creates an apartment good in the CRM matching exact backend schema:
   /// {
   ///   "name": "Квартира № 45, 2-комнатная",
@@ -631,6 +710,9 @@ extension ApiChessGridX on ApiService {
     int position = 0,
     String buildingKey = '',
     String buildingName = '',
+    List<String> localFiles = const [],
+    List<Map<String, String>> customFields = const [],
+    List<Map<String, int>> directoryValues = const [],
   }) async {
     final rawType = (apartmentType ?? type).trim();
     final effectiveType = rawType.isEmpty || Apartment.isStudioLabel(rawType)
@@ -649,13 +731,14 @@ extension ApiChessGridX on ApiService {
       'total_area': totalArea,
       'price_per_m2': pricePerSqm,
       'price': totalPrice,
-      'description': description ?? '$effectiveType с панорамными окнами на $floor этаже.',
+      if (description != null && description.trim().isNotEmpty)
+        'description': description.trim(),
       'is_active': true,
       if (residentialComplexId != null) 'residential_complex_id': residentialComplexId,
       'entrance': entrance,
       'rooms': rooms,
-      'living_area': livingArea ?? (totalArea * 0.6).roundToDouble(),
-      'kitchen_area': kitchenArea ?? 10.0,
+      if (livingArea != null && livingArea > 0) 'living_area': livingArea,
+      if (kitchenArea != null && kitchenArea > 0) 'kitchen_area': kitchenArea,
       'position': position,
     };
 
@@ -663,10 +746,15 @@ extension ApiChessGridX on ApiService {
       debugPrint('ApiService: createApartmentGood - body: $body');
     }
 
-    final response = await _postRequest('/good', body);
+    final response = await _sendChessGood(
+      '/good',
+      body,
+      localFiles: localFiles,
+      customFields: customFields,
+      directoryValues: directoryValues,
+    );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      final msg = _extractErrorMessageFromResponse(response) ?? response.body;
-      throw Exception('Ошибка создания квартиры (${response.statusCode}): $msg');
+      throw ChessException('chess_grid_err_apartment_create', 'Не удалось создать квартиру: {error}', {'error': _chessGoodError(response)});
     }
 
     final decoded = json.decode(response.body);
@@ -814,15 +902,111 @@ extension ApiChessGridX on ApiService {
     }
   }
 
-  /// DELETE /good/{id}
-  Future<bool> deleteApartmentGood(int goodId) async {
+  /// DELETE /good/{id}. Бросает исключение с текстом сервера, если удалить
+  /// не удалось — экран не должен показывать «удалено», когда это не так.
+  Future<void> deleteChessGood(int goodId, {String what = 'объект'}) async {
     final path = '/good/$goodId';
     if (kDebugMode) {
-      debugPrint('ApiService: deleteApartmentGood - path: $path');
+      debugPrint('ApiService: deleteChessGood - path: $path');
     }
 
     final response = await _deleteRequest(path);
-    return response.statusCode == 200 || response.statusCode == 204;
+    if (response.statusCode == 200 || response.statusCode == 204) return;
+    final msg = _extractErrorMessageFromResponse(response) ?? 'код ${response.statusCode}';
+    throw ChessException('chess_grid_err_delete', 'Не удалось удалить: {error}', {'error': msg});
+  }
+
+  /// POST /good/{id} — обновление квартиры (тот же маршрут обновления
+  /// товара, что и в складе). Поля те же, что при создании.
+  Future<void> updateApartmentGood({
+    required int goodId,
+    required int buildingId,
+    int? entranceId,
+    required int entrance,
+    required String number,
+    required int floor,
+    required int rooms,
+    required double totalArea,
+    double? livingArea,
+    double? kitchenArea,
+    required double totalPrice,
+    required double pricePerSqm,
+    required String type,
+    required ApartmentStatus status,
+    int? residentialComplexId,
+    required int position,
+    List<String> localFiles = const [],
+    List<Map<String, String>> customFields = const [],
+    List<Map<String, int>> directoryValues = const [],
+    List<int>? keepFileIds,
+  }) async {
+    final rawType = type.trim();
+    final effectiveType = rawType.isEmpty || Apartment.isStudioLabel(rawType)
+        ? (rooms > 0 ? '$rooms-комнатная' : '')
+        : rawType;
+    final body = <String, dynamic>{
+      'name': 'Квартира № $number',
+      'building_id': buildingId,
+      if (entranceId != null) 'entrance_id': entranceId,
+      'apartment_type': effectiveType,
+      'type': 'apartment',
+      'status': status.labelRu,
+      'floor': floor,
+      'total_area': totalArea,
+      'price_per_m2': pricePerSqm,
+      'price': totalPrice,
+      'is_active': true,
+      if (residentialComplexId != null && residentialComplexId > 0)
+        'residential_complex_id': residentialComplexId,
+      'entrance': entrance,
+      'rooms': rooms,
+      if (livingArea != null && livingArea > 0) 'living_area': livingArea,
+      if (kitchenArea != null && kitchenArea > 0) 'kitchen_area': kitchenArea,
+      'position': position,
+    };
+    if (kDebugMode) {
+      debugPrint('ApiService: updateApartmentGood($goodId) - body: $body');
+    }
+    final response = await _sendChessGood(
+      '/good/$goodId',
+      body,
+      localFiles: localFiles,
+      customFields: customFields,
+      directoryValues: directoryValues,
+      keepFileIds: keepFileIds,
+    );
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw ChessException('chess_grid_err_apartment_save', 'Не удалось сохранить квартиру: {error}', {'error': _chessGoodError(response)});
+    }
+  }
+
+  /// POST /good/{id} — обновление парковочного места.
+  Future<void> updateParkingGood({
+    required int goodId,
+    required int buildingId,
+    required String name,
+    required String parkingType,
+    required double price,
+    required double totalArea,
+    required ApartmentStatus status,
+  }) async {
+    final body = <String, dynamic>{
+      'name': name,
+      'type': 'парковочное место',
+      'parking_type': _parkingTypeValue(parkingType),
+      'building_id': buildingId,
+      'price': price,
+      'total_area': totalArea,
+      'status': _parkingStatusValue(status),
+    };
+    if (kDebugMode) {
+      debugPrint('ApiService: updateParkingGood($goodId) - body: $body');
+    }
+    final response = await _postRequest('/good/$goodId', body);
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      final msg = _extractErrorMessageFromResponse(response) ?? 'код ${response.statusCode}';
+      throw ChessException('chess_grid_err_parking_save', 'Не удалось сохранить парковку: {error}', {'error': msg});
+    }
   }
 
   /// POST /order for a chess-grid apartment deal.

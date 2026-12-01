@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_overlay.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_preset.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
@@ -364,6 +365,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await TaskCache.clearAllTasks();
 
       await NotificationCacheHandler.clearCache();
+      await ChessGridController.resetSession(reload: true);
+      if (!mounted) return;
 
       BlocProvider.of<DealBloc>(context).add(FetchDealStatuses());
       BlocProvider.of<LeadBloc>(context).add(FetchLeadStatuses());

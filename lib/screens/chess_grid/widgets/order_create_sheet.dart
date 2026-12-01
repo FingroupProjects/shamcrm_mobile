@@ -469,8 +469,12 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
     return DateFormat('yyyy-MM-dd').format(date);
   }
 
-  double _money(TextEditingController controller) {
-    return double.tryParse(controller.text.replaceAll(' ', '').replaceAll(',', '.')) ?? 0;
+  double _money(TextEditingController controller) => _parseMoney(controller.text);
+
+  /// «85 000,50», «85000.50», «85 000» → число. Пустое/неверное → 0.
+  static double _parseMoney(String text) {
+    final cleaned = text.replaceAll(RegExp(r'[\s\u00A0]'), '').replaceAll(',', '.');
+    return double.tryParse(cleaned) ?? 0;
   }
 
   double get _barterAmount =>
@@ -871,7 +875,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
   }
 
   void _onPricePerSqmChanged() {
-    final sqPrice = double.tryParse(_pricePerSqmController.text.replaceAll(' ', '')) ?? 0;
+    final sqPrice = _money(_pricePerSqmController);
     if (_totalArea > 0) {
       _totalPrice = sqPrice * _totalArea;
       _totalPriceController.text = _totalPrice > 0 ? _totalPrice.toStringAsFixed(0) : '';
@@ -880,7 +884,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
   }
 
   void _onTotalPriceChanged() {
-    final tp = double.tryParse(_totalPriceController.text.replaceAll(' ', '')) ?? 0;
+    final tp = _money(_totalPriceController);
     _totalPrice = tp;
     if (_totalArea > 0) {
       final sqPrice = tp / _totalArea;
@@ -2095,6 +2099,16 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
     final months = int.tryParse(_monthsController.text.replaceAll(' ', '')) ?? 0;
     final needsSchedule = isInstallment && _installmentSum > 0;
 
+    // Сделка с нулевой суммой бронирует квартиру бесплатно — не отправляем.
+    if (_totalPrice <= 0) {
+      showCustomSnackBar(
+        context: context,
+        message: context.tr('chess_grid_deal_sum_required', fallback: 'Укажите сумму сделки больше нуля'),
+        isSuccess: false,
+      );
+      return;
+    }
+
     if (_selectedDealType == DealType.mixed && _barterAmount > _totalPrice) {
       showCustomSnackBar(
         context: context,
@@ -2380,7 +2394,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
       if (!mounted) return;
       showCustomSnackBar(
         context: context,
-        message: e.toString().replaceFirst('Exception: ', ''),
+        message: chessErrorText(context, e),
         isSuccess: false,
       );
     } finally {

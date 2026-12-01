@@ -1,3 +1,5 @@
+import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'dart:io';
 
 import 'package:animated_custom_dropdown/custom_dropdown.dart';
@@ -117,7 +119,7 @@ class _ChessPaymentsViewState extends State<ChessPaymentsView> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = chessErrorText(context, e);
         _loading = false;
       });
     }
@@ -229,7 +231,7 @@ class _ChessPaymentsViewState extends State<ChessPaymentsView> {
               biggest: biggest.take(3).toList(),
               longest: longest.take(3).toList(),
               onOpen: openItem,
-              onCreate: createPayment,
+              onCreate: ChessGridController.instance.access.canCreatePayment ? createPayment : null,
             );
           }
           final item = _items[index - 1];
@@ -248,7 +250,8 @@ class _PaymentsOverview extends StatelessWidget {
   final List<Map<String, dynamic>> biggest;
   final List<Map<String, dynamic>> longest;
   final ValueChanged<Map<String, dynamic>> onOpen;
-  final VoidCallback onCreate;
+  /// null — нет права payment.create, кнопку «Создать платёж» не показываем.
+  final VoidCallback? onCreate;
 
   const _PaymentsOverview({
     required this.totalDebt,
@@ -258,7 +261,7 @@ class _PaymentsOverview extends StatelessWidget {
     required this.biggest,
     required this.longest,
     required this.onOpen,
-    required this.onCreate,
+    this.onCreate,
   });
 
   @override
@@ -324,6 +327,7 @@ class _PaymentsOverview extends StatelessWidget {
           Row(
             children: [
               Expanded(child: _sectionTitle(colors, 'Сделки')),
+              if (onCreate != null) ...[
               const SizedBox(width: 8),
               Material(
                 color: colors.buttonPrimaryBg,
@@ -347,6 +351,7 @@ class _PaymentsOverview extends StatelessWidget {
                   ),
                 ),
               ),
+              ],
             ],
           ),
           const SizedBox(height: 8),
@@ -647,7 +652,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
         try {
           contracts = await _api.getOrderContracts(_orderId);
         } catch (e) {
-          contractsError = e.toString().replaceFirst('Exception: ', '');
+          contractsError = chessErrorText(context, e);
         }
       }
       final staff = await _loadStaff();
@@ -663,7 +668,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = chessErrorText(context, e);
         _loading = false;
       });
     }
@@ -1177,7 +1182,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       await OpenFile.open(file.path);
     } catch (e) {
       if (mounted) {
-        showCustomSnackBar(context: context, message: e.toString().replaceFirst('Exception: ', ''), isSuccess: false);
+        showCustomSnackBar(context: context, message: chessErrorText(context, e), isSuccess: false);
       }
     } finally {
       if (mounted) setState(() => _openingInstallmentContract = false);
@@ -1232,7 +1237,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       await OpenFile.open(file.path);
     } catch (e) {
       if (!mounted) return;
-      showCustomSnackBar(context: context, message: e.toString().replaceFirst('Exception: ', ''), isSuccess: false);
+      showCustomSnackBar(context: context, message: chessErrorText(context, e), isSuccess: false);
     }
   }
 
@@ -1394,7 +1399,8 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       spacing: 8,
       runSpacing: 8,
       children: [
-        _actionButton(colors, 'Добавить платёж', filled: true, onTap: _add),
+        if (ChessGridController.instance.access.canCreatePayment)
+          _actionButton(colors, 'Добавить платёж', filled: true, onTap: _add),
         if (_isInstallment(data, lines))
           _actionButton(
             colors,
@@ -1469,7 +1475,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
               _historyField(colors, 'Документ', _label(payment['document_number'], '—')),
               _historyField(colors, 'Распределение', _allocationText(payment, lines)),
               _historyField(colors, 'Сотрудники', 'Внёс: $entered${confirmed == '—' ? '' : '\nПодтвердил: $confirmed'}'),
-              if (status == 'draft') ...[
+              if (status == 'draft' && ChessGridController.instance.access.canConfirmPayment) ...[
                 const SizedBox(height: 8),
                 _historyAction(colors, 'Подтвердить', () => _confirm(payment)),
               ],
@@ -1819,7 +1825,7 @@ class _CreatePaymentPickerState extends State<_CreatePaymentPicker> {
     } catch (e) {
       if (!mounted || _lead?.id != lead.id) return;
       setState(() {
-        _dealsError = e.toString().replaceFirst('Exception: ', '');
+        _dealsError = chessErrorText(context, e);
         _dealsLoading = false;
       });
     }
@@ -2028,6 +2034,21 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
         paymentId = int.tryParse(created['id']?.toString() ?? '');
         status = created['status']?.toString();
       }
+      // Без права payment.confirm платёж остаётся черновиком — его
+      // подтвердит сотрудник с этим правом.
+      final canConfirm = ChessGridController.instance.access.canConfirmPayment;
+      if (!canConfirm && status != 'confirmed') {
+        if (!mounted) return;
+        // Текст собираем до закрытия окна: после pop его context недоступен.
+        final message = context.tr(
+          'chess_grid_payment_saved_as_draft',
+          fallback: 'Платёж сохранён как черновик. Подтвердить его может сотрудник с правом подтверждения платежей.',
+        );
+        final navigator = Navigator.of(context);
+        navigator.pop(true);
+        showCustomSnackBar(context: navigator.context, message: message, isSuccess: true);
+        return;
+      }
       if (status != 'confirmed' && paymentId != null) {
         final posted = widget.existing == null ? amount : _num(widget.existing!['amount']);
         final allocation = <String, dynamic>{'amount': posted, 'type': _type};
@@ -2048,13 +2069,26 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
           );
         } catch (e) {
           debugPrint('Confirm installment payment error: $e');
+          // Платёж записан, но не проведён. Раньше окно закрывалось молча,
+          // и менеджер считал, что оплата учтена. Закрываем с обновлением
+          // списка (черновик в нём виден) и честно сообщаем, что делать.
+          if (!mounted) return;
+          final message = context.trArgs(
+            'chess_grid_payment_draft_not_confirmed',
+            fallback: 'Платёж сохранён как черновик, но не подтверждён: {error}. Откройте его в списке платежей и подтвердите ещё раз.',
+            args: {'error': chessErrorText(context, e)},
+          );
+          final navigator = Navigator.of(context);
+          navigator.pop(true);
+          showCustomSnackBar(context: navigator.context, message: message, isSuccess: false);
+          return;
         }
       }
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      showCustomSnackBar(context: context, message: e.toString().replaceFirst('Exception: ', ''), isSuccess: false);
+      showCustomSnackBar(context: context, message: chessErrorText(context, e), isSuccess: false);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -57,8 +57,8 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
     _selectedRoom = _rooms.length == 1 ? _rooms.first : 0;
     _minPriceController = TextEditingController(text: f.minPrice != null ? '${f.minPrice!.toInt()}' : '');
     _maxPriceController = TextEditingController(text: f.maxPrice != null ? '${f.maxPrice!.toInt()}' : '');
-    _minAreaController = TextEditingController(text: f.minArea != null ? '${f.minArea}' : '');
-    _maxAreaController = TextEditingController(text: f.maxArea != null ? '${f.maxArea}' : '');
+    _minAreaController = TextEditingController(text: f.minArea != null ? _plain(f.minArea!) : '');
+    _maxAreaController = TextEditingController(text: f.maxArea != null ? _plain(f.maxArea!) : '');
     _statuses = Set<ApartmentStatus>.from(f.statuses);
     _selectedStatus = _statuses.length == 1 ? _statuses.first : null;
 
@@ -68,6 +68,10 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
       });
     }
   }
+
+  /// 45.0 → «45», 45.5 → «45.5».
+  static String _plain(double v) =>
+      v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
   Future<void> _onComplexChanged(int newComplexId) async {
     if (newComplexId == _complexId) return;
@@ -119,21 +123,47 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
     );
   }
 
-  void _applyFilters() {
-    final minP = double.tryParse(_minPriceController.text);
-    final maxP = double.tryParse(_maxPriceController.text);
-    final minA = double.tryParse(_minAreaController.text);
-    final maxA = double.tryParse(_maxAreaController.text);
+  /// «45,5», «82 000», «82000.5» → число; пусто или мусор → null.
+  static double? _parseNumber(String text) {
+    final cleaned = text.replaceAll(RegExp(r'[\s\u00A0]'), '').replaceAll(',', '.');
+    if (cleaned.isEmpty) return null;
+    final value = double.tryParse(cleaned);
+    return value != null && value >= 0 ? value : null;
+  }
 
-    widget.controller.setFilter(widget.controller.filter.copyWith(
+  void _applyFilters() {
+    var minP = _parseNumber(_minPriceController.text);
+    var maxP = _parseNumber(_maxPriceController.text);
+    var minA = _parseNumber(_minAreaController.text);
+    var maxA = _parseNumber(_maxAreaController.text);
+
+    // «от» больше «до» — пользователь перепутал поля, меняем местами,
+    // а не показываем пустую шахматку.
+    if (minP != null && maxP != null && minP > maxP) {
+      final t = minP;
+      minP = maxP;
+      maxP = t;
+    }
+    if (minA != null && maxA != null && minA > maxA) {
+      final t = minA;
+      minA = maxA;
+      maxA = t;
+    }
+
+    // Новый фильтр целиком: пустое поле = граница снята (copyWith её бы
+    // сохранил, и цену/площадь было бы невозможно сбросить).
+    widget.controller.setFilter(ChessGridFilter(
       buildingKey: _buildingKey,
       entrance: _entrance,
-      rooms: _rooms,
+      rooms: Set<int>.from(_rooms),
       minPrice: minP,
       maxPrice: maxP,
       minArea: minA,
       maxArea: maxA,
-      statuses: _statuses,
+      // «Все статусы» = пустой набор, иначе фильтр считается активным.
+      statuses: _statuses.length == ApartmentStatus.values.length
+          ? <ApartmentStatus>{}
+          : Set<ApartmentStatus>.from(_statuses),
     ));
 
     Navigator.pop(context);
@@ -148,7 +178,7 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
       _maxPriceController.clear();
       _minAreaController.clear();
       _maxAreaController.clear();
-      _statuses = Set<ApartmentStatus>.from(ApartmentStatus.values);
+      _statuses = <ApartmentStatus>{};
       _selectedStatus = null;
     });
   }
@@ -389,7 +419,7 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
                       setState(() {
                         _selectedStatus = val;
                         if (val == null) {
-                          _statuses = Set<ApartmentStatus>.from(ApartmentStatus.values);
+                          _statuses = <ApartmentStatus>{};
                         } else {
                           _statuses = {val};
                         }
@@ -403,14 +433,14 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
                     controller: _minPriceController,
                     label: context.tr('chess_grid_price_from', fallback: 'Цена от'),
                     hintText: context.tr('chess_grid_min_price_hint', fallback: 'Введите минимальную сумму'),
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   ),
                   const SizedBox(height: 14),
                   CustomTextField(
                     controller: _maxPriceController,
                     label: context.tr('chess_grid_price_to', fallback: 'Цена до'),
                     hintText: context.tr('chess_grid_max_price_hint', fallback: 'Введите максимальную сумму'),
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   ),
                   const SizedBox(height: 14),
 
@@ -419,14 +449,14 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
                     controller: _minAreaController,
                     label: context.tr('chess_grid_area_from', fallback: 'Общая площадь от, м²'),
                     hintText: context.tr('chess_grid_min_area_hint', fallback: 'Введите минимальную площадь'),
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   ),
                   const SizedBox(height: 14),
                   CustomTextField(
                     controller: _maxAreaController,
                     label: context.tr('chess_grid_area_to', fallback: 'Общая площадь до, м²'),
                     hintText: context.tr('chess_grid_max_area_hint', fallback: 'Введите максимальную площадь'),
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   ),
                   const SizedBox(height: 24),
                 ],

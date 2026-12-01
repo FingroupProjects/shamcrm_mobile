@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/screens/chess_grid_v2/model3d/apartment_index_3d.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/painters/poly_3d.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/vector_3d.dart';
@@ -35,10 +36,10 @@ class Building3DPainter {
     final result = <EntranceRenderInfo>[];
     final allPolys = <Poly3D>[];
 
-    final entrances = building.getEffectiveEntranceCount(allApartments).clamp(1, 12);
-    final floors = building.getEffectiveFloorCount(allApartments).clamp(1, 40);
+    final entrances = ApartmentIndex3D.of(allApartments).effectiveEntranceCount(building).clamp(1, 40);
+    final floors = ApartmentIndex3D.of(allApartments).effectiveFloorCount(building).clamp(1, 999);
 
-    final double sectionWidth = entrances <= 3 ? 84.0 : (250 / entrances).clamp(28.0, 84.0);
+    final double sectionWidth = entrances <= 3 ? 84.0 : (250 / entrances).clamp(14.0, 84.0);
     const double bDepth = 74.0;
     final double floorHeight = floors * 12.5 <= 220 ? 12.5 : 220 / floors;
     const double plinthHeight = 14.0;
@@ -54,9 +55,8 @@ class Building3DPainter {
     final cRoofSide = isNightMode ? const Color(0xFF08331A) : const Color(0xFF146A36);
     final cParapet = isNightMode ? const Color(0xFF394852) : const Color(0xFFDFE6E4);
 
-    final buildingApts = allApartments
-        .where((a) => a.buildingKey == building.key || (building.id != null && a.buildingId == building.id))
-        .toList();
+    final aptIndex = ApartmentIndex3D.of(allApartments);
+    final buildingApts = aptIndex.forBuilding(building);
 
     final shape = building.buildingShape ??
         (entrances >= 3 && floors >= 12
@@ -78,7 +78,7 @@ class Building3DPainter {
       final double sectionTotalHeight = sectionFloors * floorHeight;
 
       // Stats for this entrance
-      final entApts = buildingApts.where((a) => a.entrance == e).toList();
+      final entApts = aptIndex.forEntrance(building, e);
       final totalCount = entApts.length;
       final freeCount = entApts.where((a) => a.status == ApartmentStatus.available).length;
 
@@ -136,13 +136,18 @@ class Building3DPainter {
       final badgePoint = Vector3D(posX, sectionTotalHeight + 16.0, posZ);
       final badgeScreenPos = camera.project(badgePoint, size);
 
-      // Hit area for tapping
-      final bottomScreenPos = camera.project(Vector3D(posX, 0, posZ), size);
-      final hitRect = Rect.fromCenter(
-        center: Offset(badgeScreenPos.dx, (badgeScreenPos.dy + bottomScreenPos.dy) / 2),
-        width: sectionWidth * camera.zoom,
-        height: (bottomScreenPos.dy - badgeScreenPos.dy).abs().clamp(100.0, 320.0),
-      );
+      // Зона тапа — экранные границы фасада подъезда (не шире секции, чтобы
+      // соседние подъезды не перехватывали тап), минимум 44 px по ширине.
+      final bl = camera.project(Vector3D(posX - sectionWidth / 2, 0, posZ + bDepth / 2), size);
+      final br = camera.project(Vector3D(posX + sectionWidth / 2, 0, posZ + bDepth / 2), size);
+      final tl = camera.project(Vector3D(posX - sectionWidth / 2, sectionTotalHeight, posZ + bDepth / 2), size);
+      final tr = camera.project(Vector3D(posX + sectionWidth / 2, sectionTotalHeight, posZ + bDepth / 2), size);
+      var hitRect = Rect.fromPoints(bl, br)
+          .expandToInclude(Rect.fromPoints(tl, tr))
+          .expandToInclude(Rect.fromCenter(center: badgeScreenPos, width: 44, height: 44));
+      if (hitRect.width < 44) {
+        hitRect = Rect.fromCenter(center: hitRect.center, width: 44, height: hitRect.height);
+      }
 
       result.add(EntranceRenderInfo(
         entranceNumber: e,
@@ -245,6 +250,12 @@ class Building3DPainter {
     final isFrontVisible = camera.cameraDir.z > 0.02;
     final isRightSideVisible = camera.cameraDir.x > 0.02;
 
+    // Квартиры по «подъезд:этаж» — один проход вместо фильтра на каждый этаж.
+    final byEntranceFloor = <String, List<Apartment>>{};
+    for (final a in buildingApts) {
+      (byEntranceFloor['${a.entrance}:${a.floor}'] ??= []).add(a);
+    }
+
     for (int e = 1; e <= entrances; e++) {
       final double posX = (e - (entrances + 1) / 2.0) * (sectionWidth + 1.5);
       const double posZ = 0.0;
@@ -254,15 +265,17 @@ class Building3DPainter {
           : floors.toDouble();
       final int sectionFloorsCount = sectionFloors.round();
 
-      final entApts = buildingApts.where((a) => a.entrance == e).toList();
 
       if (isFrontVisible) {
         const cols = 4;
-        const winW = 9.2;
-        const winH = 6.4;
         final colSpacing = sectionWidth / (cols + 1);
+        // Узкие секции и сотни этажей: окна не шире шага колонки, ряды через
+        // несколько этажей, чтобы не слипались.
+        final winW = (colSpacing * 0.8).clamp(2.0, 9.2);
+        const winH = 6.4;
+        final floorStep = floorHeight >= 9.0 ? 1 : (9.0 / floorHeight).ceil();
 
-        for (int f = 1; f < sectionFloorsCount; f++) {
+        for (int f = 1; f < sectionFloorsCount; f += floorStep) {
           final floorY = plinthHeight + (f * floorHeight) - 2.5;
 
           // Floor joint line
@@ -270,7 +283,7 @@ class Building3DPainter {
           final flEnd = camera.project(Vector3D(posX + sectionWidth / 2 - 1, floorY - 1.5, posZ + bDepth / 2 + 0.2), size);
           canvas.drawLine(flStart, flEnd, floorLinePaint);
 
-          final floorApts = entApts.where((a) => a.floor == f).toList();
+          final floorApts = byEntranceFloor['$e:$f'] ?? const <Apartment>[];
 
           // Windows in row
           for (int c = 1; c <= cols; c++) {
@@ -298,8 +311,12 @@ class Building3DPainter {
               if (isSoldOrBooked) {
                 final warmColor = (f + c) % 2 == 0 ? const Color(0xFFFFD166) : const Color(0xFFFFB703);
                 final glowPaint = Paint()
-                  ..color = warmColor.withValues(alpha: 0.45)
-                  ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+                  ..color = warmColor.withValues(alpha: 0.35)
+                  // Ореол обводкой, а не blur: blur на каждое окно — сотни
+                  // проходов размытия за кадр в ночном режиме.
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 3.0
+                  ..strokeJoin = StrokeJoin.round;
                 canvas.drawPath(path, glowPaint);
 
                 final litPaint = Paint()
@@ -453,7 +470,8 @@ class Building3DPainter {
             ? (floors * (1.0 - ((entrances - 1) * 0.16))).clamp(1.0, floors.toDouble()).round()
             : floors;
 
-        for (int f = 1; f < lastSectionFloorsCount; f++) {
+        final floorStep = floorHeight >= 9.0 ? 1 : (9.0 / floorHeight).ceil();
+        for (int f = 1; f < lastSectionFloorsCount; f += floorStep) {
           final floorY = plinthHeight + (f * floorHeight) - 2.5;
 
           for (int c = 1; c <= sideCols; c++) {

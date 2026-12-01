@@ -131,6 +131,10 @@ class _OnlineStoreOrdersDetailsScreenState
     final applied = await showModalBottomSheet<List<String>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+      ),
       backgroundColor: Colors.transparent,
       builder: (context) => _ManagersFilterSheet(
         selectedManagerIds: _managerIds,

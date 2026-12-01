@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/screens/chess_grid_v2/model3d/apartment_index_3d.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/painters/poly_3d.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/vector_3d.dart';
@@ -9,12 +10,19 @@ class FloorRenderInfo {
   final Rect hitBounds;
   final List<Apartment> apartments;
 
+  /// Видимые камере вертикальные грани этажа на экране — точная зона тапа.
+  /// [hitBounds] (габаритный прямоугольник) остаётся запасным вариантом.
+  final Path? hitPath;
+
   const FloorRenderInfo({
     required this.floorNumber,
     required this.badgePosition,
     required this.hitBounds,
     required this.apartments,
+    this.hitPath,
   });
+
+  bool containsPrecise(Offset p) => hitPath?.contains(p) ?? false;
 }
 
 /// Renders Level 3: Vertical Section Cutout by Floors (Media 3)
@@ -33,22 +41,15 @@ class Section3DPainter {
     final result = <FloorRenderInfo>[];
     final allPolys = <Poly3D>[];
 
-    final floors = building.getEffectiveFloorCount(allApartments).clamp(1, 40);
+    final floors = ApartmentIndex3D.of(allApartments).effectiveFloorCount(building).clamp(1, 999);
     const double secWidth = 96.0;
     const double secDepth = 80.0;
     final double floorHeight = floors * 15.5 <= 248 ? 15.5 : 248 / floors;
-    const double slabHeight = 2.8;
+    // При сотне этажей этаж ниже плиты — плита пропорционально тоньше.
+    final double slabHeight = floorHeight * 0.3 < 2.8 ? floorHeight * 0.3 : 2.8;
 
-    final sectionApts = allApartments
-        .where((a) =>
-            (a.buildingKey == building.key || (building.id != null && a.buildingId == building.id)) &&
-            a.entrance == entrance)
-        .toList()
-      ..sort((a, b) {
-        final byPosition = a.position.compareTo(b.position);
-        if (byPosition != 0) return byPosition;
-        return a.number.compareTo(b.number);
-      });
+    final aptIndex = ApartmentIndex3D.of(allApartments);
+    final sectionApts = aptIndex.forEntrance(building, entrance);
     final sectionParking = parkingSpots.where((spot) {
       return spot.buildingKey == building.key ||
           (building.id != null && spot.buildingId == building.id);
@@ -102,7 +103,7 @@ class Section3DPainter {
         camera: camera,
       ));
 
-      final fApts = sectionApts.where((a) => a.floor == f).toList();
+      final fApts = aptIndex.onFloor(building, f, entrance: entrance);
 
       // Screen position for the floor badge (pinned to the left in 3D)
       final badgePoint3D = Vector3D(-(secWidth / 2) - 22.0, floorCenterY, (secDepth / 2));
@@ -122,6 +123,14 @@ class Section3DPainter {
         badgePosition: badgePos,
         hitBounds: hitRect,
         apartments: fApts,
+        hitPath: _floorFacePath(
+          camera: camera,
+          size: size,
+          bottomY: floorBottomY,
+          topY: floorBottomY + floorHeight,
+          secWidth: secWidth,
+          secDepth: secDepth,
+        ),
       ));
     }
 
@@ -167,6 +176,14 @@ class Section3DPainter {
           secDepth: secDepth,
         ).expandToInclude(Rect.fromCenter(center: badgePos, width: 36, height: 36)),
         apartments: const [],
+        hitPath: _floorFacePath(
+          camera: camera,
+          size: size,
+          bottomY: -floorHeight,
+          topY: 0,
+          secWidth: secWidth,
+          secDepth: secDepth,
+        ),
       ));
     }
 
@@ -220,12 +237,17 @@ class Section3DPainter {
     List<Apartment> sectionApts,
     bool night,
   ) {
+    // Группировка по этажам один раз (список уже отсортирован по позиции).
+    final byFloor = <int, List<Apartment>>{};
+    for (final a in sectionApts) {
+      (byFloor[a.floor] ??= []).add(a);
+    }
     var columns = 1;
     for (int f = 1; f <= floors; f++) {
-      final count = sectionApts.where((a) => a.floor == f).length;
+      final count = byFloor[f]?.length ?? 0;
       if (count > columns) columns = count;
     }
-    columns = columns.clamp(1, 6);
+    columns = columns.clamp(1, 12);
 
     const gap = 2.4;
     final inner = secWidth - 8;
@@ -236,12 +258,7 @@ class Section3DPainter {
 
     for (int f = 1; f <= floors; f++) {
       final floorY = (f - 1) * floorHeight + 3.2;
-      final fApts = sectionApts.where((a) => a.floor == f).toList()
-        ..sort((a, b) {
-          final byPosition = a.position.compareTo(b.position);
-          if (byPosition != 0) return byPosition;
-          return a.number.compareTo(b.number);
-        });
+      final fApts = byFloor[f] ?? const <Apartment>[];
       var cursor = -row / 2;
 
       for (var column = 0; column < columns; column++) {
@@ -383,6 +400,39 @@ class Section3DPainter {
 
   /// Screen box of the whole floor volume, so a tap on the floor itself
   /// (not only the side badge) opens it.
+  /// Обращённые к камере вертикальные грани полосы этажа. Соседние этажи
+  /// на этих гранях не перекрываются, поэтому тап попадает ровно в свой этаж.
+  static Path _floorFacePath({
+    required Camera3D camera,
+    required Size size,
+    required double bottomY,
+    required double topY,
+    required double secWidth,
+    required double secDepth,
+  }) {
+    final hw = secWidth / 2;
+    final hd = secDepth / 2;
+    final dir = camera.cameraDir;
+    final fz = dir.z >= 0 ? hd : -hd;
+    final sx = dir.x >= 0 ? hw : -hw;
+    Offset pr(double x, double y, double z) => camera.project(Vector3D(x, y, z), size);
+    final path = Path()
+      ..addPolygon([
+        pr(-hw, bottomY, fz),
+        pr(hw, bottomY, fz),
+        pr(hw, topY, fz),
+        pr(-hw, topY, fz),
+      ], true)
+      ..addPolygon([
+        pr(sx, bottomY, -hd),
+        pr(sx, bottomY, hd),
+        pr(sx, topY, hd),
+        pr(sx, topY, -hd),
+      ], true);
+    path.fillType = PathFillType.nonZero;
+    return path;
+  }
+
   static Rect _volumeHitBounds({
     required Camera3D camera,
     required Size size,

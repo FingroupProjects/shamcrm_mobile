@@ -20,6 +20,47 @@ class ChessGridController extends ChangeNotifier {
   ChessGridAccess access = ChessGridAccess.none;
   bool accessReady = false;
 
+  /// Сбрасывает данные шахматки при выходе из аккаунта или смене
+  /// организации — как кэши сделок/лидов. Иначе новый пользователь видит
+  /// ЖК, квартиры, сделки и права предыдущего.
+  /// [reload] — сразу загрузить данные заново (смена организации, когда
+  /// экран шахматки может быть открыт).
+  static Future<void> resetSession({bool reload = false}) async {
+    await ComplexPhotoStore.clearAll();
+    final controller = _instance;
+    if (controller == null) return;
+    controller._resetSessionState();
+    if (reload) {
+      unawaited(controller.loadAccess());
+      unawaited(controller.loadDataFromApi());
+    }
+  }
+
+  void _resetSessionState() {
+    ++_complexLoadGeneration;
+    ++_statsGeneration;
+    complexes = [];
+    apartments = [];
+    parkingSpots = [];
+    orders = [];
+    _ordersByGoodId.clear();
+    _statsLoadedComplexIds.clear();
+    _selectedComplexId = 0;
+    _selectedBuildingKey = '';
+    _filter = const ChessGridFilter();
+    _filterComplexId = 0;
+    _selectedApartment = null;
+    complexLoadError = null;
+    errorMessage = null;
+    isLoading = false;
+    isLoadingComplex = false;
+    isLoadingApartments = false;
+    access = ChessGridAccess.none;
+    accessReady = false;
+    _initData();
+    notifyListeners();
+  }
+
   /// Контроллер — синглтон, поэтому права перечитываются при каждом
   /// открытии шахматки: после смены пользователя/организации или изменения
   /// роли на сервере старые права не должны оставаться.
@@ -142,6 +183,9 @@ class ChessGridController extends ChangeNotifier {
         parkingSpots = [];
       }
       errorMessage = null;
+      // Свежий список (pull-to-refresh) — статистику пересчитываем заново.
+      _statsLoadedComplexIds.removeWhere((id) => !complexes.any((c) => c.id == id));
+      unawaited(prefetchComplexStats(force: !showLoading));
     } catch (e) {
       errorMessage = e.toString();
       debugPrint('ChessGridController.loadDataFromApi error: $e');
@@ -161,34 +205,112 @@ class ChessGridController extends ChangeNotifier {
       _selectedBuildingKey = 'A';
     }
     _filter = ChessGridFilter(buildingKey: _selectedBuildingKey);
+    _filterComplexId = id;
     _selectedApartment = null;
     notifyListeners();
   }
 
-  /// Loads full complex details & buildings from backend API
+  // ── Статистика для списка ЖК ─────────────────────────────────────────────
+
+  /// ЖК, по которым квартиры и парковки загружены полностью.
+  final Set<int> _statsLoadedComplexIds = <int>{};
+  int _statsGeneration = 0;
+
+  /// Квартиры ЖК загружены — карточке можно показывать реальные проценты.
+  bool hasStatsFor(int complexId) => _statsLoadedComplexIds.contains(complexId);
+
+  /// Статистика загружена по всем ЖК списка — сводке можно верить.
+  bool get allStatsLoaded =>
+      complexes.isNotEmpty && complexes.every((c) => _statsLoadedComplexIds.contains(c.id));
+
+  /// В фоне, по одному ЖК за раз, подгружает квартиры и парковки для
+  /// процентов на карточках и сводки. Выбранный ЖК и фильтры не трогает.
+  /// [force] — обновить и уже загруженные (pull-to-refresh); старые цифры
+  /// остаются на карточках, пока не придут новые.
+  Future<void> prefetchComplexStats({bool force = false}) async {
+    final generation = ++_statsGeneration;
+    for (final c in List<ResidentialComplex>.from(complexes)) {
+      if (generation != _statsGeneration) return;
+      if (!force && _statsLoadedComplexIds.contains(c.id)) continue;
+      try {
+        var buildings = c.buildings;
+        if (buildings.isEmpty) {
+          buildings = await _apiService.getBuildings(residentialComplexId: c.id);
+        }
+        final newApartments = <Apartment>[];
+        final newParking = <ParkingSpot>[];
+        for (final b in buildings) {
+          if (b.id == null) continue;
+          final goods = await _apiService.getBuildingGoods(
+            buildingId: b.id!,
+            residentialComplexId: c.id,
+            buildingKey: b.key,
+            buildingName: b.name,
+          );
+          newApartments.addAll(goods.apartments);
+          newParking.addAll(goods.parking);
+        }
+        if (generation != _statsGeneration) return;
+        apartments.removeWhere((a) => a.complexId == c.id);
+        parkingSpots.removeWhere((p) => p.complexId == c.id);
+        apartments.addAll(newApartments);
+        parkingSpots.addAll(newParking);
+        _statsLoadedComplexIds.add(c.id);
+        notifyListeners();
+      } catch (e) {
+        // Нет сети — карточка останется в состоянии «нет данных».
+        debugPrint('ChessGridController.prefetchComplexStats #${c.id}: $e');
+      }
+    }
+  }
+
+  /// Ошибка последней загрузки ЖК (нет сети и т.п.) или null.
+  ChessException? complexLoadError;
+
+  /// ЖК, для которого сейчас настроен фильтр пользователя.
+  int _filterComplexId = 0;
+
+  /// Номер текущей загрузки ЖК: ответ устаревшего запроса не применяем.
+  int _complexLoadGeneration = 0;
+
+  /// Загружает корпуса, квартиры и парковки ЖК.
+  ///
+  /// * При ошибке сети уже показанные данные не стираются, а в
+  ///   [complexLoadError] пишется понятная причина (экран показывает
+  ///   «Повторить»).
+  /// * Если пользователь успел переключиться на другой ЖК, ответ старого
+  ///   запроса отбрасывается.
+  /// * Фильтр пользователя сбрасывается только при смене ЖК, а не при
+  ///   каждом обновлении (например, после сохранения сделки).
   Future<void> loadComplexDetails(int id, {bool showLoading = true}) async {
+    final generation = ++_complexLoadGeneration;
     _selectedComplexId = id;
     if (showLoading) {
       isLoadingComplex = true;
       notifyListeners();
     }
 
+    bool stale() => generation != _complexLoadGeneration;
+
     try {
-      // 1. Fetch buildings for this complex from API (GET /api/buildings?residential_complex_id={id})
+      // 1. Корпуса ЖК (GET /api/buildings?residential_complex_id={id})
       List<Building> fetchedBuildings = [];
+      Object? buildingsError;
       try {
         fetchedBuildings = await _apiService.getBuildings(residentialComplexId: id);
       } catch (e) {
+        buildingsError = e;
         debugPrint('ChessGridController.loadComplexDetails getBuildings error: $e');
       }
 
-      // 2. Fetch complex by ID from API (GET /api/residential-complexes/{id})
+      // 2. Сам ЖК (GET /api/residential-complexes/{id})
       ResidentialComplex? fetchedComplex;
       try {
         fetchedComplex = await _apiService.getResidentialComplexById(id);
       } catch (e) {
         debugPrint('ChessGridController.loadComplexDetails getResidentialComplexById error: $e');
       }
+      if (stale()) return;
 
       final combinedBuildings = fetchedBuildings.isNotEmpty
           ? fetchedBuildings
@@ -196,55 +318,110 @@ class ChessGridController extends ChangeNotifier {
               ? fetchedComplex.buildings
               : <Building>[]);
 
-      final current = findComplexById(id) ?? fetchedComplex;
-      if (current != null) {
-        final updated = current.copyWith(
-          buildings: combinedBuildings,
-          buildingCount: combinedBuildings.isNotEmpty ? combinedBuildings.length : current.buildingCount,
-        );
-
-        final idx = complexes.indexWhere((c) => c.id == id);
-        if (idx != -1) {
-          complexes[idx] = updated;
-        } else {
-          complexes.add(updated);
-        }
-
-        if (combinedBuildings.isNotEmpty) {
-          if (_selectedBuildingKey.isEmpty || !combinedBuildings.any((b) => b.key == _selectedBuildingKey)) {
-            _selectedBuildingKey = combinedBuildings.first.key;
-          }
-        } else {
-          _selectedBuildingKey = '';
-        }
-        _filter = ChessGridFilter(buildingKey: _selectedBuildingKey);
-
-        // Fetch apartments and parking goods for all buildings of the complex.
-        apartments.removeWhere((a) => a.complexId == id);
-        parkingSpots.removeWhere((p) => p.complexId == id);
-        for (final b in combinedBuildings) {
-          if (b.id != null) {
-            try {
-              final goods = await _apiService.getBuildingGoods(
-                buildingId: b.id!,
-                residentialComplexId: id,
-                buildingKey: b.key,
-                buildingName: b.name,
-              );
-              apartments.addAll(goods.apartments);
-              parkingSpots.addAll(goods.parking);
-            } catch (e) {
-              debugPrint('ChessGridController.loadComplexDetails error loading b#${b.id}: $e');
-            }
-          }
-        }
+      // Корпуса не получены из-за ошибки — это не «пустой ЖК».
+      // Ничего не стираем, показываем ошибку с повтором.
+      if (buildingsError != null && combinedBuildings.isEmpty) {
+        complexLoadError = _readableLoadError(buildingsError);
+        return;
       }
+
+      final current = findComplexById(id) ?? fetchedComplex;
+      if (current == null) {
+        complexLoadError = ChessException('chess_grid_err_complex_load', 'Не удалось загрузить жилой комплекс');
+        return;
+      }
+
+      // 3. Квартиры и парковки всех корпусов — собираем отдельно и
+      // подменяем одним шагом, чтобы не было полупустой шахматки.
+      final newApartments = <Apartment>[];
+      final newParking = <ParkingSpot>[];
+      var failedBuildings = 0;
+      for (final b in combinedBuildings) {
+        if (b.id == null) continue;
+        try {
+          final goods = await _apiService.getBuildingGoods(
+            buildingId: b.id!,
+            residentialComplexId: id,
+            buildingKey: b.key,
+            buildingName: b.name,
+          );
+          newApartments.addAll(goods.apartments);
+          newParking.addAll(goods.parking);
+        } catch (e) {
+          failedBuildings++;
+          debugPrint('ChessGridController.loadComplexDetails error loading b#${b.id}: $e');
+          // Оставляем то, что уже было загружено по этому корпусу.
+          newApartments.addAll(apartments.where((a) =>
+              a.complexId == id && (a.buildingId == b.id || a.buildingKey == b.key)));
+          newParking.addAll(parkingSpots.where((p) =>
+              p.complexId == id && (p.buildingId == b.id || p.buildingKey == b.key)));
+        }
+        if (stale()) return;
+      }
+      if (stale()) return;
+
+      final updated = current.copyWith(
+        buildings: combinedBuildings,
+        buildingCount: combinedBuildings.isNotEmpty ? combinedBuildings.length : current.buildingCount,
+      );
+      final idx = complexes.indexWhere((c) => c.id == id);
+      if (idx != -1) {
+        complexes[idx] = updated;
+      } else {
+        complexes.add(updated);
+      }
+
+      if (combinedBuildings.isNotEmpty) {
+        if (_selectedBuildingKey.isEmpty || !combinedBuildings.any((b) => b.key == _selectedBuildingKey)) {
+          _selectedBuildingKey = combinedBuildings.first.key;
+        }
+      } else {
+        _selectedBuildingKey = '';
+      }
+
+      if (_filterComplexId != id) {
+        _filter = ChessGridFilter(buildingKey: _selectedBuildingKey);
+        _filterComplexId = id;
+      } else if (_filter.buildingKey != _selectedBuildingKey) {
+        _filter = _filter.copyWith(buildingKey: _selectedBuildingKey);
+      }
+
+      apartments.removeWhere((a) => a.complexId == id);
+      parkingSpots.removeWhere((p) => p.complexId == id);
+      apartments.addAll(newApartments);
+      parkingSpots.addAll(newParking);
+
+      complexLoadError = failedBuildings > 0
+          ? ChessException('chess_grid_err_partial_load', 'Не удалось обновить данные по {count} корп. Показаны последние загруженные.', {'count': failedBuildings})
+          : null;
+      if (failedBuildings == 0) _statsLoadedComplexIds.add(id);
     } catch (e) {
       debugPrint('ChessGridController.loadComplexDetails error: $e');
+      if (!stale()) complexLoadError = _readableLoadError(e);
     } finally {
-      isLoadingComplex = false;
-      notifyListeners();
+      if (!stale()) {
+        isLoadingComplex = false;
+        notifyListeners();
+      }
     }
+  }
+
+  /// Текст ошибки для пользователя без «Exception:» и HTML ответа сервера.
+  static ChessException _readableLoadError(Object error) {
+    final text = error.toString().replaceFirst('Exception: ', '');
+    final lower = text.toLowerCase();
+    if (lower.contains('socket') ||
+        lower.contains('network') ||
+        lower.contains('connection') ||
+        lower.contains('timeout') ||
+        lower.contains('host lookup') ||
+        lower.contains('clientexception')) {
+      return ChessException('chess_grid_err_no_connection', 'Нет соединения с сервером. Проверьте интернет и повторите.');
+    }
+    if (text.contains('<html') || text.length > 200) {
+      return ChessException('chess_grid_err_server_unavailable', 'Сервер временно недоступен. Повторите попытку позже.');
+    }
+    return ChessException('chess_grid_err_generic', '{error}', {'error': text});
   }
 
   /// Loads real apartments (goods) for a specific building from GET /good?building_id={id}
@@ -370,14 +547,7 @@ class ChessGridController extends ChangeNotifier {
     return apartments.where((a) {
       if (a.complexId != _selectedComplexId) return false;
       if (a.buildingKey != _selectedBuildingKey) return false;
-      if (_filter.entrance != 0 && a.entrance != _filter.entrance) return false;
-      if (_filter.rooms.isNotEmpty && !_filter.rooms.contains(a.rooms)) return false;
-      if (_filter.minPrice != null && a.totalPrice < _filter.minPrice!) return false;
-      if (_filter.maxPrice != null && a.totalPrice > _filter.maxPrice!) return false;
-      if (_filter.minArea != null && a.totalArea < _filter.minArea!) return false;
-      if (_filter.maxArea != null && a.totalArea > _filter.maxArea!) return false;
-      if (_filter.statuses.isNotEmpty && !_filter.statuses.contains(a.status)) return false;
-      return true;
+      return _filter.matches(a);
     }).toList();
   }
 
@@ -439,7 +609,7 @@ class ChessGridController extends ChangeNotifier {
   Future<void> updateBuilding(Building b) async {
     final id = b.id;
     if (id == null) {
-      throw Exception('Не удалось обновить корпус: нет идентификатора');
+      throw ChessException('chess_grid_err_building_no_id', 'У корпуса нет идентификатора — обновите шахматку и повторите');
     }
     final updated = await _apiService.updateBuildingRecord(id, b.toJson());
     _replaceBuilding(
@@ -456,7 +626,7 @@ class ChessGridController extends ChangeNotifier {
   Future<void> deleteBuilding(Building b) async {
     final id = b.id;
     if (id == null) {
-      throw Exception('Не удалось удалить корпус: нет идентификатора');
+      throw ChessException('chess_grid_err_building_no_id', 'У корпуса нет идентификатора — обновите шахматку и повторите');
     }
     await _apiService.deleteBuildingRecord(id);
     final complexId = b.residentialComplexId ?? _selectedComplexId;
@@ -558,7 +728,11 @@ class ChessGridController extends ChangeNotifier {
     return '$targetFloor$suffix';
   }
 
-  Future<String?> addApartment(Apartment apt, {List<int>? copyToFloors}) async {
+  Future<ChessException?> addApartment(
+    Apartment apt, {
+    List<int>? copyToFloors,
+    ApartmentExtras extras = ApartmentExtras.none,
+  }) async {
     final building = complex.buildings.firstWhereOrNull((item) => item.key == apt.buildingKey);
     final complexId = _selectedComplexId > 0
         ? _selectedComplexId
@@ -579,7 +753,7 @@ class ChessGridController extends ChangeNotifier {
 
     final targetBuildingId = placed.buildingId ?? building?.id;
     if (targetBuildingId == null) {
-      throw Exception('У корпуса нет идентификатора, квартиру создать нельзя');
+      throw ChessException('chess_grid_err_building_no_id', 'У корпуса нет идентификатора — обновите шахматку и повторите');
     }
 
     final maxFloor = building?.floorCount ?? placed.floor;
@@ -609,6 +783,9 @@ class ChessGridController extends ChangeNotifier {
         position: placed.position,
         buildingKey: placed.buildingKey,
         buildingName: placed.buildingName,
+        localFiles: extras.localFiles,
+        customFields: extras.customFields,
+        directoryValues: extras.directoryValues,
       );
     }
 
@@ -627,14 +804,80 @@ class ChessGridController extends ChangeNotifier {
     // что при входе на экран, иначе локальная копия мелькает и пропадает.
     await loadComplexDetails(complexId);
     if (failed.isEmpty) return null;
-    return 'Квартира создана. Не удалось скопировать на этажи: ${failed.join(', ')}';
+    return ChessException('chess_grid_warn_copy_floors_failed', 'Квартира создана. Не удалось скопировать на этажи: {floors}', {'floors': failed.join(', ')});
   }
 
+  /// Только локальная замена (например, после загрузки свежих данных).
+  /// Для сохранения изменений пользователя используйте [saveApartment].
   void updateApartment(Apartment apt) {
     final idx = apartments.indexWhere((a) => a.id == apt.id);
     if (idx != -1) {
       apartments[idx] = apt;
       notifyListeners();
+    }
+  }
+
+  /// Сохраняет изменения квартиры на сервере. Локальный список меняется
+  /// только после успешного ответа; при ошибке бросает исключение с текстом,
+  /// пригодным для показа пользователю.
+  Future<void> saveApartment(
+    Apartment apt, {
+    ApartmentExtras extras = ApartmentExtras.none,
+  }) async {
+    if (!access.canUpdateApartment) {
+      throw ChessException('chess_grid_err_no_rights', 'Недостаточно прав для этого действия');
+    }
+    final building = complex.buildings.firstWhereOrNull((b) => b.key == apt.buildingKey);
+    final buildingId = building?.id ?? apt.buildingId;
+    if (buildingId == null) {
+      throw ChessException('chess_grid_err_building_no_id', 'У корпуса нет идентификатора — обновите шахматку и повторите');
+    }
+    final previous = apartments.firstWhereOrNull((a) => a.id == apt.id);
+    final moved = previous != null &&
+        (previous.floor != apt.floor ||
+            previous.entrance != apt.entrance ||
+            previous.buildingKey != apt.buildingKey);
+    final placed = apt.copyWith(
+      buildingId: buildingId,
+      position: moved ? _freePosition(apt) : apt.position,
+    );
+
+    await _apiService.updateApartmentGood(
+      goodId: placed.id,
+      buildingId: buildingId,
+      entranceId: placed.entranceId,
+      entrance: placed.entrance,
+      number: placed.number,
+      floor: placed.floor,
+      rooms: placed.rooms,
+      totalArea: placed.totalArea,
+      livingArea: placed.livingArea,
+      kitchenArea: placed.kitchenArea,
+      totalPrice: placed.totalPrice,
+      pricePerSqm: placed.pricePerSqm,
+      type: placed.type,
+      status: placed.status,
+      residentialComplexId: placed.complexId,
+      position: placed.position,
+      localFiles: extras.localFiles,
+      customFields: extras.customFields,
+      directoryValues: extras.directoryValues,
+      keepFileIds: extras.keepFileIds,
+    );
+    updateApartment(placed);
+
+    // Убранные фото удаляем после успешного сохранения квартиры.
+    final failed = <int>[];
+    for (final fileId in extras.removedFileIds) {
+      try {
+        await _apiService.deleteChessGoodFile(fileId);
+      } catch (e) {
+        debugPrint('ChessGridController.saveApartment deleteFile #$fileId: $e');
+        failed.add(fileId);
+      }
+    }
+    if (failed.isNotEmpty) {
+      throw ChessException('chess_grid_err_photos_not_deleted', 'Квартира сохранена, но фото ({count}) удалить не удалось. Попробуйте ещё раз.', {'count': failed.length});
     }
   }
 
@@ -699,29 +942,40 @@ class ChessGridController extends ChangeNotifier {
     return merged;
   }
 
-  bool deleteApartment(int id) {
-    if (!access.canDeleteApartment) return false;
-    final before = apartments.length;
-    apartments.removeWhere((a) => a.id == id);
-    if (apartments.length != before) {
-      notifyListeners();
-      _apiService.deleteApartmentGood(id).catchError((e) {
-        debugPrint('ChessGridController.deleteApartment API error: $e');
-        return false;
-      });
-      return true;
+  /// Причина, по которой квартиру нельзя удалять, или null.
+  ChessException? apartmentDeleteBlocker(Apartment apt) {
+    if (!access.canDeleteApartment) return ChessException('chess_grid_err_no_rights', 'Недостаточно прав для этого действия');
+    final hasDeal = apt.orderId != null ||
+        apt.order != null ||
+        _ordersByGoodId.containsKey(apt.id) ||
+        apt.status == ApartmentStatus.booked ||
+        apt.status == ApartmentStatus.sold;
+    if (hasDeal) {
+      return ChessException('chess_grid_err_apartment_has_deal', 'Нельзя удалить: квартира забронирована, продана или по ней есть сделка');
     }
-    return false;
+    return null;
+  }
+
+  /// Удаляет квартиру на сервере; из списка убирает только после успеха.
+  Future<void> deleteApartment(int id) async {
+    final apt = apartments.firstWhereOrNull((a) => a.id == id);
+    if (apt == null) return;
+    final blocker = apartmentDeleteBlocker(apt);
+    if (blocker != null) throw blocker;
+    await _apiService.deleteChessGood(id, what: 'квартиру');
+    apartments.removeWhere((a) => a.id == id);
+    _ordersByGoodId.remove(id);
+    notifyListeners();
   }
 
   Future<void> addParkingSpot(ParkingSpot spot) async {
     if (!access.canCreateApartment) {
-      throw Exception('Недостаточно прав для создания парковки');
+      throw ChessException('chess_grid_err_no_rights', 'Недостаточно прав для этого действия');
     }
     final building = complex.buildings.firstWhereOrNull((item) => item.key == spot.buildingKey);
     final buildingId = building?.id ?? spot.buildingId;
     if (buildingId == null) {
-      throw Exception('У корпуса нет building_id, парковку создать нельзя');
+      throw ChessException('chess_grid_err_building_no_id', 'У корпуса нет идентификатора — обновите шахматку и повторите');
     }
 
     await _apiService.createParkingGood(
@@ -740,23 +994,51 @@ class ChessGridController extends ChangeNotifier {
     await loadComplexDetails(complexId);
   }
 
-  void updateParkingSpot(ParkingSpot spot) {
+  /// Сохраняет изменения парковочного места на сервере, затем обновляет
+  /// локальный список. При ошибке бросает исключение.
+  Future<void> saveParkingSpot(ParkingSpot spot) async {
+    if (!access.canUpdateApartment) {
+      throw ChessException('chess_grid_err_no_rights', 'Недостаточно прав для этого действия');
+    }
+    final building = complex.buildings.firstWhereOrNull((b) => b.key == spot.buildingKey);
+    final buildingId = building?.id ?? spot.buildingId;
+    if (buildingId == null) {
+      throw ChessException('chess_grid_err_building_no_id', 'У корпуса нет идентификатора — обновите шахматку и повторите');
+    }
+    await _apiService.updateParkingGood(
+      goodId: spot.id,
+      buildingId: buildingId,
+      name: spot.number,
+      parkingType: spot.type,
+      price: spot.price,
+      totalArea: spot.area,
+      status: spot.status,
+    );
     final idx = parkingSpots.indexWhere((p) => p.id == spot.id);
     if (idx != -1) {
-      parkingSpots[idx] = spot;
+      parkingSpots[idx] = spot.copyWith(buildingId: buildingId);
       notifyListeners();
     }
   }
 
-  bool deleteParkingSpot(int id) {
-    if (!access.canDeleteApartment) return false;
-    final before = parkingSpots.length;
-    parkingSpots.removeWhere((p) => p.id == id);
-    if (parkingSpots.length != before) {
-      notifyListeners();
-      return true;
+  /// Причина, по которой парковку нельзя удалять, или null.
+  ChessException? parkingDeleteBlocker(ParkingSpot spot) {
+    if (!access.canDeleteApartment) return ChessException('chess_grid_err_no_rights', 'Недостаточно прав для этого действия');
+    if (spot.status == ApartmentStatus.booked || spot.status == ApartmentStatus.sold) {
+      return ChessException('chess_grid_err_parking_busy', 'Нельзя удалить: место забронировано или продано');
     }
-    return false;
+    return null;
+  }
+
+  /// Удаляет парковочное место на сервере; из списка убирает после успеха.
+  Future<void> deleteParkingSpot(int id) async {
+    final spot = parkingSpots.firstWhereOrNull((p) => p.id == id);
+    if (spot == null) return;
+    final blocker = parkingDeleteBlocker(spot);
+    if (blocker != null) throw blocker;
+    await _apiService.deleteChessGood(id, what: 'парковочное место');
+    parkingSpots.removeWhere((p) => p.id == id);
+    notifyListeners();
   }
 
   void addCustomField(CustomField field) {
@@ -895,18 +1177,21 @@ class ChessGridController extends ChangeNotifier {
     final payload = {
       'name': name,
       'address': address,
-      'latitude': (lat ?? 41.311081).toString(),
-      'longitude': (lng ?? 69.240562).toString(),
+      // Координаты, почту и телефон не выдумываем: пустое не отправляем.
+      if (lat != null) 'latitude': lat.toString(),
+      if (lng != null) 'longitude': lng.toString(),
       'number_of_buildings': buildings.isNotEmpty ? buildings.length : buildingCount,
       'sales_department_address': (salesAddress != null && salesAddress.isNotEmpty)
           ? salesAddress
           : address,
-      'sales_department_mail': (email != null && email.isNotEmpty)
-          ? email
-          : 'sales@panorama.uz',
-      'sales_department_phone': (phone != null && phone.isNotEmpty)
-          ? phone
-          : '+998901234567',
+      if (email != null && email.trim().isNotEmpty)
+        'sales_department_mail': email.trim(),
+      if (phone != null && phone.trim().isNotEmpty)
+        'sales_department_phone': phone.trim(),
+      // Рабочие дни: start/end хранят только время, дни — в working_hours
+      // (модель ЖК уже читает это поле с сервера).
+      if (workingHours != null && workingHours.trim().isNotEmpty)
+        'working_hours': workingHours.trim(),
       'start_time': (startTime != null && startTime.isNotEmpty)
           ? startTime
           : '09:00',
@@ -974,18 +1259,21 @@ class ChessGridController extends ChangeNotifier {
     final payload = {
       'name': name,
       'address': address,
-      'latitude': (lat ?? 41.311081).toString(),
-      'longitude': (lng ?? 69.240562).toString(),
+      // Координаты, почту и телефон не выдумываем: пустое не отправляем.
+      if (lat != null) 'latitude': lat.toString(),
+      if (lng != null) 'longitude': lng.toString(),
       'number_of_buildings': buildingCount,
       'sales_department_address': (salesAddress != null && salesAddress.isNotEmpty)
           ? salesAddress
           : address,
-      'sales_department_mail': (email != null && email.isNotEmpty)
-          ? email
-          : 'sales@panorama.uz',
-      'sales_department_phone': (phone != null && phone.isNotEmpty)
-          ? phone
-          : '+998901234567',
+      if (email != null && email.trim().isNotEmpty)
+        'sales_department_mail': email.trim(),
+      if (phone != null && phone.trim().isNotEmpty)
+        'sales_department_phone': phone.trim(),
+      // Рабочие дни: start/end хранят только время, дни — в working_hours
+      // (модель ЖК уже читает это поле с сервера).
+      if (workingHours != null && workingHours.trim().isNotEmpty)
+        'working_hours': workingHours.trim(),
       'start_time': (startTime != null && startTime.isNotEmpty)
           ? startTime
           : '09:00',
@@ -1224,19 +1512,44 @@ class ChessGridController extends ChangeNotifier {
     return null; // success
   }
 
-  void toggleApartmentReserve(Apartment apt) {
-    if (!access.canBookApartment) return;
-    final idx = apartments.indexWhere((a) => a.id == apt.id);
-    if (idx == -1) return;
+  /// Ставит квартиру в резерв или снимает с него — на сервере.
+  /// Возвращает новый статус; при ошибке бросает исключение.
+  Future<ApartmentStatus> toggleApartmentReserve(Apartment apt) async {
+    if (!access.canBookApartment) {
+      throw ChessException('chess_grid_err_no_rights', 'Недостаточно прав для этого действия');
+    }
     if (apt.status != ApartmentStatus.available && apt.status != ApartmentStatus.reserved) {
-      return;
+      throw ChessException('chess_grid_err_reserve_only_free', 'Резерв доступен только для свободной квартиры');
     }
     final nextStatus = apt.status == ApartmentStatus.reserved
         ? ApartmentStatus.available
         : ApartmentStatus.reserved;
-
-    apartments[idx] = apartments[idx].copyWith(status: nextStatus);
-    notifyListeners();
+    final current = apartments.firstWhereOrNull((a) => a.id == apt.id) ?? apt;
+    final building = complex.buildings.firstWhereOrNull((b) => b.key == current.buildingKey);
+    final buildingId = building?.id ?? current.buildingId;
+    if (buildingId == null) {
+      throw ChessException('chess_grid_err_building_no_id', 'У корпуса нет идентификатора — обновите шахматку и повторите');
+    }
+    await _apiService.updateApartmentGood(
+      goodId: current.id,
+      buildingId: buildingId,
+      entranceId: current.entranceId,
+      entrance: current.entrance,
+      number: current.number,
+      floor: current.floor,
+      rooms: current.rooms,
+      totalArea: current.totalArea,
+      livingArea: current.livingArea,
+      kitchenArea: current.kitchenArea,
+      totalPrice: current.totalPrice,
+      pricePerSqm: current.pricePerSqm,
+      type: current.type,
+      status: nextStatus,
+      residentialComplexId: current.complexId,
+      position: current.position,
+    );
+    updateApartment(current.copyWith(status: nextStatus));
+    return nextStatus;
   }
 
   void updateOrderStatus(Order order, OrderStatus newStatus) {

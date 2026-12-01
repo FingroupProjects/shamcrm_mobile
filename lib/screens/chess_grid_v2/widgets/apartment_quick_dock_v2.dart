@@ -11,16 +11,17 @@ class ApartmentQuickDockV2 extends StatefulWidget {
   final Apartment apartment;
   final VoidCallback onClose;
   final VoidCallback onOpenDetail;
-  final VoidCallback onToggleReserve;
-  final VoidCallback onCreateOrder;
+  /// null — нет права: кнопка выключена.
+  final VoidCallback? onToggleReserve;
+  final VoidCallback? onCreateOrder;
 
   const ApartmentQuickDockV2({
     super.key,
     required this.apartment,
     required this.onClose,
     required this.onOpenDetail,
-    required this.onToggleReserve,
-    required this.onCreateOrder,
+    this.onToggleReserve,
+    this.onCreateOrder,
   });
 
   @override
@@ -39,7 +40,7 @@ class _ApartmentQuickDockV2State extends State<ApartmentQuickDockV2> {
     final priceStr = _formatPriceFull(apartment.totalPrice);
     final roomsLabel = apartment.rooms > 0
         ? '${apartment.rooms}-${context.tr('chess_grid_rooms_count_short', fallback: 'комн.')}'
-        : '${apartment.totalArea.toStringAsFixed(0)} м²';
+        : '${apartment.totalArea.toStringAsFixed(0)} ${context.tr('chess_grid_sqm', fallback: 'м²')}';
 
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 0, 14, 16),
@@ -127,7 +128,7 @@ class _ApartmentQuickDockV2State extends State<ApartmentQuickDockV2> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${apartment.floor} ${context.tr('chess_grid_floor_full', fallback: 'этаж')} · $roomsLabel · ${apartment.totalArea.toStringAsFixed(1)} ${context.tr('chess_grid_sqm_label', fallback: 'м²')}',
+                      '${apartment.floor} ${context.tr('chess_grid_floor_full', fallback: 'этаж')} · $roomsLabel · ${apartment.totalArea.toStringAsFixed(1)} ${context.tr('chess_grid_sqm', fallback: 'м²')}',
                       style: TextStyle(
                         fontFamily: 'Golos',
                         fontSize: 11.5,
@@ -152,7 +153,7 @@ class _ApartmentQuickDockV2State extends State<ApartmentQuickDockV2> {
                     ),
                   ),
                   Text(
-                    '${apartment.pricePerSqm.toStringAsFixed(0)} / м²',
+                    '${apartment.pricePerSqm.toStringAsFixed(0)} / ${context.tr('chess_grid_sqm', fallback: 'м²')}',
                     style: TextStyle(
                       fontFamily: 'Golos',
                       fontSize: 10.5,
@@ -238,7 +239,10 @@ class _ApartmentQuickDockV2State extends State<ApartmentQuickDockV2> {
               // Reserve / Unreserve button
               Expanded(
                 child: OutlinedButton(
-                  onPressed: widget.onToggleReserve,
+                  onPressed: (isAvailable ||
+                          apartment.status == ApartmentStatus.reserved)
+                      ? widget.onToggleReserve
+                      : null,
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     side: BorderSide(

@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/screens/chess_grid_v2/model3d/apartment_index_3d.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/painters/poly_3d.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/vector_3d.dart';
@@ -10,12 +11,16 @@ class BuildingRenderInfo {
   final int totalApts;
   final int freeApts;
 
+  /// Глубина центра корпуса: при перекрытии тап выбирает ближайший.
+  final double depth;
+
   const BuildingRenderInfo({
     required this.building,
     required this.badgePosition,
     required this.hitBounds,
     required this.totalApts,
     required this.freeApts,
+    this.depth = 0,
   });
 }
 
@@ -38,13 +43,16 @@ class Complex3DPainter {
     if (buildings.isEmpty) return [];
 
     final result = <BuildingRenderInfo>[];
-    final allPolys = <Poly3D>[];
+    // Полигоны по корпусам: корпуса рисуются от дальнего к ближнему вместе
+    // со своими окнами, чтобы окна дальнего не просвечивали сквозь ближний.
+    final polysByBuilding = <int, List<Poly3D>>{};
+    final buildingDepth = <int, double>{};
 
     // Building dimensions
     const double bWidth = 92.0;
     const double bDepth = 62.0;
     final maxFloors = buildings
-        .map((b) => b.getEffectiveFloorCount(allApartments).clamp(1, 40))
+        .map((b) => ApartmentIndex3D.of(allApartments).effectiveFloorCount(b).clamp(1, 999))
         .reduce((a, b) => a > b ? a : b);
     final double floorHeight = maxFloors * 12.0 <= 200 ? 12.0 : 200 / maxFloors;
     const double plinthHeight = 14.0;
@@ -66,7 +74,7 @@ class Complex3DPainter {
 
     for (int i = 0; i < buildings.length; i++) {
       final b = buildings[i];
-      final floors = b.getEffectiveFloorCount(allApartments).clamp(1, 40);
+      final floors = ApartmentIndex3D.of(allApartments).effectiveFloorCount(b).clamp(1, 999);
       final double totalBuildingHeight = floors * floorHeight;
 
       // Position: custom coordinates if moved, otherwise diagonal formation
@@ -80,6 +88,9 @@ class Complex3DPainter {
 
       final isDragging = draggingBuildingKey == b.key;
       final double elevation = isDragging ? 9.0 : 0.0;
+      final allPolys = polysByBuilding[i] = <Poly3D>[];
+      buildingDepth[i] = camera.depthOf(
+          Vector3D(posX, elevation + totalBuildingHeight / 2, posZ));
 
       // Ground plane shadow and indicator when dragging
       if (isDragging) {
@@ -120,7 +131,7 @@ class Complex3DPainter {
       final isHighlighted = highlightedBuilding?.key == b.key;
 
       // Statistics for floating badge
-      final bApts = allApartments.where((a) => a.buildingKey == b.key || (b.id != null && a.buildingId == b.id)).toList();
+      final bApts = ApartmentIndex3D.of(allApartments).forBuilding(b);
       final totalCount = bApts.length;
       final freeCount = bApts.where((a) => a.status == ApartmentStatus.available).length;
 
@@ -222,13 +233,30 @@ class Complex3DPainter {
       final roofPeak3D = Vector3D(posX, elevation + totalBuildingHeight + 14.0, posZ);
       final badgeScreenPos = camera.project(roofPeak3D, size);
 
-      // Hit area for tapping
-      final bottomScreenPos = camera.project(Vector3D(posX, 0, posZ), size);
-      final hitRect = Rect.fromCenter(
-        center: Offset(badgeScreenPos.dx, (badgeScreenPos.dy + bottomScreenPos.dy) / 2),
-        width: 110,
-        height: (bottomScreenPos.dy - badgeScreenPos.dy).abs().clamp(70.0, 260.0),
-      );
+      // Зона тапа — экранные границы всего объёма корпуса (с учётом зума
+      // и поворота), а не фиксированные 110 px.
+      var minX = double.infinity, minY = double.infinity;
+      var maxX = -double.infinity, maxY = -double.infinity;
+      for (final dx in const [-0.5, 0.5]) {
+        for (final dz in const [-0.5, 0.5]) {
+          for (final y in [elevation, elevation + totalBuildingHeight + parapetHeight]) {
+            final pt = camera.project(
+                Vector3D(posX + dx * bWidth, y, posZ + dz * bDepth), size);
+            if (pt.dx < minX) minX = pt.dx;
+            if (pt.dx > maxX) maxX = pt.dx;
+            if (pt.dy < minY) minY = pt.dy;
+            if (pt.dy > maxY) maxY = pt.dy;
+          }
+        }
+      }
+      var hitRect = Rect.fromLTRB(minX, minY, maxX, maxY);
+      if (hitRect.width < 48 || hitRect.height < 48) {
+        hitRect = Rect.fromCenter(
+          center: hitRect.center,
+          width: hitRect.width < 48 ? 48 : hitRect.width,
+          height: hitRect.height < 48 ? 48 : hitRect.height,
+        );
+      }
 
       result.add(BuildingRenderInfo(
         building: b,
@@ -236,19 +264,24 @@ class Complex3DPainter {
         hitBounds: hitRect,
         totalApts: totalCount,
         freeApts: freeCount,
+        depth: buildingDepth[i]!,
       ));
     }
 
-    // Sort polygons by camera depth (Z-buffer / Painter's algorithm)
-    allPolys.sort((a, b) => b.depth.compareTo(a.depth));
+    final order = buildingDepth.keys.toList()
+      ..sort((a, b) => buildingDepth[b]!.compareTo(buildingDepth[a]!));
 
-    // Render 3D volume
-    for (final poly in allPolys) {
-      poly.render(canvas, size, camera);
-    }
+    for (final i in order) {
+      // Polygons of this building, back to front (painter's algorithm)
+      final allPolys = polysByBuilding[i]!
+        ..sort((a, b) => b.depth.compareTo(a.depth));
+      for (final poly in allPolys) {
+        poly.render(canvas, size, camera);
+      }
 
     // 5. Render Architectural Windows, French Balconies, AC Baskets & Grand Lobbies
     _renderRealisticWindows(
+      onlyIndex: i,
       canvas: canvas,
       size: size,
       camera: camera,
@@ -266,6 +299,7 @@ class Complex3DPainter {
     // 6. Night Architectural Facade Lighting (LED Accent uplights on corners & roofline)
     if (isNightMode) {
       _renderNightFacadeLighting(
+        onlyIndex: i,
         canvas: canvas,
         size: size,
         camera: camera,
@@ -277,12 +311,14 @@ class Complex3DPainter {
         customOffsets: customOffsets,
       );
     }
+    }
 
     return result;
   }
 
   /// High-detail windows, French balconies, AC baskets and Grand Entrance Lobbies
   static void _renderRealisticWindows({
+    int? onlyIndex,
     required Canvas canvas,
     required Size size,
     required Camera3D camera,
@@ -333,8 +369,12 @@ class Complex3DPainter {
     final isRightSideVisible = camera.cameraDir.x > 0.02;
 
     for (int i = 0; i < buildings.length; i++) {
+      if (onlyIndex != null && i != onlyIndex) continue;
       final b = buildings[i];
-      final floors = b.getEffectiveFloorCount(allApartments).clamp(1, 40);
+      final floors = ApartmentIndex3D.of(allApartments).effectiveFloorCount(b).clamp(1, 999);
+      // LOD: при высоких корпусах этаж на экране тоньше окна — рисуем ряд
+      // окон через несколько этажей, чтобы они не слипались.
+      final floorStep = floorHeight >= 9.0 ? 1 : (9.0 / floorHeight).ceil();
       final double progress = buildings.length > 1 ? i / (buildings.length - 1) : 0.5;
       final defaultPosX = 115.0 - (progress * 230.0);
       final defaultPosZ = -120.0 + (progress * 220.0);
@@ -345,7 +385,7 @@ class Complex3DPainter {
 
       final isDragging = draggingBuildingKey == b.key;
       final double elevation = isDragging ? 9.0 : 0.0;
-      final bApts = allApartments.where((a) => a.buildingKey == b.key).toList();
+      final aptIndex = ApartmentIndex3D.of(allApartments);
 
       // ==========================================
       // 1. FRONT FACADE (+Z face)
@@ -356,7 +396,7 @@ class Complex3DPainter {
         const winH = 6.4;
         final colSpacing = bWidth / (cols + 1);
 
-        for (int f = 1; f < floors; f++) {
+        for (int f = 1; f < floors; f += floorStep) {
           final floorY = elevation + plinthHeight + (f * floorHeight) - 2.5;
 
           // Horizontal floor slab line
@@ -382,7 +422,7 @@ class Complex3DPainter {
               ..close();
 
             if (isNightMode) {
-              final fApts = bApts.where((a) => a.floor == f).toList();
+              final fApts = aptIndex.onFloor(b, f);
               final isSold = fApts.isNotEmpty
                   ? (fApts[(c - 1) % fApts.length].status == ApartmentStatus.sold ||
                       fApts[(c - 1) % fApts.length].status == ApartmentStatus.booked)
@@ -391,8 +431,12 @@ class Complex3DPainter {
               if (isSold) {
                 final warmColor = (f + c) % 2 == 0 ? const Color(0xFFFFD166) : const Color(0xFFFFB703);
                 final glowPaint = Paint()
-                  ..color = warmColor.withValues(alpha: 0.45)
-                  ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+                  ..color = warmColor.withValues(alpha: 0.35)
+                  // Ореол обводкой, а не blur: blur на каждое окно — сотни
+                  // проходов размытия за кадр в ночном режиме.
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 3.0
+                  ..strokeJoin = StrokeJoin.round;
                 canvas.drawPath(path, glowPaint);
 
                 final litPaint = Paint()
@@ -553,7 +597,7 @@ class Complex3DPainter {
         const winH = 6.4;
         final sideSpacing = bDepth / (sideCols + 1);
 
-        for (int f = 1; f < floors; f++) {
+        for (int f = 1; f < floors; f += floorStep) {
           final floorY = elevation + plinthHeight + (f * floorHeight) - 2.5;
 
           // Horizontal floor line on side
@@ -573,7 +617,7 @@ class Complex3DPainter {
             final path = Path()..moveTo(p0.dx, p0.dy)..lineTo(p1.dx, p1.dy)..lineTo(p2.dx, p2.dy)..lineTo(p3.dx, p3.dy)..close();
 
             if (isNightMode) {
-              final fApts = bApts.where((a) => a.floor == f).toList();
+              final fApts = aptIndex.onFloor(b, f);
               final isSold = fApts.isNotEmpty
                   ? (fApts[(c - 1) % fApts.length].status == ApartmentStatus.sold ||
                       fApts[(c - 1) % fApts.length].status == ApartmentStatus.booked)
@@ -582,8 +626,12 @@ class Complex3DPainter {
               if (isSold) {
                 final warmColor = (f + c) % 2 == 0 ? const Color(0xFFFFD166) : const Color(0xFFFFB703);
                 final glowPaint = Paint()
-                  ..color = warmColor.withValues(alpha: 0.45)
-                  ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+                  ..color = warmColor.withValues(alpha: 0.35)
+                  // Ореол обводкой, а не blur: blur на каждое окно — сотни
+                  // проходов размытия за кадр в ночном режиме.
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 3.0
+                  ..strokeJoin = StrokeJoin.round;
                 canvas.drawPath(path, glowPaint);
 
                 final litPaint = Paint()
@@ -607,6 +655,7 @@ class Complex3DPainter {
 
   /// Night Architectural Facade Lighting: vertical LED strip beams and roofline contour glow
   static void _renderNightFacadeLighting({
+    int? onlyIndex,
     required Canvas canvas,
     required Size size,
     required Camera3D camera,
@@ -628,8 +677,9 @@ class Complex3DPainter {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5);
 
     for (int i = 0; i < buildings.length; i++) {
+      if (onlyIndex != null && i != onlyIndex) continue;
       final b = buildings[i];
-      final floors = b.getEffectiveFloorCount(allApartments).clamp(1, 40);
+      final floors = ApartmentIndex3D.of(allApartments).effectiveFloorCount(b).clamp(1, 999);
       final double totalHeight = floors * floorHeight;
 
       final double progress = buildings.length > 1 ? i / (buildings.length - 1) : 0.5;

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/painters/poly_3d.dart';
 import 'package:crm_task_manager/screens/chess_grid_v2/model3d/vector_3d.dart';
@@ -9,11 +11,19 @@ class Apartment3DRenderInfo {
   final Rect hitBounds;
   final bool isSelected;
 
+  /// Верхняя грань квартиры на экране: грани не перекрываются, тап точный.
+  final Path? hitPath;
+
+  /// Можно ли показать подпись номера (ячейка на экране достаточно широкая).
+  final bool showLabel;
+
   const Apartment3DRenderInfo({
     required this.apartment,
     required this.badgePosition,
     required this.hitBounds,
     required this.isSelected,
+    this.hitPath,
+    this.showLabel = true,
   });
 }
 
@@ -25,6 +35,52 @@ class Parking3DRenderInfo {
     required this.spot,
     required this.hitBounds,
   });
+}
+
+/// Сетка плана этажа: при большом числе квартир плита растёт, а ячейка не
+/// становится меньше [minCell] (раньше от ~120 квартир размер уходил в минус).
+class FloorPlanLayout {
+  static const double baseSlabWidth = 148.0;
+  static const double baseSlabDepth = 138.0;
+  static const double gap = 6.0;
+  static const double minCell = 24.0;
+
+  final int cols;
+  final int rows;
+  final double aptW;
+  final double aptD;
+  final double slabWidth;
+  final double slabDepth;
+
+  const FloorPlanLayout._(this.cols, this.rows, this.aptW, this.aptD,
+      this.slabWidth, this.slabDepth);
+
+  factory FloorPlanLayout.forCount(int count) {
+    if (count <= 0) {
+      return const FloorPlanLayout._(1, 1, 58, 52, baseSlabWidth, baseSlabDepth);
+    }
+    final cols = count <= 2
+        ? count
+        : count <= 8
+            ? 4
+            : count <= 36
+                ? 6
+                : (math.sqrt(count * 1.1)).ceil();
+    final rows = (count / cols).ceil();
+    var aptW = ((baseSlabWidth - 20) - gap * (cols - 1)) / cols;
+    var aptD = ((baseSlabDepth - 20) - gap * (rows - 1)) / rows;
+    if (aptW < minCell) aptW = minCell;
+    if (aptD < minCell) aptD = minCell;
+    final slabWidth = math.max(baseSlabWidth, cols * aptW + gap * (cols - 1) + 20);
+    final slabDepth = math.max(baseSlabDepth, rows * aptD + gap * (rows - 1) + 20);
+    return FloorPlanLayout._(cols, rows, aptW, aptD, slabWidth, slabDepth);
+  }
+
+  /// Во сколько раз отдалить камеру, чтобы план целиком влез в экран.
+  double get fitScale {
+    final k = math.max(slabWidth / baseSlabWidth, slabDepth / baseSlabDepth);
+    return k <= 1 ? 1 : 1 / k;
+  }
 }
 
 /// Renders Level 4: 3D Volumetric Architectural Floor Plan (Media 4 in Web)
@@ -54,9 +110,10 @@ class FloorPlan3DPainter {
     final result = <Apartment3DRenderInfo>[];
     final allPolys = <Poly3D>[];
 
+    final layout = FloorPlanLayout.forCount(floorApartments.length);
     // Main floor foundation plate dimensions matching Three.js Web (Media 4)
-    const double slabWidth = 148.0;
-    const double slabDepth = 138.0;
+    final double slabWidth = layout.slabWidth;
+    final double slabDepth = layout.slabDepth;
     const double slabThickness = 8.5;
 
     // 1. Foundation Slab (White horizontal architectural concrete plate with chamfer)
@@ -86,11 +143,11 @@ class FloorPlan3DPainter {
 
     if (displayUnits.isNotEmpty) {
       final count = displayUnits.length;
-      final cols = count <= 2 ? count : (count <= 8 ? 4 : 6);
-      final rows = (count / cols).ceil();
-      const gap = 6.0;
-      aptW = ((slabWidth - 20) - gap * (cols - 1)) / cols;
-      aptD = ((slabDepth - 20) - gap * (rows - 1)) / rows;
+      final cols = layout.cols;
+      final rows = layout.rows;
+      const gap = FloorPlanLayout.gap;
+      aptW = layout.aptW;
+      aptD = layout.aptD;
       for (var i = 0; i < count; i++) {
         final col = i % cols;
         final row = i ~/ cols;
@@ -156,18 +213,23 @@ class FloorPlan3DPainter {
       final badgePoint = Vector3D(pos.x, slabThickness + aptH + 0.5, pos.z);
       final badgeScreenPos = camera.project(badgePoint, size);
 
-      // Hit area for tapping
-      final hitRect = Rect.fromCenter(
-        center: badgeScreenPos,
-        width: aptW * camera.zoom * 0.95,
-        height: aptD * camera.zoom * 0.85,
-      );
+      // Зона тапа — спроецированная верхняя грань (учитывает наклон и
+      // перспективу; соседние грани не перекрываются).
+      final topY = slabThickness + aptH;
+      final c0 = camera.project(Vector3D(pos.x - aptW / 2, topY, pos.z - aptD / 2), size);
+      final c1 = camera.project(Vector3D(pos.x + aptW / 2, topY, pos.z - aptD / 2), size);
+      final c2 = camera.project(Vector3D(pos.x + aptW / 2, topY, pos.z + aptD / 2), size);
+      final c3 = camera.project(Vector3D(pos.x - aptW / 2, topY, pos.z + aptD / 2), size);
+      final hitPath = Path()..addPolygon([c0, c1, c2, c3], true);
+      final hitRect = hitPath.getBounds();
 
       result.add(Apartment3DRenderInfo(
         apartment: apt,
         badgePosition: badgeScreenPos,
         hitBounds: hitRect,
         isSelected: isSelected,
+        hitPath: hitPath,
+        showLabel: isSelected || hitRect.width >= 40,
       ));
     }
 

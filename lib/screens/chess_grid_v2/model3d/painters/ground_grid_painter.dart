@@ -668,7 +668,7 @@ class GroundGridPainter {
 
     // Coordinate text
     final textSpan = TextSpan(
-      text: '📍 ${lat.toStringAsFixed(4)}° N, ${lng.toStringAsFixed(4)}° E\nМАСШТАБ 1:500',
+      text: '📍 ${lat.toStringAsFixed(4)}° N, ${lng.toStringAsFixed(4)}° E',
       style: TextStyle(
         fontFamily: 'Gilroy',
         fontSize: 9.5,
