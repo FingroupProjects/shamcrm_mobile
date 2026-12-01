@@ -616,6 +616,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
   bool _changed = false;
   String? _downloading;
   bool _openingInstallmentContract = false;
+  bool _canReadContracts = false;
 
   int get _orderId => int.tryParse(widget.item['order_id']?.toString() ?? '') ?? 0;
 
@@ -641,15 +642,19 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       }
       List<Map<String, dynamic>> contracts = const [];
       String? contractsError;
-      try {
-        contracts = await _api.getOrderContracts(_orderId);
-      } catch (e) {
-        contractsError = e.toString().replaceFirst('Exception: ', '');
+      final canReadContracts = await _api.hasPermission('contract.read');
+      if (canReadContracts) {
+        try {
+          contracts = await _api.getOrderContracts(_orderId);
+        } catch (e) {
+          contractsError = e.toString().replaceFirst('Exception: ', '');
+        }
       }
       final staff = await _loadStaff();
       if (!mounted) return;
       setState(() {
         _data = data;
+        _canReadContracts = canReadContracts;
         _contracts = contracts;
         _contractsError = contractsError;
         _staff = staff;
@@ -891,8 +896,10 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
                             padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                             children: [
                               _metrics(colors, data, down),
-                              const SizedBox(height: 12),
-                              _contractsBlock(colors),
+                              if (_canReadContracts) ...[
+                                const SizedBox(height: 12),
+                                _contractsBlock(colors),
+                              ],
                               // const SizedBox(height: 12),
                               // _notices(colors, lines, data: data, down: down),
                               const SizedBox(height: 12),

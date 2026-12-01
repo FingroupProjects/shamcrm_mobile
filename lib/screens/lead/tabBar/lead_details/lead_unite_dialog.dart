@@ -23,6 +23,35 @@ class _LeadUniteDialogState extends State<LeadUniteDialog> {
   LeadData? _selectedLead;
   bool _isSubmitting = false;
 
+  bool _isUniteSuccess(Map<String, dynamic> result) {
+    final payload = result['result'];
+    if (payload is String && payload.toLowerCase() == 'success') {
+      return true;
+    }
+
+    final errors = result['errors'];
+    final hasErrors = errors is String
+        ? errors.trim().isNotEmpty
+        : errors is List
+            ? errors.isNotEmpty
+            : errors is Map
+                ? errors.isNotEmpty
+                : errors != null;
+
+    return payload != null && !hasErrors;
+  }
+
+  String _uniteErrorMessage(Map<String, dynamic> result) {
+    final message = result['message']?.toString().trim();
+    if (message != null && message.isNotEmpty) return message;
+
+    final errors = result['errors'];
+    if (errors is String && errors.trim().isNotEmpty) return errors.trim();
+    if (errors is List && errors.isNotEmpty) return errors.first.toString();
+
+    return AppLocalizations.of(context)!.translate('lead_merge_error');
+  }
+
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -78,15 +107,12 @@ class _LeadUniteDialogState extends State<LeadUniteDialog> {
 
       if (!mounted) return;
 
-      if (result['result']?.toString().toLowerCase() == 'success') {
+      if (_isUniteSuccess(result)) {
         Navigator.of(context).pop(true);
         return;
       }
 
-      _showError(
-        result['message']?.toString() ??
-            AppLocalizations.of(context)!.translate('lead_merge_error'),
-      );
+      _showError(_uniteErrorMessage(result));
     } catch (e) {
       if (!mounted) return;
       _showError(

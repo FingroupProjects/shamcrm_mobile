@@ -1403,7 +1403,15 @@ class ResidentialComplex {
   Map<String, dynamic> toUpdateJson() {
     return {
       'name': name,
+      'address': address,
+      'latitude': lat.toString(),
+      'longitude': lng.toString(),
       'number_of_buildings': buildingCount,
+      'sales_department_address': salesOffice.address,
+      'sales_department_mail': salesOffice.email,
+      'sales_department_phone': salesOffice.phone,
+      'start_time': startTime ?? '09:00',
+      'end_time': endTime ?? '18:00',
     };
   }
 

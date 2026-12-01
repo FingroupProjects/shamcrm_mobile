@@ -101,9 +101,10 @@ class _SalaryAccrualDetailsState extends State<SalaryAccrualDetails> {
     final colors = context.appColors;
     final l10n = AppLocalizations.of(context)!;
     final approved = _document.approved == 1;
-    final date = _document.documentDate == null
+    final created = _document.createdAt?.toLocal();
+    final date = created == null
         ? '—'
-        : DateFormat('dd.MM.yyyy HH:mm').format(_document.documentDate!);
+        : DateFormat('dd.MM.yyyy HH:mm').format(created);
 
     return PopScope(
       canPop: !_busy,
@@ -132,24 +133,46 @@ class _SalaryAccrualDetailsState extends State<SalaryAccrualDetails> {
             ),
           ),
           actions: [
-            if (widget.canUpdate && !approved)
-              IconButton(
-                onPressed: () async {
-                  final saved = await Navigator.push<bool>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          SalaryAccrualFormScreen(document: _document),
+            if (widget.canUpdate || widget.canDelete)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.canUpdate)
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      tooltip: l10n.translate('edit'),
+                      onPressed: () async {
+                        final saved = await Navigator.push<bool>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                SalaryAccrualFormScreen(document: _document),
+                          ),
+                        );
+                        if (saved == true && mounted) Navigator.pop(context, true);
+                      },
+                      icon: Image.asset(
+                        'assets/icons/edit.png',
+                        width: 24,
+                        height: 24,
+                        color: colors.iconPrimary,
+                      ),
                     ),
-                  );
-                  if (saved == true && mounted) Navigator.pop(context, true);
-                },
-                icon: Icon(Icons.edit, color: colors.iconPrimary),
-              ),
-            if (widget.canDelete && !approved)
-              IconButton(
-                onPressed: _busy ? null : _delete,
-                icon: Icon(Icons.delete_outline, color: colors.error),
+                  if (widget.canDelete)
+                    IconButton(
+                      padding: const EdgeInsets.only(right: 8),
+                      constraints: const BoxConstraints(),
+                      tooltip: l10n.translate('delete'),
+                      onPressed: _busy ? null : _delete,
+                      icon: Image.asset(
+                        'assets/icons/delete.png',
+                        width: 24,
+                        height: 24,
+                        color: colors.iconPrimary,
+                      ),
+                    ),
+                ],
               ),
           ],
         ),
@@ -170,7 +193,11 @@ class _SalaryAccrualDetailsState extends State<SalaryAccrualDetails> {
                   onPressed: _busy ? () {} : () => _approve(!approved),
                 ),
               ),
-            _row(l10n.translate('date').replaceAll(':', ''), date),
+            _row(l10n.translate('created_at'), date),
+            _row(
+              l10n.translate('author'),
+              _document.authorName.isEmpty ? '—' : _document.authorName,
+            ),
             _row(l10n.translate('salary_month'), formatSalaryMonth(_document.month, l10n.translate)),
             _row(l10n.translate('employees'), '${_document.items.length}'),
             _row(l10n.translate('amount'), formatSalaryMoney(_document.payableSum)),
@@ -181,7 +208,7 @@ class _SalaryAccrualDetailsState extends State<SalaryAccrualDetails> {
             if ((_document.comment ?? '').trim().isNotEmpty)
               _row(l10n.translate('note'), _document.comment!),
             const SizedBox(height: 8),
-            for (final item in _document.items) _employeeCard(item),
+            for (final item in _document.items) _employeeTable(item),
           ],
         ),
       ),
@@ -223,38 +250,208 @@ class _SalaryAccrualDetailsState extends State<SalaryAccrualDetails> {
     );
   }
 
-  Widget _employeeCard(SalaryAccrualItem item) {
+  Widget _employeeTable(SalaryAccrualItem item) {
     final colors = context.appColors;
     final l10n = AppLocalizations.of(context)!;
+    final columns = <({String label, String value, double width})>[
+      (
+        label: l10n.translate('salary_worked_days'),
+        value: formatSalaryMoney(item.workedDays).replaceAll(',00', ''),
+        width: 112,
+      ),
+      (
+        label: l10n.translate('salary_base'),
+        value: formatSalaryMoney(item.salary),
+        width: 120,
+      ),
+      (
+        label: l10n.translate('salary_bonus'),
+        value: formatSalaryMoney(item.bonus),
+        width: 112,
+      ),
+      (
+        label: l10n.translate('salary_premium'),
+        value: formatSalaryMoney(item.premium),
+        width: 112,
+      ),
+      (
+        label: l10n.translate('salary_other'),
+        value: formatSalaryMoney(item.other),
+        width: 112,
+      ),
+      (
+        label: l10n.translate('salary_fine'),
+        value: formatSalaryMoney(item.fine),
+        width: 112,
+      ),
+    ];
+    final tableWidth = columns.fold<double>(0, (sum, column) => sum + column.width);
+    final name = item.employeeName.isEmpty
+        ? l10n.translate('employee')
+        : item.employeeName;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: colors.surfaceElevated,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+            child: Text(
+              name,
+              style: TextStyle(
+                fontFamily: 'Gilroy',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+            child: Container(
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: colors.fieldBorder),
+              ),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                color: colors.surfacePrimary,
+              ),
+                child: SizedBox(
+                  height: 76,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: tableWidth,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 34,
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < columns.length; i++)
+                                  _gridCell(
+                                    width: columns[i].width,
+                                    header: true,
+                                    last: i == columns.length - 1,
+                                    child: Text(
+                                      columns[i].label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontFamily: 'Gilroy',
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(
+                            height: 42,
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < columns.length; i++)
+                                  _gridCell(
+                                    width: columns[i].width,
+                                    last: i == columns.length - 1,
+                                    bottom: false,
+                                    child: Text(
+                                      columns[i].value,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontFamily: 'Gilroy',
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: colors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ),
+          ),
+          _summaryLine(l10n.translate('salary_total'), formatSalaryMoney(item.totalAccrued)),
+          _summaryLine(l10n.translate('salary_payable'), formatSalaryMoney(item.payable)),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _gridCell({
+    required double width,
+    required Widget child,
+    bool header = false,
+    bool last = false,
+    bool bottom = true,
+  }) {
+    final colors = context.appColors;
+    return Container(
+      width: width,
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: header ? colors.surfaceAccent : colors.surfacePrimary,
+        border: Border(
+          right: last
+              ? BorderSide.none
+              : BorderSide(color: colors.fieldBorder),
+          bottom: bottom
+              ? BorderSide(color: colors.fieldBorder)
+              : BorderSide.none,
+        ),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _summaryLine(String label, String value) {
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Row(
+        children: [
           Text(
-            item.employeeName.isEmpty ? l10n.translate('employee') : item.employeeName,
+            label,
             style: TextStyle(
               fontFamily: 'Gilroy',
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: colors.textSecondary,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'Gilroy',
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
               color: colors.textPrimary,
             ),
           ),
-          const SizedBox(height: 8),
-          _row(l10n.translate('salary_worked_days'), formatSalaryMoney(item.workedDays).replaceAll(',00', '')),
-          _row(l10n.translate('salary_base'), formatSalaryMoney(item.salary)),
-          _row(l10n.translate('salary_bonus'), formatSalaryMoney(item.bonus)),
-          _row(l10n.translate('salary_premium'), formatSalaryMoney(item.premium)),
-          _row(l10n.translate('salary_other'), formatSalaryMoney(item.other)),
-          _row(l10n.translate('salary_fine'), formatSalaryMoney(item.fine)),
-          _row(l10n.translate('salary_total'), formatSalaryMoney(item.totalAccrued)),
-          _row(l10n.translate('salary_payable'), formatSalaryMoney(item.payable)),
         ],
       ),
     );

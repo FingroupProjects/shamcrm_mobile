@@ -43,8 +43,10 @@ import 'package:crm_task_manager/screens/empty_screen.dart';
 import 'package:crm_task_manager/screens/no_access_screen.dart';
 import 'package:crm_task_manager/screens/lead/lead_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/screens/chess_grid/chess_grid_access.dart';
 import 'package:crm_task_manager/screens/chess_grid/chess_grid_screen.dart';
-import 'package:crm_task_manager/screens/chess_grid_v2/chess_grid_v2_screen.dart';
+// Шахматка 2 больше не нужна в меню.
+// import 'package:crm_task_manager/screens/chess_grid_v2/chess_grid_v2_screen.dart';
 import 'package:crm_task_manager/screens/profile/profile_screen.dart';
 import 'package:crm_task_manager/screens/sip/sip_screen.dart';
 import 'package:crm_task_manager/screens/task/task_screen.dart';
@@ -616,13 +618,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         targetIndexGroup1 = i;
         debugPrint('HomeScreen: Found chess_grid at index $i');
         break;
-      } else if ((screenIdentifier == 'chess_grid_v2' ||
-              screenIdentifier == 'shahmatka_2') &&
-          widget is ChessGridV2Screen) {
-        targetIndexGroup1 = i;
-        debugPrint('HomeScreen: Found chess_grid_v2 at index $i');
-        break;
       }
+      // Шахматка 2 отключена.
+      // else if ((screenIdentifier == 'chess_grid_v2' ||
+      //         screenIdentifier == 'shahmatka_2') &&
+      //     widget is ChessGridV2Screen) {
+      //   targetIndexGroup1 = i;
+      //   debugPrint('HomeScreen: Found chess_grid_v2 at index $i');
+      //   break;
+      // }
     }
 
     // Ищем экран в группе 2 (Orders, Online Store)
@@ -1259,17 +1263,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
     }
 
-    widgetsGroup1.add(const ChessGridScreen());
-    titleKeysGroup1.add('appbar_chess_grid');
-    navBarTitleKeysGroup1.add('appbar_chess_grid');
-    activeIconsGroup1.add('assets/icons/MyNavBar/chess_grid_ON.png');
-    inactiveIconsGroup1.add('assets/icons/MyNavBar/chess_grid_OFF.png');
+    final canOpenChess = ChessGridAccess.modulePermissionKeys.any(hasPermission);
+    if (canOpenChess) {
+      widgetsGroup1.add(const ChessGridScreen());
+      titleKeysGroup1.add('appbar_chess_grid');
+      navBarTitleKeysGroup1.add('appbar_chess_grid');
+      activeIconsGroup1.add('assets/icons/MyNavBar/chess_grid_ON.png');
+      inactiveIconsGroup1.add('assets/icons/MyNavBar/chess_grid_OFF.png');
+    }
 
-    widgetsGroup1.add(const ChessGridV2Screen());
-    titleKeysGroup1.add('appbar_chess_grid_v2');
-    navBarTitleKeysGroup1.add('appbar_chess_grid_v2');
-    activeIconsGroup1.add('assets/icons/MyNavBar/chess_ON.png');
-    inactiveIconsGroup1.add('assets/icons/MyNavBar/chess_OFF.png');
+    // Шахматка 2 отключена, в меню остаётся только Шахматка 1.
+    // widgetsGroup1.add(const ChessGridV2Screen());
+    // titleKeysGroup1.add('appbar_chess_grid_v2');
+    // navBarTitleKeysGroup1.add('appbar_chess_grid_v2');
+    // activeIconsGroup1.add('assets/icons/MyNavBar/chess_ON.png');
+    // inactiveIconsGroup1.add('assets/icons/MyNavBar/chess_OFF.png');
 
     // ✅ ИСПРАВЛЕНИЕ: Если нет экранов вообще - показываем экран с сообщением об отсутствии доступа
     // НО только если это не сетевая ошибка (при сетевой ошибке используем сохраненные permissions)
@@ -1463,7 +1471,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 : SizedBox(
                     // 24 сверху — мягкий переход, под ним сами кнопки.
                     // Карточки проезжают под этой зоной, жёсткой линии нет.
-                    height: 84 + MediaQuery.of(context).viewPadding.bottom,
+                    height: 84 + MediaQuery.viewPaddingOf(context).bottom,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [

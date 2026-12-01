@@ -6,6 +6,7 @@ import 'package:crm_task_manager/page_2/goods/goods_screen.dart';
 import 'package:crm_task_manager/page_2/order/order_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/screens/profile/profile_screen.dart';
+import 'package:crm_task_manager/utils/nav_list_padding.dart';
 import 'package:flutter/material.dart';
 
 // OnlineStoreScreen - главная страница онлайн магазина
@@ -268,7 +269,10 @@ class _OnlineStoreScreenState extends State<OnlineStoreScreen> {
                   : Container(
                       color: const Color(0xffF8F9FB),
                       child: ListView(
-                        padding: const EdgeInsets.all(16),
+                        padding: paddingAboveNav(
+                          context,
+                          base: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        ),
                         children: [
                           // Заголовок секции
                           Container(

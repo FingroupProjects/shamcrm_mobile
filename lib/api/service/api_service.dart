@@ -86,6 +86,7 @@ import 'package:crm_task_manager/screens/analytics/models/top_selling_products_m
 import 'package:crm_task_manager/screens/analytics/models/users_chart_model.dart';
 import 'package:crm_task_manager/screens/analytics/models/completed_tasks_model.dart';
 import 'package:crm_task_manager/screens/analytics/models/telephony_events_model.dart';
+import 'package:crm_task_manager/screens/analytics/models/refusal_reasons_model.dart';
 import 'package:crm_task_manager/screens/analytics/models/replies_messages_model.dart';
 import 'package:crm_task_manager/screens/analytics/models/task_stats_by_project_model.dart';
 import 'package:crm_task_manager/screens/analytics/models/connected_accounts_model.dart';

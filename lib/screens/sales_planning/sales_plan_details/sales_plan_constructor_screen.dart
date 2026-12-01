@@ -336,8 +336,9 @@ class _SalesPlanConstructorScreenState
   Future<void> _save() async {
     final t = AppLocalizations.of(context)!;
     final allowed = await _api.hasPermission(
-      _isEdit ? 'planning.update' : 'planning.create',
-    );
+          _isEdit ? 'planning.update' : 'planning.create',
+        ) ||
+        (_isEdit && await _api.hasPermission('kpi.plan.update'));
     if (!mounted) return;
     if (!allowed) {
       showCustomSnackBar(

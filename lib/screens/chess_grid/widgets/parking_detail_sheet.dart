@@ -6,17 +6,20 @@ import 'package:flutter/material.dart';
 class ParkingDetailSheet extends StatelessWidget {
   final ParkingSpot spot;
   final VoidCallback onCreateOrder;
+  final bool canBook;
 
   const ParkingDetailSheet({
     super.key,
     required this.spot,
     required this.onCreateOrder,
+    this.canBook = false,
   });
 
   static Future<void> show({
     required BuildContext context,
     required ParkingSpot spot,
     required VoidCallback onCreateOrder,
+    bool canBook = false,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -25,6 +28,7 @@ class ParkingDetailSheet extends StatelessWidget {
       builder: (ctx) => ParkingDetailSheet(
         spot: spot,
         onCreateOrder: onCreateOrder,
+        canBook: canBook,
       ),
     );
   }
@@ -193,6 +197,9 @@ class ParkingDetailSheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 22),
+                  if (!canBook)
+                    const SizedBox.shrink()
+                  else
                   SizedBox(
                     width: double.infinity,
                     height: 50,

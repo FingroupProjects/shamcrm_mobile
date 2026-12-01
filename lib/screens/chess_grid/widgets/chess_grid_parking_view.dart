@@ -7,12 +7,12 @@ import 'package:flutter/material.dart';
 
 class ChessGridParkingView extends StatelessWidget {
   final ChessGridController controller;
-  final VoidCallback onAddParking;
+  final VoidCallback? onAddParking;
 
   const ChessGridParkingView({
     super.key,
     required this.controller,
-    required this.onAddParking,
+    this.onAddParking,
   });
 
   @override
@@ -39,6 +39,7 @@ class ChessGridParkingView extends StatelessWidget {
                   color: colors.textPrimary,
                 ),
               ),
+              if (onAddParking != null)
               ElevatedButton.icon(
                 onPressed: onAddParking,
                 icon: const Icon(Icons.add, size: 16),
@@ -102,7 +103,9 @@ class ChessGridParkingView extends StatelessWidget {
         onTap: () => ParkingDetailSheet.show(
           context: context,
           spot: spot,
+          canBook: controller.access.canBookApartment,
           onCreateOrder: () {
+            if (!controller.access.canBookApartment) return;
             OrderCreateSheet.show(context: context, parking: spot);
           },
         ),
@@ -239,6 +242,7 @@ class ChessGridParkingView extends StatelessWidget {
                     color: colors.textPrimary,
                   ),
                 ),
+                if (controller.access.canBookApartment)
                 ElevatedButton(
                   onPressed: isAvailable
                       ? () => OrderCreateSheet.show(context: context, parking: spot)

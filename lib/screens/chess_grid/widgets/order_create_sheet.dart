@@ -22,8 +22,8 @@ import 'package:crm_task_manager/models/page_2/order_status_model.dart' as order
 import 'package:crm_task_manager/models/page_2/supplier_model.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/chess_deal_goods_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
-import 'package:crm_task_manager/screens/chess_grid/widgets/payment_schedule_sheet.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_details/lead_with_manager.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details/add_custom_directory_dialog.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details/custom_field_model.dart' as crm_fields;
@@ -234,6 +234,8 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
   String? _firstMissingField;
   int _fieldErrorPulse = 0;
 
+  Apartment? _apartment;
+
   String _formatDateForUi(dynamic raw) {
     if (raw == null) return '';
     final str = raw.toString().trim();
@@ -267,7 +269,8 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
   @override
   void initState() {
     super.initState();
-    final apt = widget.apartment;
+    _apartment = widget.apartment;
+    final apt = _apartment;
     final park = widget.parking;
 
     if (apt != null) {
@@ -1249,21 +1252,6 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                 hasError: _missingFields.contains('firstPayment'),
               ),
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _openSchedulePreview,
-                child: Text(
-                  'График платежей',
-                  style: TextStyle(
-                    fontFamily: 'Gilroy',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    color: colors.buttonPrimaryBg,
-                  ),
-                ),
-              ),
-            ),
           ],
         );
       default:
@@ -1413,7 +1401,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final apt = widget.apartment;
+    final apt = _apartment;
     final park = widget.parking;
 
     final unitTitle = apt != null
@@ -1510,6 +1498,10 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (widget.isEdit && widget.parking == null) ...[
+                    _buildApartmentPicker(colors),
+                    const SizedBox(height: 16),
+                  ],
                   ..._visibleDealFields(colors),
                   const SizedBox(height: 8),
                   _buildFileAttachment(colors),
@@ -1526,6 +1518,224 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  String? _existingGoodName() {
+    final order = widget.existingOrder;
+    if (order == null || order.goods.isEmpty) return null;
+    final name = order.goods.first.getCorrectGoodName().trim();
+    return name.isEmpty ? null : name;
+  }
+
+  void _applyApartment(Apartment apartment) {
+    final price = apartment.totalPrice > 0
+        ? apartment.totalPrice
+        : apartment.pricePerSqm * apartment.totalArea;
+    _apartment = apartment;
+    _totalArea = apartment.totalArea;
+    _totalPrice = price;
+    final sqPrice = apartment.pricePerSqm > 0
+        ? apartment.pricePerSqm
+        : (_totalArea > 0 ? price / _totalArea : 0.0);
+    _pricePerSqmController.text = sqPrice > 0 ? sqPrice.toStringAsFixed(0) : '';
+    _totalAreaController.text =
+        _totalArea > 0 ? '${_totalArea.toStringAsFixed(1)} м²' : '';
+    _totalPriceController.text = _totalPrice > 0 ? _totalPrice.toStringAsFixed(0) : '';
+    _recalculateInstallment();
+  }
+
+  Future<void> _pickApartment() async {
+    final apartment = await ChessDealGoodsSheet.show(context);
+    if (apartment == null || !mounted) return;
+    setState(() => _applyApartment(apartment));
+  }
+
+  Widget _buildApartmentPicker(dynamic colors) {
+    final apartment = _apartment;
+    final price = apartment == null
+        ? _totalPrice
+        : (apartment.totalPrice > 0
+            ? apartment.totalPrice
+            : apartment.pricePerSqm * apartment.totalArea);
+    final place = apartment == null
+        ? ''
+        : [
+            if (apartment.buildingName.trim().isNotEmpty) apartment.buildingName,
+            'подъезд ${apartment.entrance}',
+            if (apartment.floor > 0) 'этаж ${apartment.floor}',
+          ].join(' · ');
+    final existingGoodName = _existingGoodName();
+    final hasSelected = apartment != null || existingGoodName != null;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _pickApartment,
+        borderRadius: BorderRadius.circular(22),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: colors.surfaceElevated,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: hasSelected
+                  ? colors.buttonPrimaryBg
+                  : colors.buttonPrimaryBg.withValues(alpha: 0.35),
+              width: hasSelected ? 1.5 : 1,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: colors.buttonPrimaryBg.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Icon(
+                    Icons.apartment_rounded,
+                    color: colors.buttonPrimaryBg,
+                    size: 32,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: apartment != null
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Квартира № ${apartment.displayNumber}',
+                              style: TextStyle(
+                                fontFamily: 'Gilroy',
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            if (place.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                place,
+                                style: TextStyle(
+                                  fontFamily: 'Gilroy',
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                if (apartment.rooms > 0)
+                                  _apartmentChip(colors, '${apartment.rooms} комн.'),
+                                if (apartment.totalArea > 0)
+                                  _apartmentChip(
+                                    colors,
+                                    '${apartment.totalArea.toStringAsFixed(1)} м²',
+                                  ),
+                                _apartmentChip(colors, apartment.status.labelRu),
+                                if (price > 0)
+                                  _apartmentChip(colors, price.toStringAsFixed(0), accent: true),
+                              ],
+                            ),
+                          ],
+                        )
+                      : hasSelected
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  existingGoodName ?? 'Квартира',
+                                  style: TextStyle(
+                                    fontFamily: 'Gilroy',
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.textPrimary,
+                                  ),
+                                ),
+                                if (_totalPrice > 0) ...[
+                                  const SizedBox(height: 8),
+                                  _apartmentChip(
+                                    colors,
+                                    _totalPrice.toStringAsFixed(0),
+                                    accent: true,
+                                  ),
+                                ],
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Квартира',
+                                  style: TextStyle(
+                                    fontFamily: 'Gilroy',
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'ЖК, корпус, подъезд и квартира',
+                                  style: TextStyle(
+                                    fontFamily: 'Gilroy',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  children: [
+                    Icon(Icons.chevron_right_rounded, color: colors.buttonPrimaryBg, size: 28),
+                    Text(
+                      hasSelected ? 'Изменить' : 'Выбрать',
+                      style: TextStyle(
+                        fontFamily: 'Gilroy',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: colors.buttonPrimaryBg,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _apartmentChip(dynamic colors, String text, {bool accent = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: accent
+            ? colors.buttonPrimaryBg.withValues(alpha: 0.12)
+            : colors.fieldBg,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontFamily: 'Gilroy',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: accent ? colors.buttonPrimaryBg : colors.textPrimary,
+        ),
       ),
     );
   }
@@ -1694,36 +1904,6 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
           ),
       ],
     );
-  }
-
-  void _openSchedulePreview() {
-    final previewOrder = Order(
-      id: 'Предпросмотр',
-      complexId: widget.apartment?.complexId ?? widget.parking?.complexId ?? 1,
-      apartmentId: widget.apartment?.id,
-      parkingId: widget.parking?.id,
-      buyerName: _ownerFullNameController.text.trim().isNotEmpty
-          ? _ownerFullNameController.text.trim()
-          : 'Собственник',
-      buyerPhone: _formattedPhone.isNotEmpty ? _formattedPhone : _phoneController.text.trim(),
-      buyerEmail: '',
-      manager: _selectedManagerName ?? 'Менеджер',
-      dealType: _selectedDealType,
-      price: _totalPrice,
-      status: OrderStatus.inProgress,
-      paymentDetails: PaymentDetails(
-        downPayment: double.tryParse(_downPaymentController.text) ?? 0,
-        months: int.tryParse(_monthsController.text) ?? 12,
-        installmentSum: _installmentSum,
-        monthlyPayment: _monthlyPayment,
-        schedule: PaymentDetails.generateSchedule(
-          totalInstallmentSum: _installmentSum,
-          months: int.tryParse(_monthsController.text) ?? 0,
-          firstDueDate: _parseUiDate(_firstPaymentDateController.text),
-        ),
-      ),
-    );
-    PaymentScheduleSheet.show(context: context, order: previewOrder);
   }
 
   Future<void> _pickDealFile() async {
@@ -1966,7 +2146,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
       return;
     }
 
-    final apartment = widget.apartment;
+    final apartment = _apartment ?? widget.apartment;
     if (apartment == null) {
       showCustomSnackBar(
         context: context,

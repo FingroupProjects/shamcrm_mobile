@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
+import 'package:crm_task_manager/utils/nav_list_padding.dart';
 import 'package:crm_task_manager/screens/analytics/widgets/chart_shimmer_loader.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/analytics/charts/advertising_roi_chart.dart';
@@ -12,6 +13,7 @@ import 'package:crm_task_manager/screens/analytics/charts/lead_conversion_status
 import 'package:crm_task_manager/screens/analytics/charts/managers_chart.dart';
 import 'package:crm_task_manager/screens/analytics/charts/orders_chart.dart';
 import 'package:crm_task_manager/screens/analytics/charts/products_chart.dart';
+import 'package:crm_task_manager/screens/analytics/charts/refusal_reasons_chart.dart';
 import 'package:crm_task_manager/screens/analytics/charts/replies_messages_chart.dart';
 import 'package:crm_task_manager/screens/analytics/charts/sources_chart.dart';
 import 'package:crm_task_manager/screens/analytics/charts/speed_gauge.dart';
@@ -83,6 +85,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     'advertising_effectiveness': 'Advertising effectiveness (ROI)',
     'conversion_by_statuses': 'Conversion by statuses',
     'calls_by_hour': 'Calls by hour',
+    'refusal_reasons': 'Refusal reasons',
   };
 
   static const List<String> _defaultVisibleChartKeys = [
@@ -538,8 +541,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       'conversion_by_statuses': 'conversion_by_statuses',
       'calls_by_hour': 'calls_by_hour',
       'telephony_and_events_by_hour': 'calls_by_hour',
+      'refusal_reasons': 'refusal_reasons',
+      'reasons_for_refusal': 'refusal_reasons',
+      'reason_for_refusal': 'refusal_reasons',
+      'reason_for_refusals': 'refusal_reasons',
+      'refusals': 'refusal_reasons',
+      'refusal': 'refusal_reasons',
+      'rejection_reasons': 'refusal_reasons',
     };
-    return aliases[key];
+    final alias = aliases[key];
+    if (alias != null) return alias;
+    final normalized = key.toLowerCase();
+    if (normalized.contains('refusal') || normalized.contains('reject')) {
+      return 'refusal_reasons';
+    }
+    return null;
   }
 
   Widget _buildStatsSkeletonCard() {
@@ -726,6 +742,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         case 'calls_by_hour':
           chartWidget = TelephonyByHourChart(
             key: ValueKey('telephony_hour_$_chartsVersion'),
+            title: title,
+          );
+          break;
+        case 'refusal_reasons':
+          chartWidget = RefusalReasonsChart(
+            key: ValueKey('refusal_reasons_$_chartsVersion'),
             title: title,
           );
           break;
@@ -1239,11 +1261,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
           return ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
-              widget.showStatistics ? 0 : horizontalPadding,
-              horizontalPadding,
-              horizontalPadding,
+            padding: paddingAboveNav(
+              context,
+              base: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                widget.showStatistics ? 0 : horizontalPadding,
+                horizontalPadding,
+                0,
+              ),
             ),
             cacheExtent: viewportHeight * 1.2,
             itemCount: salesPlanSlot + statsSlot + chartWidgets.length,

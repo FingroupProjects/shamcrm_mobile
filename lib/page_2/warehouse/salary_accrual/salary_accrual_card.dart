@@ -26,9 +26,10 @@ class SalaryAccrualCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final approved = document.approved == 1;
     final statusColor = approved ? Colors.green : Colors.orange;
-    final date = document.documentDate == null
+    final created = document.createdAt?.toLocal();
+    final date = created == null
         ? '—'
-        : DateFormat('dd.MM.yyyy').format(document.documentDate!);
+        : DateFormat('dd.MM.yyyy').format(created);
 
     return GestureDetector(
       onTap: onTap,
@@ -100,7 +101,17 @@ class SalaryAccrualCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${l10n.translate('date')} $date',
+                    '${l10n.translate('created_at')}: $date',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontFamily: 'Gilroy',
+                      fontWeight: FontWeight.w400,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${l10n.translate('author')}: ${document.authorName.isEmpty ? '—' : document.authorName}',
                     style: TextStyle(
                       fontSize: 14,
                       fontFamily: 'Gilroy',

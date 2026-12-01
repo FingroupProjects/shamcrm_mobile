@@ -233,21 +233,21 @@ extension ApiChatsX on ApiService {
               .map((id) => id.toString())
               .toList();
           for (String executorId in executorIds) {
-            path += '&executor_ids[]=$executorId';
+            path += '&executor_ids=$executorId';
           }
         }
         if (filters['author_ids'] != null &&
             (filters['author_ids'] as List).isNotEmpty) {
           List<int> authorIds = (filters['author_ids'] as List).cast<int>();
           for (int authorId in authorIds) {
-            path += '&author_ids[]=$authorId';
+            path += '&author_ids=$authorId';
           }
         }
         if (filters['project_ids'] != null &&
             (filters['project_ids'] as List).isNotEmpty) {
           List<int> projectIds = (filters['project_ids'] as List).cast<int>();
           for (int projectId in projectIds) {
-            path += '&project_ids[]=$projectId';
+            path += '&project_ids=$projectId';
           }
         }
         if (filters['task_status_ids'] != null &&
@@ -255,7 +255,7 @@ extension ApiChatsX on ApiService {
           List<int> taskStatusIds =
               (filters['task_status_ids'] as List).cast<int>();
           for (int statusId in taskStatusIds) {
-            path += '&task_status_ids[]=$statusId';
+            path += '&task_status_ids=$statusId';
           }
         }
         if (filters['unread_only'] == true) {

@@ -9,10 +9,12 @@ import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizatio
 import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_detail_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_form_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/building_form_sheet.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/chess_delete_dialog.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/complex_add_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_grid_admin_view.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_preview_tooltip.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_grid_catalog_view.dart';
-import 'package:crm_task_manager/screens/chess_grid/widgets/chess_grid_cell.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/chess_matrix_canvas.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_deal_filter_screen.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_grid_filter_dialog.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -67,8 +69,8 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
   final ChessDealFilterHandle _dealFilterHandle = ChessDealFilterHandle();
   bool _dealSearchOpen = false;
   bool _dealFiltersActive = false;
-  double _currentScale = 1.0;
   late ChessViewMode _currentView;
+  bool _toldNoApartmentAccess = false;
   ApartmentStatus? _quickStatusFilter;
   final ChessZoomLevel _zoomLevel = ChessZoomLevel.standard100;
 
@@ -77,31 +79,41 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     super.initState();
     _currentView = widget.initialView;
     _transformationController = TransformationController();
-    _transformationController.addListener(_onScaleChanged);
     _controller = ChessGridController.instance;
     _controller.addListener(_onControllerUpdate);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        _controller.loadAccess();
         _controller.loadComplexDetails(widget.complex.id);
       }
     });
   }
 
-  void _onScaleChanged() {
-    final scale = _transformationController.value.getMaxScaleOnAxis();
-    if ((scale - _currentScale).abs() > 0.05) {
-      if (mounted) {
-        setState(() {
-          _currentScale = scale;
-        });
-      }
-    }
+  bool _isApartmentSurface(ChessViewMode mode) {
+    return mode == ChessViewMode.model3D ||
+        mode == ChessViewMode.matrix ||
+        mode == ChessViewMode.list ||
+        mode == ChessViewMode.parking;
   }
 
   void _onControllerUpdate() {
     if (!mounted) return;
+    final blocked = _controller.accessReady &&
+        !_controller.access.canViewChess &&
+        _isApartmentSurface(_currentView);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {
+        if (blocked) _currentView = ChessViewMode.sections;
+      });
+      if (blocked && !_toldNoApartmentAccess) {
+        _toldNoApartmentAccess = true;
+        showCustomSnackBar(
+          context: context,
+          message: 'Нет доступа к просмотру квартир и шахматки',
+          isSuccess: false,
+        );
+      }
     });
   }
 
@@ -109,7 +121,6 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
   void dispose() {
     _dealSearchController.dispose();
     _dealSearchFocus.dispose();
-    _transformationController.removeListener(_onScaleChanged);
     _transformationController.dispose();
     _controller.removeListener(_onControllerUpdate);
     super.dispose();
@@ -167,7 +178,10 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       child: Scaffold(
       backgroundColor: colors.backgroundPrimary,
       appBar: _buildAppBar(context, complex, building, hasActiveFilter),
-      floatingActionButton: (_currentView == ChessViewMode.matrix || _currentView == ChessViewMode.list)
+      floatingActionButton: (_currentView == ChessViewMode.matrix ||
+                  _currentView == ChessViewMode.list) &&
+              (_controller.access.canCreateApartment ||
+                  _controller.access.canCreateBuilding)
           ? FloatingActionButton.extended(
               onPressed: () => _showQuickCreateMenu(context),
               backgroundColor: colors.buttonPrimaryBg,
@@ -204,7 +218,10 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
               children: [
                 const SizedBox(height: 4),
 
-                if (_currentView == ChessViewMode.sections)
+                if (_isApartmentSurface(_currentView) && !_controller.accessReady)
+                  const Expanded(child: Center(child: CircularProgressIndicator()))
+                else if (_currentView == ChessViewMode.sections ||
+                    (_isApartmentSurface(_currentView) && !_controller.access.canViewChess))
                   Expanded(child: _buildSectionGrid(context))
                 else ...[
                   if (_currentView == ChessViewMode.matrix || _currentView == ChessViewMode.list)
@@ -271,14 +288,16 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
 
   Widget _buildSectionGrid(BuildContext context) {
     final colors = context.appColors;
+    final canViewChess = _controller.accessReady && _controller.access.canViewChess;
     final tiles = <({ChessViewMode mode, String label, IconData icon})>[
-      if (ComplexChessScreen.is3DEnabled)
+      if (canViewChess && ComplexChessScreen.is3DEnabled)
         (mode: ChessViewMode.model3D, label: '3D', icon: Icons.view_in_ar_rounded),
-      (
-        mode: ChessViewMode.matrix,
-        label: context.tr('chess_grid_tab_chess', fallback: 'Шахматка'),
-        icon: Icons.grid_view_rounded,
-      ),
+      if (canViewChess)
+        (
+          mode: ChessViewMode.matrix,
+          label: context.tr('chess_grid_tab_chess', fallback: 'Шахматка'),
+          icon: Icons.grid_view_rounded,
+        ),
       (
         mode: ChessViewMode.orders,
         label: context.tr('chess_grid_tab_orders', fallback: 'Сделки'),
@@ -289,16 +308,19 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         label: 'Платежи',
         icon: Icons.payments_outlined,
       ),
-      (
-        mode: ChessViewMode.admin,
-        label: context.tr('chess_grid_tab_management', fallback: 'Управление'),
-        icon: Icons.domain_add_rounded,
-      ),
-      // (
-      //   mode: ChessViewMode.settings,
-      //   label: context.tr('chess_grid_tab_settings', fallback: 'Настройки'),
-      //   icon: Icons.tune_rounded,
-      // ),
+      if (_controller.access.canOpenAdmin)
+        (
+          mode: ChessViewMode.admin,
+          label: context.tr('chess_grid_tab_management', fallback: 'Управление'),
+          icon: Icons.domain_add_rounded,
+        ),
+      // Колонка «Настройки» скрыта даже при доступе canManageBookingSettings.
+      // if (_controller.access.canManageBookingSettings)
+      //   (
+      //     mode: ChessViewMode.settings,
+      //     label: context.tr('chess_grid_tab_settings', fallback: 'Настройки'),
+      //     icon: Icons.tune_rounded,
+      //   ),
     ];
 
     return LayoutBuilder(
@@ -422,10 +444,12 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
               _currentView = ChessViewMode.matrix;
             });
           },
-          onToggleReserve: (apt) {
-            _controller.toggleApartmentReserve(apt);
-            setState(() {});
-          },
+          onToggleReserve: _controller.access.canBookApartment
+              ? (apt) {
+                  _controller.toggleApartmentReserve(apt);
+                  setState(() {});
+                }
+              : null,
         );
 
       case ChessViewMode.matrix:
@@ -471,10 +495,12 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       case ChessViewMode.parking:
         return ChessGridParkingView(
           controller: _controller,
-          onAddParking: () => ApartmentFormSheet.show(
-            context: context,
-            isParkingMode: true,
-          ),
+          onAddParking: _controller.access.canCreateApartment
+              ? () => ApartmentFormSheet.show(
+                    context: context,
+                    isParkingMode: true,
+                  )
+              : null,
         );
 
       case ChessViewMode.admin:
@@ -505,25 +531,27 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
               color: colors.textSecondary,
             ),
           ),
-          const SizedBox(height: 12),
-          ElevatedButton.icon(
-            onPressed: () => BuildingFormSheet.show(context: context),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: Text(
-              context.tr('chess_grid_action_add_building', fallback: 'Добавить корпус'),
-              style: const TextStyle(
-                fontFamily: 'Gilroy',
-                fontWeight: FontWeight.w700,
+          if (_controller.access.canCreateBuilding) ...[
+            const SizedBox(height: 12),
+            ElevatedButton.icon(
+              onPressed: () => BuildingFormSheet.show(context: context),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(
+                context.tr('chess_grid_action_add_building', fallback: 'Добавить корпус'),
+                style: const TextStyle(
+                  fontFamily: 'Gilroy',
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colors.buttonPrimaryBg,
+                foregroundColor: colors.buttonPrimaryFg,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colors.buttonPrimaryBg,
-              foregroundColor: colors.buttonPrimaryFg,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -613,27 +641,121 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
 
   Widget _buildMatrix(BuildContext context, Building building) {
     final colors = context.appColors;
+    final scene = _buildMatrixScene(context, building);
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      decoration: BoxDecoration(
+        color: colors.surfacePrimary.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: colors.borderSubtle.withValues(alpha: 0.5),
+        ),
+        boxShadow: context.appShadows.card,
+      ),
+      // Отдельный слой: перерисовка шахматки не трогает фон и app bar.
+      child: RepaintBoundary(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: ChessMatrixCanvas(
+                  scene: scene,
+                  transformationController: _transformationController,
+                  colors: colors,
+                  onApartmentTap: _openApartmentDetail,
+                  onApartmentLongPress: (apt) {
+                    ApartmentPreviewTooltip.show(
+                      context: context,
+                      apartment: apt,
+                      onOpenCard: () => _openApartmentDetail(apt),
+                    );
+                  },
+                  onParkingTap: _openParkingDetail,
+                ),
+              ),
+              // Слушает только трансформацию — пересобирается лишь эта кнопка,
+              // а не весь экран, как раньше через setState.
+              Positioned(
+                bottom: 12,
+                right: 12,
+                child: ValueListenableBuilder<Matrix4>(
+                  valueListenable: _transformationController,
+                  builder: (context, matrix, _) {
+                    final scale = matrix.getMaxScaleOnAxis();
+                    if ((scale - 1.0).abs() <= 0.05) return const SizedBox.shrink();
+                    return GestureDetector(
+                      onTap: () => _transformationController.value = Matrix4.identity(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceElevated.withValues(alpha: 0.94),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: colors.borderSubtle.withValues(alpha: 0.6),
+                          ),
+                          boxShadow: context.appShadows.card,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.restart_alt_rounded,
+                              size: 14,
+                              color: colors.textSecondary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${(scale * 100).round()}%',
+                              style: TextStyle(
+                                fontFamily: 'Gilroy',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Собирает данные шахматки за O(N): квартиры раскладываются в индекс
+  /// (подъезд, этаж, позиция) → квартира, вместо поиска перебором для
+  /// каждой ячейки (было O(N²) на каждый build).
+  ChessMatrixScene _buildMatrixScene(BuildContext context, Building building) {
     final complexApts = _controller.getApartmentsForComplex(_controller.complex.id);
+    bool inBuilding(Apartment a) =>
+        a.buildingKey == building.key || (building.id != null && a.buildingId == building.id);
 
-    // Filter by building
-    var filtered = complexApts
-        .where((a) => a.buildingKey == building.key || (building.id != null && a.buildingId == building.id))
-        .toList();
-
-    // Filter by entrance from filter
     final selectedEntrance = _controller.filter.entrance;
-    if (selectedEntrance != 0) {
-      filtered = filtered.where((a) => a.entrance == selectedEntrance).toList();
+    final dialogFilterActive = !_controller.filter.isDefault;
+
+    final visible = <(int, int, int), Apartment>{};
+    for (final a in complexApts) {
+      if (!inBuilding(a)) continue;
+      if (selectedEntrance != 0 && a.entrance != selectedEntrance) continue;
+      if (_quickStatusFilter != null && a.status != _quickStatusFilter) continue;
+      if (dialogFilterActive && !_controller.filter.matches(a)) continue;
+      visible.putIfAbsent((a.entrance, a.floor, a.position), () => a);
     }
 
-    // Filter by quick status
-    if (_quickStatusFilter != null) {
-      filtered = filtered.where((a) => a.status == _quickStatusFilter).toList();
-    }
-
-    // Filter by dialog filter if active
-    if (!_controller.filter.isDefault) {
-      filtered = filtered.where((a) => _controller.filter.matches(a)).toList();
+    // Отфильтрованные квартиры показываем «призраками».
+    final complexId = _controller.complex.id;
+    final all = <(int, int, int), Apartment>{};
+    for (final a in _controller.apartments) {
+      if (!(a.complexId == complexId || complexId == 0)) continue;
+      if (!inBuilding(a)) continue;
+      all.putIfAbsent((a.entrance, a.floor, a.position), () => a);
     }
 
     final effectiveEntranceCount = building.getEffectiveEntranceCount(complexApts);
@@ -646,268 +768,68 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
 
     final parkingSpots = _parkingForMatrix(building);
     final rawSlots = entrances.length * effectiveApartsPerFloor;
-    final slotsPerRow = rawSlots < 1 ? 1 : rawSlots;
+    final columns = rawSlots < 1 ? 1 : rawSlots;
     final parkingRowCount = parkingSpots.isEmpty
         ? 0
-        : (parkingSpots.length + slotsPerRow - 1) ~/ slotsPerRow;
+        : (parkingSpots.length + columns - 1) ~/ columns;
 
-    final isMicro = _zoomLevel == ChessZoomLevel.micro50;
-    final cellWidth = _zoomLevel.cellWidth;
-    final cellHeight = _zoomLevel.cellHeight;
-    final floorWidth = _zoomLevel.floorWidth;
-    final headerHeight = _zoomLevel.headerHeight;
-    final marginVal = isMicro ? 2.0 : 3.0;
-    const rowGap = 4.0;
+    final floorBadge = context.tr('chess_grid_floor_badge', fallback: 'эт');
+    final entranceLabel = context.tr('chess_grid_entrance_label', fallback: 'Подъезд');
 
-    final isZoomed = (_currentScale - 1.0).abs() > 0.05;
+    final rowLabels = <ChessMatrixRowLabel>[];
+    final slots = <ChessMatrixSlot>[];
 
-    final floorColumn = Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // Top Spacer matching entrance header height
-        SizedBox(height: headerHeight),
+    for (int floor = effectiveFloorCount; floor >= 1; floor--) {
+      rowLabels.add(ChessMatrixRowLabel('$floor', floorBadge));
+      for (final e in entrances) {
+        for (int p = 0; p < effectiveApartsPerFloor; p++) {
+          final key = (e, floor, p);
+          final apt = visible[key];
+          if (apt != null) {
+            slots.add(ChessMatrixSlot.apartment(apt, _zoomLevel));
+            continue;
+          }
+          final ghost = all[key];
+          slots.add(ghost != null ? ChessMatrixSlot.ghost(ghost) : ChessMatrixSlot.empty);
+        }
+      }
+    }
 
-        for (int floor = effectiveFloorCount; floor >= 1; floor--)
-          Container(
-            width: floorWidth,
-            height: cellHeight,
-            margin: EdgeInsets.only(
-              top: marginVal,
-              bottom: marginVal + rowGap,
-              right: 6,
-              left: 2,
-            ),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.surfaceElevated.withValues(alpha: 0.85),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: colors.borderSubtle.withValues(alpha: 0.5),
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '$floor',
-                  style: TextStyle(
-                    fontFamily: 'Gilroy',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                Text(
-                  context.tr('chess_grid_floor_badge', fallback: 'эт'),
-                  style: TextStyle(
-                    fontFamily: 'Golos',
-                    fontSize: 9.5,
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (parkingRowCount > 0)
-          for (int row = 0; row < parkingRowCount; row++)
-            Container(
-              width: floorWidth,
-              height: cellHeight,
-              margin: EdgeInsets.only(
-                top: marginVal,
-                bottom: marginVal + rowGap,
-                right: 6,
-                left: 2,
-              ),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.buttonPrimaryBg.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: colors.buttonPrimaryBg.withValues(alpha: 0.35),
-                ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    'P',
-                    style: TextStyle(
-                      fontFamily: 'Gilroy',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                      color: Color(0xFF1D9BF0),
-                    ),
-                  ),
-                  Text(
-                    parkingRowCount == 1 ? 'парк' : '-${row + 1}',
-                    style: const TextStyle(
-                      fontFamily: 'Golos',
-                      fontSize: 9.5,
-                      color: Color(0xFF1D9BF0),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-      ],
+    for (int row = 0; row < parkingRowCount; row++) {
+      rowLabels.add(ChessMatrixRowLabel(
+        'P',
+        parkingRowCount == 1 ? 'парк' : '-${row + 1}',
+        isParking: true,
+      ));
+      for (int slot = 0; slot < columns; slot++) {
+        final i = row * columns + slot;
+        slots.add(i < parkingSpots.length
+            ? ChessMatrixSlot.parking(parkingSpots[i])
+            : ChessMatrixSlot.empty);
+      }
+    }
+
+    return ChessMatrixScene(
+      zoom: _zoomLevel,
+      entranceLabels: [for (final e in entrances) '$entranceLabel $e'],
+      slotsPerEntrance: effectiveApartsPerFloor,
+      columns: columns,
+      rowLabels: rowLabels,
+      slots: slots,
     );
+  }
 
-    final apartmentsColumn = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Entrance Header Row
-        Row(
-          children: [
-            for (final e in entrances)
-              Container(
-                width: effectiveApartsPerFloor * (cellWidth + (marginVal * 2)),
-                height: headerHeight,
-                padding: const EdgeInsets.only(bottom: 6),
-                alignment: Alignment.center,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(
-                      color: colors.borderSubtle.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  child: Text(
-                    '${context.tr('chess_grid_entrance_label', fallback: 'Подъезд')} $e',
-                    style: TextStyle(
-                      fontFamily: 'Gilroy',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-
-        // Floor Rows
-        for (int floor = effectiveFloorCount; floor >= 1; floor--)
-          Padding(
-            padding: const EdgeInsets.only(bottom: rowGap),
-            child: Row(
-              children: [
-                for (final e in entrances)
-                  for (int p = 0; p < effectiveApartsPerFloor; p++)
-                    _buildCellSlot(
-                      filteredApts: filtered,
-                      building: building,
-                      buildingKey: building.key,
-                      entrance: e,
-                      floor: floor,
-                      position: p,
-                    ),
-              ],
-            ),
-          ),
-        if (parkingRowCount > 0)
-          for (int row = 0; row < parkingRowCount; row++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: rowGap),
-              child: Row(
-                children: [
-                  for (int slot = 0; slot < slotsPerRow; slot++)
-                    row * slotsPerRow + slot < parkingSpots.length
-                        ? _buildParkingCell(parkingSpots[row * slotsPerRow + slot])
-                        : _buildEmptyMatrixSlot(),
-                ],
-              ),
-            ),
-      ],
-    );
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-      decoration: BoxDecoration(
-        color: colors.surfacePrimary.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colors.borderSubtle.withValues(alpha: 0.5),
-        ),
-        boxShadow: context.appShadows.card,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Stack(
-          children: [
-            InteractiveViewer(
-              transformationController: _transformationController,
-              minScale: 0.35,
-              maxScale: 2.5,
-              boundaryMargin: const EdgeInsets.all(80),
-              constrained: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    floorColumn,
-                    apartmentsColumn,
-                    const SizedBox(width: 4),
-                    floorColumn,
-                  ],
-                ),
-              ),
-            ),
-            if (isZoomed)
-              Positioned(
-                bottom: 12,
-                right: 12,
-                child: GestureDetector(
-                  onTap: () {
-                    _transformationController.value = Matrix4.identity();
-                    if (mounted) {
-                      setState(() {
-                        _currentScale = 1.0;
-                      });
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceElevated.withValues(alpha: 0.94),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: colors.borderSubtle.withValues(alpha: 0.6),
-                      ),
-                      boxShadow: context.appShadows.card,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.restart_alt_rounded,
-                          size: 14,
-                          color: colors.textSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${(_currentScale * 100).round()}%',
-                          style: TextStyle(
-                            fontFamily: 'Gilroy',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+  void _openParkingDetail(ParkingSpot spot) {
+    ParkingDetailSheet.show(
+      context: context,
+      spot: spot,
+      onCreateOrder: () {
+        if (!_controller.access.canBookApartment) return;
+        OrderCreateSheet.show(context: context, parking: spot).then((_) {
+          if (mounted) setState(() {});
+        });
+      },
+      canBook: _controller.access.canBookApartment,
     );
   }
 
@@ -919,201 +841,6 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       if (_quickStatusFilter != null && spot.status != _quickStatusFilter) return false;
       return true;
     }).toList();
-  }
-
-  Widget _buildEmptyMatrixSlot() {
-    final cellWidth = _zoomLevel.cellWidth;
-    final cellHeight = _zoomLevel.cellHeight;
-    final isMicro = _zoomLevel == ChessZoomLevel.micro50;
-    return Container(
-      width: cellWidth,
-      height: cellHeight,
-      margin: EdgeInsets.all(isMicro ? 2.0 : 3.0),
-      decoration: BoxDecoration(
-        color: context.appColors.surfaceElevated.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(isMicro ? 8 : 12),
-      ),
-    );
-  }
-
-  Widget _buildParkingCell(ParkingSpot spot) {
-    final colors = context.appColors;
-    final cellWidth = _zoomLevel.cellWidth;
-    final cellHeight = _zoomLevel.cellHeight;
-    final isMicro = _zoomLevel == ChessZoomLevel.micro50;
-    final statusColor = spot.status.color;
-    final areaLabel = spot.area > 0 ? '${spot.area.toStringAsFixed(0)} м²' : spot.type;
-    final priceLabel = spot.price > 0 ? _formatMatrixPrice(spot.price) : '';
-
-    return GestureDetector(
-      onTap: () => ParkingDetailSheet.show(
-        context: context,
-        spot: spot,
-        onCreateOrder: () {
-          OrderCreateSheet.show(context: context, parking: spot).then((_) {
-            if (mounted) setState(() {});
-          });
-        },
-      ),
-      child: Container(
-        width: cellWidth,
-        height: cellHeight,
-        margin: EdgeInsets.all(isMicro ? 2.0 : 3.0),
-        padding: EdgeInsets.symmetric(
-          horizontal: isMicro ? 2 : 5,
-          vertical: isMicro ? 2 : 5,
-        ),
-        decoration: BoxDecoration(
-          color: spot.status.bgColor,
-          borderRadius: BorderRadius.circular(isMicro ? 8 : 11),
-          border: Border.all(color: statusColor.withValues(alpha: 0.55), width: 1.2),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    '№${spot.number}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Gilroy',
-                      fontWeight: FontWeight.w700,
-                      fontSize: isMicro ? 11.5 : 13.5,
-                      color: colors.textPrimary,
-                      height: 1.1,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Text(
-              areaLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Golos',
-                fontWeight: FontWeight.w500,
-                fontSize: isMicro ? 9 : 11,
-                color: colors.textSecondary,
-                height: 1.1,
-              ),
-            ),
-            Text(
-              priceLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Gilroy',
-                fontWeight: FontWeight.w700,
-                fontSize: isMicro ? 9 : 11,
-                color: statusColor,
-                height: 1.1,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatMatrixPrice(double price) {
-    if (price >= 1000000) return '${(price / 1000000).toStringAsFixed(1)} млн';
-    if (price >= 1000) return '${(price / 1000).toStringAsFixed(0)} тыс';
-    return price.toStringAsFixed(0);
-  }
-
-  Widget _buildCellSlot({
-    required List<Apartment> filteredApts,
-    required Building building,
-    required String buildingKey,
-    required int entrance,
-    required int floor,
-    required int position,
-  }) {
-    final cellWidth = _zoomLevel.cellWidth;
-    final cellHeight = _zoomLevel.cellHeight;
-    final isMicro = _zoomLevel == ChessZoomLevel.micro50;
-
-    Apartment? apt = filteredApts.firstWhereOrNull(
-      (a) =>
-          (a.buildingKey == buildingKey || (building.id != null && a.buildingId == building.id)) &&
-          a.entrance == entrance &&
-          a.floor == floor &&
-          a.position == position,
-    );
-    if (apt == null) {
-      // Check if apartment exists without filters to display ghost/empty slot
-      final rawApt = _controller.apartments.firstWhereOrNull(
-        (a) =>
-            (a.complexId == _controller.complex.id || _controller.complex.id == 0) &&
-            (a.buildingKey == buildingKey || (building.id != null && a.buildingId == building.id)) &&
-            a.entrance == entrance &&
-            a.floor == floor &&
-            a.position == position,
-      );
-      if (rawApt != null) {
-        // It was filtered out
-        return Container(
-          width: cellWidth,
-          height: cellHeight,
-          margin: EdgeInsets.all(isMicro ? 2.0 : 3.0),
-          decoration: BoxDecoration(
-            color: context.appColors.surfaceElevated.withValues(alpha: 0.22),
-            borderRadius: BorderRadius.circular(isMicro ? 8 : 12),
-            border: Border.all(
-              color: context.appColors.borderSubtle.withValues(alpha: 0.18),
-            ),
-          ),
-          child: Center(
-            child: Text(
-              '№${rawApt.number}',
-              style: TextStyle(
-                fontFamily: 'Gilroy',
-                fontSize: isMicro ? 9.5 : 11,
-                color: context.appColors.textSecondary.withValues(alpha: 0.35),
-              ),
-            ),
-          ),
-        );
-      }
-    }
-
-    if (apt == null) {
-      return Container(
-        width: cellWidth,
-        height: cellHeight,
-        margin: EdgeInsets.all(isMicro ? 2.0 : 3.0),
-        decoration: BoxDecoration(
-          color: context.appColors.surfaceElevated.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(isMicro ? 8 : 12),
-        ),
-      );
-    }
-
-    final currentApt = apt;
-    return ChessGridCell(
-      apartment: currentApt,
-      zoomLevel: _zoomLevel,
-      onTap: () => _openApartmentDetail(currentApt),
-      onLongPress: () {
-        ApartmentPreviewTooltip.show(
-          context: context,
-          apartment: currentApt,
-          onOpenCard: () => _openApartmentDetail(currentApt),
-        );
-      },
-    );
   }
 
   Future<void> _openApartmentDetail(Apartment apt) async {
@@ -1142,7 +869,9 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     ApartmentDetailSheet.show(
       context: context,
       apartment: fresh,
+      canBook: _controller.access.canBookApartment,
       onCreateOrder: () {
+        if (!_controller.access.canBookApartment) return;
         if (fresh.status == ApartmentStatus.available) {
           OrderCreateSheet.show(
             context: context,
@@ -1157,6 +886,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         }
       },
       onToggleReserve: () {
+        if (!_controller.access.canBookApartment) return;
         _controller.toggleApartmentReserve(fresh);
         showCustomSnackBar(
           context: context,
@@ -1188,10 +918,9 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       closeLoader();
       if (!mounted) return;
       if (order == null) {
-        showCustomSnackBar(
+        await OrderCreateSheet.show(
           context: context,
-          message: 'Сделка по этой квартире не найдена',
-          isSuccess: false,
+          apartment: apartment,
         );
         return;
       }
@@ -1401,58 +1130,14 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     }
     if (!mounted || _controller.complexes.isEmpty) return;
 
-    final RenderBox? button = _complexTitleKey.currentContext?.findRenderObject() as RenderBox?;
-    final RenderBox? overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (button == null || overlay == null) return;
-
-    final RelativeRect position = RelativeRect.fromRect(
-      Rect.fromPoints(
-        button.localToGlobal(Offset.zero, ancestor: overlay),
-        button.localToGlobal(button.size.bottomRight(Offset.zero), ancestor: overlay),
-      ),
-      Offset.zero & overlay.size,
-    );
-
-    final colors = context.appColors;
-
-    final selectedId = await showMenu<int>(
+    final selectedId = await showModalBottomSheet<int>(
       context: context,
-      position: position,
-      color: colors.surfaceElevated,
-      elevation: 8,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colors.borderSubtle.withValues(alpha: 0.5)),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _ComplexPickerSheet(
+        complexes: List<ResidentialComplex>.from(_controller.complexes),
+        selectedId: _controller.complex.id,
       ),
-      items: _controller.complexes.map((c) {
-        final isSelected = c.id == _controller.complex.id;
-        return PopupMenuItem<int>(
-          value: c.id,
-          height: 44,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  c.name,
-                  style: TextStyle(
-                    fontFamily: 'Gilroy',
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 14,
-                    color: isSelected ? colors.buttonPrimaryBg : colors.textPrimary,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (isSelected)
-                Icon(
-                  Icons.check_rounded,
-                  size: 18,
-                  color: colors.buttonPrimaryBg,
-                ),
-            ],
-          ),
-        );
-      }).toList(),
     );
 
     if (selectedId != null && selectedId != _controller.complex.id) {
@@ -1638,6 +1323,8 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         );
       }
     } else if (isSections) {
+      final canEdit = _controller.access.canEditComplex;
+      final canDelete = _controller.access.canRemoveComplex;
       centerWidget = AppBarShell.capsule(
         context,
         gradientColors: appBarGradient,
@@ -1674,6 +1361,17 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
           ),
         ),
       );
+      if (canEdit || canDelete) {
+        trailingWidget = _buildComplexActionsMenu(
+          context,
+          complex: complex,
+          primaryText: primaryText,
+          appBarGradient: appBarGradient,
+          subtleBorder: subtleBorder,
+          canEdit: canEdit,
+          canDelete: canDelete,
+        );
+      }
     } else {
       centerWidget = AppBarShell.capsule(
         context,
@@ -1833,6 +1531,114 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     );
   }
 
+  Widget _buildComplexActionsMenu(
+    BuildContext context, {
+    required ResidentialComplex complex,
+    required Color primaryText,
+    required List<Color> appBarGradient,
+    required Color subtleBorder,
+    required bool canEdit,
+    required bool canDelete,
+  }) {
+    final colors = context.appColors;
+    return AppBarShell.capsule(
+      context,
+      width: AppBarShell.orbSize,
+      padding: EdgeInsets.zero,
+      gradientColors: appBarGradient,
+      borderColor: subtleBorder,
+      child: PopupMenuButton<String>(
+        padding: EdgeInsets.zero,
+        tooltip: '',
+        color: colors.surfacePrimary,
+        surfaceTintColor: colors.surfacePrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        onSelected: (value) {
+          switch (value) {
+            case 'edit':
+              ComplexAddSheet.show(context, complex: complex);
+            case 'delete':
+              _deleteCurrentComplex(complex);
+            default:
+              break;
+          }
+        },
+        itemBuilder: (ctx) => [
+          if (canEdit)
+            PopupMenuItem<String>(
+              value: 'edit',
+              height: 46,
+              child: Row(
+                children: [
+                  Icon(Icons.edit_rounded, size: 19, color: colors.iconSecondary),
+                  const SizedBox(width: 12),
+                  Text(
+                    ctx.tr('chess_grid_edit_complex', fallback: 'Редактировать'),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontFamily: 'Gilroy',
+                      fontWeight: FontWeight.w600,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (canDelete)
+            PopupMenuItem<String>(
+              value: 'delete',
+              height: 46,
+              child: Row(
+                children: [
+                  Icon(Icons.delete_outline_rounded, size: 19, color: colors.error),
+                  const SizedBox(width: 12),
+                  Text(
+                    ctx.tr('chess_grid_delete', fallback: 'Удалить'),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontFamily: 'Gilroy',
+                      fontWeight: FontWeight.w600,
+                      color: colors.error,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        child: Center(
+          child: Icon(Icons.more_vert_rounded, color: primaryText, size: 20),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteCurrentComplex(ResidentialComplex complex) async {
+    final confirmed = await showChessDeleteDialog(
+      context,
+      title: context.tr('chess_grid_delete_complex', fallback: 'Удалить ЖК'),
+      message: 'Вы уверены, что хотите удалить этот ЖК?',
+    );
+    if (!confirmed || !mounted) return;
+
+    try {
+      await _controller.deleteComplex(complex.id);
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: context.tr('chess_grid_complex_deleted', fallback: 'ЖК удалён'),
+        isSuccess: true,
+      );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: e.toString().replaceFirst('Exception: ', ''),
+        isSuccess: false,
+      );
+    }
+  }
+
   void _showQuickCreateMenu(BuildContext context) {
     final colors = context.appColors;
     showModalBottomSheet(
@@ -1870,41 +1676,45 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            _buildCreateMenuItem(
-              context: ctx,
-              icon: Icons.domain_rounded,
-              color: colors.buttonPrimaryBg,
-              title: context.tr('chess_grid_action_add_building', fallback: 'Добавить корпус'),
-              subtitle: context.tr('chess_grid_action_add_building_sub', fallback: 'Создать новый блок, этажи и квартиры на этаже'),
-              onTap: () {
-                Navigator.pop(ctx);
-                BuildingFormSheet.show(context: context);
-              },
-            ),
-            const SizedBox(height: 10),
-            _buildCreateMenuItem(
-              context: ctx,
-              icon: Icons.meeting_room_rounded,
-              color: ApartmentStatus.available.color,
-              title: context.tr('chess_grid_action_add_apartment', fallback: 'Добавить квартиру'),
-              subtitle: context.tr('chess_grid_action_add_apartment_sub', fallback: 'Указать номер, комнатность, площадь, цену и фото'),
-              onTap: () {
-                Navigator.pop(ctx);
-                ApartmentFormSheet.show(context: context);
-              },
-            ),
-            const SizedBox(height: 10),
-            _buildCreateMenuItem(
-              context: ctx,
-              icon: Icons.local_parking_rounded,
-              color: Colors.blueAccent,
-              title: context.tr('chess_grid_action_add_parking', fallback: 'Добавить парковочное место'),
-              subtitle: context.tr('chess_grid_action_add_parking_sub', fallback: 'Подземная, крытая или открытая парковка'),
-              onTap: () {
-                Navigator.pop(ctx);
-                ApartmentFormSheet.show(context: context, isParkingMode: true);
-              },
-            ),
+            if (_controller.access.canCreateBuilding) ...[
+              _buildCreateMenuItem(
+                context: ctx,
+                icon: Icons.domain_rounded,
+                color: colors.buttonPrimaryBg,
+                title: context.tr('chess_grid_action_add_building', fallback: 'Добавить корпус'),
+                subtitle: context.tr('chess_grid_action_add_building_sub', fallback: 'Создать новый блок, этажи и квартиры на этаже'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  BuildingFormSheet.show(context: context);
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (_controller.access.canCreateApartment) ...[
+              _buildCreateMenuItem(
+                context: ctx,
+                icon: Icons.meeting_room_rounded,
+                color: ApartmentStatus.available.color,
+                title: context.tr('chess_grid_action_add_apartment', fallback: 'Добавить квартиру'),
+                subtitle: context.tr('chess_grid_action_add_apartment_sub', fallback: 'Указать номер, комнатность, площадь, цену и фото'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ApartmentFormSheet.show(context: context);
+                },
+              ),
+              const SizedBox(height: 10),
+              _buildCreateMenuItem(
+                context: ctx,
+                icon: Icons.local_parking_rounded,
+                color: Colors.blueAccent,
+                title: context.tr('chess_grid_action_add_parking', fallback: 'Добавить парковочное место'),
+                subtitle: context.tr('chess_grid_action_add_parking_sub', fallback: 'Подземная, крытая или открытая парковка'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ApartmentFormSheet.show(context: context, isParkingMode: true);
+                },
+              ),
+            ],
           ],
         ),
       ),
@@ -1968,6 +1778,179 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
               Icon(Icons.chevron_right_rounded, color: colors.iconSecondary, size: 20),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ComplexPickerSheet extends StatefulWidget {
+  const _ComplexPickerSheet({
+    required this.complexes,
+    required this.selectedId,
+  });
+
+  final List<ResidentialComplex> complexes;
+  final int selectedId;
+
+  @override
+  State<_ComplexPickerSheet> createState() => _ComplexPickerSheetState();
+}
+
+class _ComplexPickerSheetState extends State<_ComplexPickerSheet> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final query = _search.text.trim().toLowerCase();
+    final items = widget.complexes.where((complex) {
+      if (query.isEmpty) return true;
+      return complex.name.toLowerCase().contains(query);
+    }).toList();
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.72),
+        decoration: BoxDecoration(
+          color: colors.surfacePrimary,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.borderSubtle,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Жилые комплексы',
+                  style: TextStyle(
+                    fontFamily: 'Gilroy',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                controller: _search,
+                autofocus: widget.complexes.length > 6,
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(
+                  fontFamily: 'Gilroy',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: colors.textPrimary,
+                ),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'Поиск',
+                  hintStyle: TextStyle(
+                    fontFamily: 'Gilroy',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: colors.textSecondary,
+                  ),
+                  prefixIcon: Icon(Icons.search, color: colors.iconSecondary),
+                  filled: true,
+                  fillColor: colors.fieldBg,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: colors.borderSubtle),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: colors.borderSubtle),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: colors.buttonPrimaryBg),
+                  ),
+                ),
+              ),
+            ),
+            Flexible(
+              child: items.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                      child: Text(
+                        'Ничего не найдено',
+                        style: TextStyle(
+                          fontFamily: 'Gilroy',
+                          fontSize: 14,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+                      itemCount: items.length,
+                      itemBuilder: (context, index) {
+                        final complex = items[index];
+                        final selected = complex.id == widget.selectedId;
+                        return Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => Navigator.pop(context, complex.id),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? colors.buttonPrimaryBg.withValues(alpha: 0.12)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      complex.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontFamily: 'Gilroy',
+                                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                        fontSize: 15,
+                                        color: selected ? colors.buttonPrimaryBg : colors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  if (selected)
+                                    Icon(Icons.check_rounded, size: 18, color: colors.buttonPrimaryBg),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
         ),
       ),
     );

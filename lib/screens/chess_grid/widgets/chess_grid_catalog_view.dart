@@ -227,6 +227,7 @@ class ChessGridCatalogView extends StatelessWidget {
                           fontStyle: isAvailable ? FontStyle.normal : FontStyle.italic,
                         ),
                       ),
+                      if (controller.access.canBookApartment)
                       ElevatedButton(
                         onPressed: !canOpenDeal
                             ? null

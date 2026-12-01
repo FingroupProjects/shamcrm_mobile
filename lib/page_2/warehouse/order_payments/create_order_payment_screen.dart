@@ -362,7 +362,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
         children: [
           _section(
             colors,
-            'Сделка',
+            null,
             [
               if (!_isEdit && widget.initialOrderId == null) ...[
                 Text('Клиент *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
@@ -371,6 +371,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                   selectedLead: _selectedLead?.name,
                   onSelectLead: _onLeadSelected,
                   alwaysRefreshFromServer: true,
+                  showLabel: false,
                 ),
                 const SizedBox(height: 12),
                 Text('Сделка *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
@@ -585,6 +586,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
       key: key,
       initialValue: value,
       isExpanded: true,
+      menuMaxHeight: 260,
       hint: hint != null ? Text(hint, style: TextStyle(fontFamily: 'Gilroy', color: colors.textSecondary)) : null,
       items: items,
       onChanged: onChanged,
@@ -603,7 +605,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
     );
   }
 
-  Widget _section(dynamic colors, String title, List<Widget> children) {
+  Widget _section(dynamic colors, String? title, List<Widget> children) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -615,8 +617,10 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary)),
-          const SizedBox(height: 10),
+          if (title != null && title.isNotEmpty) ...[
+            Text(title, style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary)),
+            const SizedBox(height: 10),
+          ],
           ...children,
         ],
       ),
@@ -651,7 +655,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Подтверждающий документ', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
+        Text('Файлы', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
         const SizedBox(height: 8),
         SizedBox(
           height: 100,

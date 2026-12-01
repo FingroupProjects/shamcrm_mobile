@@ -10,6 +10,7 @@ import 'package:crm_task_manager/screens/chess_grid/widgets/complex_card.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/screens/profile/profile_screen.dart';
+import 'package:crm_task_manager/utils/nav_list_padding.dart';
 import 'package:flutter/material.dart';
 
 enum ChessGridTab { matrix, catalog, orders, parking, admin, settings }
@@ -42,6 +43,7 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
     _controller.addListener(_onControllerUpdate);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        _controller.loadAccess();
         _controller.loadDataFromApi();
       }
     });
@@ -120,7 +122,8 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
           },
           textEditingController: _searchController,
           focusNode: _searchFocusNode,
-          showMenuIcon: true,
+          showMenuIcon: false,
+          centerSearchIcon: true,
           showMyTaskIcon: true,
           showCallCenter: true,
           showNotificationInMenu: true,
@@ -190,30 +193,31 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
                               ),
                             ],
                           ),
-                          ElevatedButton.icon(
-                            onPressed: () => ComplexAddSheet.show(context),
-                            icon: const Icon(Icons.add_rounded, size: 18),
-                            label: Text(
-                              context.tr('chess_grid_add_complex', fallback: 'Добавить ЖК'),
-                              style: const TextStyle(
-                                fontFamily: 'Gilroy',
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
+                          if (_controller.access.canCreateComplex)
+                            ElevatedButton.icon(
+                              onPressed: () => ComplexAddSheet.show(context),
+                              icon: const Icon(Icons.add_rounded, size: 18),
+                              label: Text(
+                                context.tr('chess_grid_add_complex', fallback: 'Добавить ЖК'),
+                                style: const TextStyle(
+                                  fontFamily: 'Gilroy',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: colors.buttonPrimaryBg,
+                                foregroundColor: colors.buttonPrimaryFg,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 9,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                             ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: colors.buttonPrimaryBg,
-                              foregroundColor: colors.buttonPrimaryFg,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 9,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                     ),
@@ -362,27 +366,29 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
                                               color: colors.textSecondary,
                                             ),
                                           ),
-                                          const SizedBox(height: 12),
-                                          ElevatedButton.icon(
-                                            onPressed: () =>
-                                                ComplexAddSheet.show(context),
-                                            icon:
-                                                const Icon(Icons.add_rounded, size: 18),
-                                            label: Text(
-                                              context.tr('chess_grid_add_complex', fallback: 'Добавить ЖК'),
-                                              style: const TextStyle(
-                                                fontFamily: 'Gilroy',
-                                                fontWeight: FontWeight.w700,
+                                          if (_searchQuery.isEmpty &&
+                                              _controller.access.canCreateComplex) ...[
+                                            const SizedBox(height: 12),
+                                            ElevatedButton.icon(
+                                              onPressed: () =>
+                                                  ComplexAddSheet.show(context),
+                                              icon: const Icon(Icons.add_rounded, size: 18),
+                                              label: Text(
+                                                context.tr('chess_grid_add_complex', fallback: 'Добавить ЖК'),
+                                                style: const TextStyle(
+                                                  fontFamily: 'Gilroy',
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: colors.buttonPrimaryBg,
+                                                foregroundColor: colors.buttonPrimaryFg,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
                                               ),
                                             ),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: colors.buttonPrimaryBg,
-                                              foregroundColor: colors.buttonPrimaryFg,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(12),
-                                              ),
-                                            ),
-                                          ),
+                                          ],
                                         ],
                                       ),
                                     )
@@ -392,11 +398,14 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
                                       child: ListView.builder(
                                         physics:
                                             const AlwaysScrollableScrollPhysics(),
-                                        padding: EdgeInsets.fromLTRB(
-                                          16,
-                                          4,
-                                          16,
-                                          MediaQuery.paddingOf(context).bottom + 90,
+                                        padding: paddingAboveNav(
+                                          context,
+                                          base: const EdgeInsets.fromLTRB(
+                                            16,
+                                            4,
+                                            16,
+                                            0,
+                                          ),
                                         ),
                                         itemCount: filteredComplexes.length,
                                         itemBuilder: (context, index) {
@@ -413,20 +422,19 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
                                                 ),
                                               );
                                             },
-                                            onOpenChess: () {
-                                              Navigator.push(
-                                                context,
-                                                MaterialPageRoute(
-                                                  builder: (_) => ComplexChessScreen(
-                                                    complex: complex,
-                                                    initialView: ChessViewMode.matrix,
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                            onEdit: () {
-                                              ComplexAddSheet.show(context, complex: complex);
-                                            },
+                                            onOpenChess: _controller.access.canViewChess
+                                                ? () {
+                                                    Navigator.push(
+                                                      context,
+                                                      MaterialPageRoute(
+                                                        builder: (_) => ComplexChessScreen(
+                                                          complex: complex,
+                                                          initialView: ChessViewMode.matrix,
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
+                                                : null,
                                           );
                                 },
                               ),

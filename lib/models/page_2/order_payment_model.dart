@@ -6,6 +6,24 @@ double _toDouble(dynamic value) {
   return double.tryParse(value?.toString().replaceAll(' ', '').replaceAll(',', '.') ?? '') ?? 0.0;
 }
 
+String? _personName(dynamic value) {
+  if (value == null) return null;
+  if (value is String) {
+    final text = value.trim();
+    if (text.isEmpty || text == 'null' || int.tryParse(text) != null) return null;
+    return text;
+  }
+  if (value is Map) {
+    final full = (value['full_name'] ?? value['fullname'] ?? '').toString().trim();
+    if (full.isNotEmpty && full != 'null') return full;
+    final name = (value['name'] ?? '').toString().trim();
+    final last = (value['lastname'] ?? value['last_name'] ?? '').toString().trim();
+    final combined = [name, last].where((part) => part.isNotEmpty && part != 'null').join(' ');
+    if (combined.isNotEmpty) return combined;
+  }
+  return null;
+}
+
 String _money(double value) {
   final text = value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(2);
   return text.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => ' ');
@@ -68,6 +86,7 @@ class OrderPayment {
   final int? leadId;
   final String? buyer;
   final String? manager;
+  final String? author;
   final String? object;
   final double? orderSum;
   final String? orderPaymentStatus;
@@ -95,6 +114,7 @@ class OrderPayment {
     this.leadId,
     this.buyer,
     this.manager,
+    this.author,
     this.object,
     this.orderSum,
     this.orderPaymentStatus,
@@ -137,6 +157,7 @@ class OrderPayment {
       leadId: int.tryParse(json['lead_id']?.toString() ?? ''),
       buyer: json['buyer']?.toString(),
       manager: json['manager']?.toString(),
+      author: _personName(json['author'] ?? json['author_name']),
       object: json['object']?.toString(),
       orderSum: json['order_sum'] != null ? _toDouble(json['order_sum']) : null,
       orderPaymentStatus: json['order_payment_status']?.toString(),
@@ -232,6 +253,7 @@ class OrderPayment {
       leadId: leadId,
       buyer: buyer,
       manager: manager,
+      author: author,
       object: object,
       orderSum: orderSum,
       orderPaymentStatus: orderPaymentStatus,

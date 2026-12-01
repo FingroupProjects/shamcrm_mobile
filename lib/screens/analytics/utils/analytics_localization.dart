@@ -40,6 +40,7 @@ String analyticsChartTitle(
     'advertising_effectiveness' => 'analytics_chart_advertising_roi',
     'conversion_by_statuses' => 'analytics_chart_conversion_by_statuses',
     'calls_by_hour' => 'analytics_chart_calls_by_hour',
+    'refusal_reasons' => 'analytics_chart_refusal_reasons',
     _ => null,
   };
 

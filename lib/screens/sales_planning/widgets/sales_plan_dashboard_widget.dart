@@ -32,7 +32,8 @@ class _SalesPlanDashboardWidgetState extends State<SalesPlanDashboardWidget> {
   }
 
   Future<void> _checkPermissions() async {
-    final canRead = await _apiService.hasPermission('planning.read');
+    final canRead = await _apiService.hasPermission('planning.read') ||
+        await _apiService.hasPermission('kpi.view.department');
     if (!mounted) return;
     setState(() {
       _canRead = canRead;

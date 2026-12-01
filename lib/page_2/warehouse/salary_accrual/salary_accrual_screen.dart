@@ -7,7 +7,7 @@ import 'package:crm_task_manager/page_2/warehouse/salary_accrual/salary_accrual_
 import 'package:crm_task_manager/page_2/warehouse/salary_accrual/salary_accrual_filter_screen.dart';
 import 'package:crm_task_manager/page_2/warehouse/salary_accrual/salary_accrual_details.dart';
 import 'package:crm_task_manager/page_2/warehouse/salary_accrual/salary_accrual_form_screen.dart';
-import 'package:crm_task_manager/page_2/warehouse/salary_accrual/salary_month_picker.dart';
+import 'package:crm_task_manager/page_2/widgets/document_confirm_dialog.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/helpful_empty_state.dart';
 import 'package:flutter/material.dart';
@@ -30,7 +30,6 @@ class _SalaryAccrualScreenState extends State<SalaryAccrualScreen> {
   final List<SalaryAccrualDocument> _documents = [];
   final Set<int> _selectedIds = {};
   String _query = '';
-  String? _month;
   Map<String, dynamic> _filters = {};
   int _page = 1;
   int _totalPages = 1;
@@ -46,8 +45,10 @@ class _SalaryAccrualScreenState extends State<SalaryAccrualScreen> {
   void initState() {
     super.initState();
     final now = DateTime.now();
-    _month =
-        '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}';
+    _filters = {
+      'month':
+          '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}',
+    };
     _scrollController.addListener(_onScroll);
     _loadPermissions();
     _reload();
@@ -96,7 +97,7 @@ class _SalaryAccrualScreenState extends State<SalaryAccrualScreen> {
           .toList();
       final result = await _api.getSalaryDocuments(
         page: page,
-        month: _month,
+        month: _filters['month']?.toString(),
         status: _filters['status']?.toString(),
         createdAtFrom: _filters['created_at_from']?.toString(),
         createdAtTo: _filters['created_at_to']?.toString(),
@@ -161,19 +162,6 @@ class _SalaryAccrualScreenState extends State<SalaryAccrualScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _pickMonth() async {
-    final now = DateTime.now();
-    final initial =
-        _month == null ? now : DateTime.tryParse('$_month-01') ?? now;
-    final picked = await showSalaryMonthPicker(context, initial: initial);
-    if (picked == null || !mounted) return;
-    setState(() {
-      _month =
-          '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}';
-    });
-    await _reload();
   }
 
   Future<void> _runOnSelected(
@@ -297,54 +285,6 @@ class _SalaryAccrualScreenState extends State<SalaryAccrualScreen> {
       ),
       body: Column(
         children: [
-          if (!_selectionMode)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: InkWell(
-                onTap: _pickMonth,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: colors.borderSubtle),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _month == null
-                              ? l10n.translate('salary_all_months')
-                              : formatSalaryMonth(_month!, l10n.translate),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Gilroy',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      if (_month != null)
-                        GestureDetector(
-                          onTap: () {
-                            setState(() => _month = null);
-                            _reload();
-                          },
-                          child: Icon(
-                            Icons.close,
-                            size: 18,
-                            color: colors.iconSecondary,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
           Expanded(
             child: _loading
                 ? HelpfulEmptyState.loading()
@@ -377,7 +317,7 @@ class _SalaryAccrualScreenState extends State<SalaryAccrualScreen> {
                                 );
                               }
                               final document = documents[index];
-                              return SalaryAccrualCard(
+                              final card = SalaryAccrualCard(
                                 document: document,
                                 isSelectionMode: _selectionMode,
                                 isSelected: _selectedIds.contains(document.id),
@@ -412,6 +352,43 @@ class _SalaryAccrualScreenState extends State<SalaryAccrualScreen> {
                                   );
                                   if (changed == true) _reload();
                                 },
+                              );
+                              if (!_canDelete || _selectionMode) return card;
+                              return Dismissible(
+                                key: ValueKey('salary-${document.id}'),
+                                direction: DismissDirection.endToStart,
+                                background: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  decoration: BoxDecoration(
+                                    color: colors.error,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  alignment: Alignment.centerRight,
+                                  child: Icon(
+                                    Icons.delete,
+                                    color: colors.buttonPrimaryFg,
+                                    size: 24,
+                                  ),
+                                ),
+                                confirmDismiss: (_) {
+                                  return DocumentConfirmDialog.showDeleteConfirmation(
+                                    context,
+                                    document.docNumber,
+                                  );
+                                },
+                                onDismissed: (_) async {
+                                  try {
+                                    await _api.deleteSalaryDocument(document.id);
+                                    if (mounted) await _reload();
+                                  } catch (error) {
+                                    _snack(
+                                      error.toString().replaceFirst('Exception: ', ''),
+                                      false,
+                                    );
+                                    if (mounted) await _reload();
+                                  }
+                                },
+                                child: card,
                               );
                             },
                           ),

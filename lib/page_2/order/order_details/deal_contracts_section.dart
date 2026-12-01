@@ -39,6 +39,7 @@ class _ContractFile {
 class _DealContractsSectionState extends State<DealContractsSection> {
   final ApiService _api = ApiService();
   bool _loading = true;
+  bool _canRead = false;
   String? _error;
   List<_ContractFile> _files = const [];
   String? _openingKey;
@@ -55,9 +56,20 @@ class _DealContractsSectionState extends State<DealContractsSection> {
       _error = null;
     });
     try {
+      final canRead = await _api.hasPermission('contract.read');
+      if (!mounted) return;
+      if (!canRead) {
+        setState(() {
+          _canRead = false;
+          _files = const [];
+          _loading = false;
+        });
+        return;
+      }
       final contracts = await _api.getOrderContracts(widget.orderId);
       if (!mounted) return;
       setState(() {
+        _canRead = true;
         _files = _filesOf(contracts);
         _loading = false;
       });
@@ -171,6 +183,7 @@ class _DealContractsSectionState extends State<DealContractsSection> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_loading && !_canRead) return const SizedBox.shrink();
     final colors = context.appColors;
     return Container(
       width: double.infinity,

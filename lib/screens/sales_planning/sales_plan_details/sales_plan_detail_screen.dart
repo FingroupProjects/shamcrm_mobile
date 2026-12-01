@@ -40,7 +40,8 @@ class _SalesPlanDetailScreenState extends State<SalesPlanDetailScreen> {
   }
 
   Future<void> _checkPermissions() async {
-    final canUpdate = await _apiService.hasPermission('planning.update');
+    final canUpdate = await _apiService.hasPermission('planning.update') ||
+        await _apiService.hasPermission('kpi.plan.update');
     final canDelete = await _apiService.hasPermission('planning.delete');
     if (!mounted) return;
     setState(() {

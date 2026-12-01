@@ -403,12 +403,24 @@ class _LeadDetailsScreenState extends State<LeadDetailsScreen> {
       ),
     );
 
-    if (merged == true && mounted) {
-      setState(() {
-        _statusChangedFromDetails = true;
-      });
-      Navigator.pop(context, _buildNavigationResult());
-    }
+    if (merged != true || !mounted || currentLead == null) return;
+
+    final leadId = currentLead!.id;
+    final statusId =
+        currentLead!.leadStatus?.id ?? _currentStatusId ?? _initialStatusId;
+
+    setState(() {
+      _statusChangedFromDetails = true;
+    });
+
+    _refreshLeadView(leadId);
+    context.read<LeadBloc>().refetchKeepingFilters(statusId);
+
+    showCustomSnackBar(
+      context: context,
+      message: 'lead_merge_success',
+      isSuccess: true,
+    );
   }
 
   Future<void> _listenToPrefsChanges() async {

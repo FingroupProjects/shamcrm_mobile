@@ -1,11 +1,17 @@
+import 'dart:convert';
+
 import 'package:animated_custom_dropdown/custom_dropdown.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/app_field_style.dart';
 import 'package:crm_task_manager/custom_widget/country_data_list.dart';
+import 'package:crm_task_manager/custom_widget/custom_button.dart';
+import 'package:crm_task_manager/custom_widget/custom_create_field_widget.dart';
 import 'package:crm_task_manager/custom_widget/custom_phone_number_input.dart';
 import 'package:crm_task_manager/custom_widget/file_picker_dialog.dart';
 import 'package:crm_task_manager/custom_widget/file_utils.dart';
+import 'package:crm_task_manager/models/field/field_configuration.dart';
+import 'package:crm_task_manager/models/field/main_field_model.dart';
 import 'package:crm_task_manager/models/lead/lead_list_model.dart';
 import 'package:crm_task_manager/models/lead/manager_model.dart';
 import 'package:crm_task_manager/models/page_2/order_status_model.dart';
@@ -14,14 +20,20 @@ import 'package:crm_task_manager/models/page_2/order_card.dart';
 import 'package:crm_task_manager/page_2/order/order_details/residential_deal_fields.dart';
 import 'package:crm_task_manager/page_2/order/order_details/residential_deal_store.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart' hide Order, OrderStatus;
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_deal_goods_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/payment_schedule_sheet.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_details/lead_with_manager.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_details/manager_for_lead.dart';
+import 'package:crm_task_manager/screens/lead/tabBar/lead_details/add_custom_directory_dialog.dart';
+import 'package:crm_task_manager/screens/lead/tabBar/lead_details/custom_field_model.dart' as crm_fields;
+import 'package:crm_task_manager/screens/lead/tabBar/lead_details/lead_create_custom.dart';
+import 'package:crm_task_manager/screens/lead/tabBar/lead_details/main_field_dropdown_widget.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/required_field_slot.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _StatusOption {
   final int id;
@@ -39,8 +51,59 @@ class _StatusOption {
   String toString() => title;
 }
 
-/// Фиксированная форма «Новая сделка» / «Редактирование» для вкладки «Сделка» в шахматке.
-/// Поля заданы контрактом сервера и не зависят от настройки полей заказа.
+class _DealFormSlot {
+  final String key;
+  final String title;
+  final bool active;
+  final bool custom;
+  final bool directory;
+  final int? configId;
+
+  const _DealFormSlot({
+    required this.key,
+    required this.title,
+    required this.active,
+    this.custom = false,
+    this.directory = false,
+    this.configId,
+  });
+
+  _DealFormSlot copyWith({bool? active}) {
+    return _DealFormSlot(
+      key: key,
+      title: title,
+      active: active ?? this.active,
+      custom: custom,
+      directory: directory,
+      configId: configId,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'key': key,
+        'title': title,
+        'active': active,
+        'custom': custom,
+        'directory': directory,
+        'configId': configId,
+      };
+
+  factory _DealFormSlot.fromJson(Map<String, dynamic> json) {
+    return _DealFormSlot(
+      key: json['key']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      active: json['active'] != false,
+      custom: json['custom'] == true,
+      directory: json['directory'] == true,
+      configId: json['configId'] is int
+          ? json['configId'] as int
+          : int.tryParse('${json['configId']}'),
+    );
+  }
+}
+
+/// Форма «Новая сделка» / «Редактирование» для вкладки «Сделки» в шахматке.
+/// Порядок полей общий со сделкой из квартиры.
 class NewChessDealScreen extends StatefulWidget {
   final Order? existingOrder;
   final ResidentialDealData? existingData;
@@ -92,12 +155,56 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
   final bool _isDownloading = false;
   final Map<int, double> _downloadProgress = {};
 
+  static const _fieldLayoutKey = 'chess_deal_form_fields_v1';
+  static const _fieldTable = 'orders';
+  static const _lockedFieldKeys = {'client', 'manager', 'status', 'owner', 'phone', 'passport'};
+  static const _builtinFields = <(String, String)>[
+    ('client', 'Клиент'),
+    ('manager', 'Менеджер'),
+    ('status', 'Статус'),
+    ('owner', 'ФИО собственника'),
+    ('phone', 'Телефон'),
+    ('gender', 'Пол'),
+    ('passport', 'Паспорт'),
+    ('issue_place', 'Место выдачи'),
+    ('inn', 'ИНН'),
+    ('address', 'Адрес проживания'),
+    ('passport_dates', 'Даты паспорта'),
+    ('birth', 'Дата рождения'),
+    ('price_area', 'Цена и площадь'),
+    ('deal_type', 'Тип сделки'),
+    ('sum', 'Сумма'),
+    ('barter', 'Бартер'),
+    ('installment', 'Рассрочка'),
+  ];
+
+  final GlobalKey _addFieldButtonKey = GlobalKey();
+  final List<crm_fields.CustomField> _crmFields = [];
+  List<FieldConfiguration> _fieldConfigurations = [];
+  List<_DealFormSlot> _fieldSlots = [
+    for (final field in _builtinFields)
+      _DealFormSlot(key: field.$1, title: field.$2, active: true),
+  ];
+  List<_DealFormSlot>? _fieldSlotsBackup;
+  bool _isSettingsMode = false;
+  bool _isSavingFieldOrder = false;
+
   @override
   void initState() {
     super.initState();
     _initFromExisting();
     _loadStatuses();
     _hydrateApartment();
+    _loadDealFieldLayout();
+  }
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    for (final field in _crmFields) {
+      field.dispose();
+    }
+    super.dispose();
   }
 
   String? _nonEmpty(String? value) {
@@ -221,12 +328,6 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
     final apartment = Apartment.fromGood(json);
     if (apartment.id <= 0 && _nonEmpty(apartment.number) == null) return null;
     return apartment;
-  }
-
-  @override
-  void dispose() {
-    _phoneController.dispose();
-    super.dispose();
   }
 
   Future<void> _loadStatuses() async {
@@ -392,6 +493,27 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
       final barterAmount = (payload['barter_amount'] as num?)?.toDouble();
       final barterNote = payload['barter_note'] as String?;
 
+      final customFieldMap = <Map<String, dynamic>>[];
+      final directoryValues = <Map<String, int>>[];
+      for (final slot in _fieldSlots.where((item) => item.active && item.custom)) {
+        final field = _crmFieldFor(slot);
+        if (field.isDirectoryField && field.directoryId != null) {
+          directoryValues.addAll(field.toDirectoryPayloads());
+          continue;
+        }
+        final value = field.controller.text.trim();
+        if (value.isEmpty) continue;
+        var fieldType = field.type;
+        if (fieldType == null || fieldType.isEmpty || fieldType == 'text') {
+          fieldType = 'string';
+        }
+        customFieldMap.add({
+          'key': field.fieldName,
+          'value': value,
+          'type': fieldType,
+        });
+      }
+
       if (widget.isEdit) {
         final orderId = widget.existingOrder!.id;
         final result = await _api.updateResidentialOrder(
@@ -423,6 +545,8 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
           barterAmount: barterAmount,
           barterNote: barterNote,
           filePaths: _newFiles.map((file) => file.path).toList(),
+          orderCustomFields: customFieldMap,
+          directoryValues: directoryValues,
         );
         if (!mounted) return;
         if (result['success'] != true) {
@@ -501,6 +625,8 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
           barterAmount: barterAmount,
           barterNote: barterNote,
           filePaths: _newFiles.map((file) => file.path).toList(),
+          orderCustomFields: customFieldMap,
+          directoryValues: directoryValues,
         );
         if (!mounted) return;
         if (result['success'] != true) {
@@ -936,6 +1062,488 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
     );
   }
 
+  Future<void> _loadDealFieldLayout() async {
+    List<_DealFormSlot> saved = [];
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_fieldLayoutKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          saved = decoded
+              .whereType<Map>()
+              .map((item) => _DealFormSlot.fromJson(Map<String, dynamic>.from(item)))
+              .where((slot) => slot.key.isNotEmpty)
+              .toList();
+        }
+      }
+    } catch (_) {}
+
+    List<FieldConfiguration> configs = [];
+    try {
+      final response = await _api.getFieldPositions(tableName: _fieldTable);
+      configs = response.result
+          .where((field) => field.isCustomField || field.isDirectory)
+          .toList()
+        ..sort((a, b) => a.position.compareTo(b.position));
+    } catch (_) {}
+    if (!mounted) return;
+
+    final builtinTitles = {for (final field in _builtinFields) field.$1: field.$2};
+    final customByKey = <String, FieldConfiguration>{
+      for (final config in configs) 'crm_${config.id}': config,
+    };
+    final merged = <_DealFormSlot>[];
+    final seen = <String>{};
+    for (final slot in saved) {
+      if (builtinTitles.containsKey(slot.key)) {
+        merged.add(_DealFormSlot(
+          key: slot.key,
+          title: builtinTitles[slot.key]!,
+          active: slot.active,
+        ));
+        seen.add(slot.key);
+      } else if (customByKey.containsKey(slot.key)) {
+        final config = customByKey[slot.key]!;
+        merged.add(_DealFormSlot(
+          key: slot.key,
+          title: config.fieldName,
+          active: slot.active,
+          custom: true,
+          directory: config.isDirectory,
+          configId: config.id,
+        ));
+        seen.add(slot.key);
+      }
+    }
+    for (final field in _builtinFields) {
+      if (seen.contains(field.$1)) continue;
+      merged.add(_DealFormSlot(key: field.$1, title: field.$2, active: true));
+    }
+    for (final config in configs) {
+      final key = 'crm_${config.id}';
+      if (seen.contains(key)) continue;
+      merged.add(_DealFormSlot(
+        key: key,
+        title: config.fieldName,
+        active: config.isActive,
+        custom: true,
+        directory: config.isDirectory,
+        configId: config.id,
+      ));
+    }
+
+    _fieldConfigurations = configs;
+    for (final slot in merged.where((item) => item.custom)) {
+      _crmFieldFor(slot);
+    }
+    final order = widget.existingOrder;
+    if (order != null) {
+      for (final value in order.customFieldValues) {
+        final keyName = value.customField?.name;
+        final field = _crmFields.cast<crm_fields.CustomField?>().firstWhere(
+              (item) => item?.fieldName == keyName,
+              orElse: () => null,
+            );
+        if (field != null && field.controller.text.isEmpty) {
+          field.controller.text = value.value;
+        }
+      }
+      for (final directory in order.directoryValues) {
+        final directoryId = directory.entry.directory.id;
+        final field = _crmFields.cast<crm_fields.CustomField?>().firstWhere(
+              (item) => item?.directoryId == directoryId,
+              orElse: () => null,
+            );
+        if (field != null && field.controller.text.isEmpty) {
+          field.controller.text = directory.entry.id.toString();
+        }
+      }
+    }
+    if (!mounted) return;
+    setState(() => _fieldSlots = merged);
+  }
+
+  Future<void> _persistFieldSlots() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _fieldLayoutKey,
+      jsonEncode(_fieldSlots.map((slot) => slot.toJson()).toList()),
+    );
+  }
+
+  Future<void> _toggleFieldSettings() async {
+    if (_isSettingsMode) {
+      final backup = _fieldSlotsBackup;
+      setState(() {
+        if (backup != null) _fieldSlots = backup;
+        _fieldSlotsBackup = null;
+        _isSettingsMode = false;
+      });
+      return;
+    }
+    setState(() {
+      _fieldSlotsBackup = _fieldSlots.map((slot) => slot.copyWith()).toList();
+      _isSettingsMode = true;
+    });
+  }
+
+  Future<void> _saveFieldOrder() async {
+    setState(() => _isSavingFieldOrder = true);
+    try {
+      await _persistFieldSlots();
+      if (!mounted) return;
+      setState(() {
+        _fieldSlotsBackup = null;
+        _isSettingsMode = false;
+      });
+      showCustomSnackBar(
+        context: context,
+        message: context.tr('field_settings_saved', fallback: 'Настройки полей сохранены'),
+        isSuccess: true,
+      );
+    } finally {
+      if (mounted) setState(() => _isSavingFieldOrder = false);
+    }
+  }
+
+  crm_fields.CustomField _crmFieldFor(_DealFormSlot slot) {
+    final config = _fieldConfigurations.cast<FieldConfiguration?>().firstWhere(
+          (field) => field?.id == slot.configId,
+          orElse: () => null,
+        );
+    if (slot.directory && slot.configId != null) {
+      final existing = _crmFields.cast<crm_fields.CustomField?>().firstWhere(
+            (field) => field?.directoryId == config?.directoryId,
+            orElse: () => null,
+          );
+      if (existing != null) return existing;
+      final created = crm_fields.CustomField(
+        fieldName: slot.title,
+        isDirectoryField: true,
+        directoryId: config?.directoryId,
+        controller: TextEditingController(),
+      );
+      _crmFields.add(created);
+      return created;
+    }
+    final existing = _crmFields.cast<crm_fields.CustomField?>().firstWhere(
+          (field) => field?.isCustomField == true && field?.fieldName == slot.title,
+          orElse: () => null,
+        );
+    if (existing != null) return existing;
+    final created = crm_fields.CustomField(
+      fieldName: slot.title,
+      controller: TextEditingController(),
+      type: config?.type,
+      isCustomField: true,
+    );
+    _crmFields.add(created);
+    return created;
+  }
+
+  Future<void> _addDealField(
+    String fieldName, {
+    bool isDirectory = false,
+    int? directoryId,
+    String? type,
+  }) async {
+    if (isDirectory && directoryId != null) {
+      final alreadyAdded = _fieldConfigurations.any(
+        (field) => field.isDirectory && field.directoryId == directoryId,
+      );
+      if (alreadyAdded) {
+        showCustomSnackBar(
+          context: context,
+          message: context.tr('directory_already_added', fallback: 'Справочник уже добавлен'),
+          isSuccess: false,
+        );
+        return;
+      }
+      try {
+        final organizationId = await _api.getSelectedOrganization();
+        await _api.linkDirectory(
+          directoryId: directoryId,
+          modelType: 'order',
+          organizationId: organizationId?.toString() ?? '',
+        );
+        if (!mounted) return;
+        await _reloadFieldsKeepingOrder();
+      } catch (error) {
+        if (!mounted) return;
+        showCustomSnackBar(context: context, message: error.toString(), isSuccess: false);
+      }
+      return;
+    }
+    try {
+      await _api.addNewField(
+        tableName: _fieldTable,
+        fieldName: fieldName,
+        fieldType: type ?? 'string',
+      );
+      if (!mounted) return;
+      await _reloadFieldsKeepingOrder();
+    } catch (error) {
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: '${context.tr('add_field_error', fallback: 'Ошибка при добавлении поля')}: $error',
+        isSuccess: false,
+      );
+    }
+  }
+
+  Future<void> _reloadFieldsKeepingOrder() async {
+    final previous = _fieldSlots.map((slot) => slot.copyWith()).toList();
+    await _loadDealFieldLayout();
+    if (!mounted) return;
+    final fresh = {for (final slot in _fieldSlots) slot.key: slot};
+    final merged = <_DealFormSlot>[];
+    final seen = <String>{};
+    for (final slot in previous) {
+      final next = fresh[slot.key];
+      if (next == null) continue;
+      merged.add(next.copyWith(active: slot.active));
+      seen.add(slot.key);
+    }
+    for (final slot in _fieldSlots) {
+      if (seen.add(slot.key)) merged.add(slot);
+    }
+    setState(() => _fieldSlots = merged);
+  }
+
+  Future<void> _showAddFieldMenu() async {
+    final box = _addFieldButtonKey.currentContext?.findRenderObject() as RenderBox?;
+    final overlay = Navigator.of(context).overlay?.context.findRenderObject() as RenderBox?;
+    var position = const RelativeRect.fromLTRB(24, 120, 24, 0);
+    if (box != null && overlay != null) {
+      final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
+      position = RelativeRect.fromLTRB(
+        topLeft.dx,
+        topLeft.dy + box.size.height + 8,
+        overlay.size.width - topLeft.dx - box.size.width,
+        overlay.size.height - topLeft.dy - box.size.height,
+      );
+    }
+    final choice = await showMenu<String>(
+      context: context,
+      position: position,
+      color: context.appColors.fieldBg,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      items: [
+        PopupMenuItem(
+          value: 'manual',
+          child: Text(
+            context.tr('manual_input', fallback: 'Ручной ввод'),
+            style: TextStyle(
+              fontFamily: 'Gilroy',
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: context.appColors.textPrimary,
+            ),
+          ),
+        ),
+        PopupMenuItem(
+          value: 'directory',
+          child: Text(
+            context.tr('directory', fallback: 'Справочник'),
+            style: TextStyle(
+              fontFamily: 'Gilroy',
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: context.appColors.textPrimary,
+            ),
+          ),
+        ),
+      ],
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'manual') {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AddCustomFieldDialog(
+          onAddField: (name, {String? type}) {
+            if (type != null) _addDealField(name, type: type);
+          },
+        ),
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AddCustomDirectoryDialog(
+        onAddDirectory: (directory) {
+          _addDealField(directory.name, isDirectory: true, directoryId: directory.id);
+        },
+      ),
+    );
+  }
+
+  Widget _customDealField(_DealFormSlot slot) {
+    final field = _crmFieldFor(slot);
+    if (slot.directory && field.directoryId != null) {
+      return MainFieldDropdownWidget(
+        directoryId: field.directoryId!,
+        directoryName: slot.title,
+        selectedField: null,
+        controller: field.controller,
+        initialEntryIds: field.selectedEntryIds,
+        onSelectField: (List<MainField> selected) {
+          final index = _crmFields.indexWhere((item) => item.directoryId == field.directoryId);
+          if (index == -1) return;
+          setState(() => _crmFields[index] = _crmFields[index].withDirectorySelection(selected));
+        },
+        onSelectEntryId: (List<int> entryIds) {
+          final index = _crmFields.indexWhere((item) => item.directoryId == field.directoryId);
+          if (index == -1) return;
+          setState(() => _crmFields[index] = _crmFields[index].copyWith(entryIds: entryIds));
+        },
+      );
+    }
+    return CustomFieldWidget(
+      fieldName: slot.title,
+      valueController: field.controller,
+      type: field.type,
+      isCustomField: true,
+    );
+  }
+
+  Widget _buildDealFieldSettings(dynamic colors) {
+    return Column(
+      children: [
+        Expanded(
+          child: ReorderableListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            itemCount: _fieldSlots.length + 1,
+            onReorder: (oldIndex, newIndex) {
+              if (oldIndex >= _fieldSlots.length) return;
+              setState(() {
+                if (newIndex > oldIndex) newIndex -= 1;
+                if (newIndex >= _fieldSlots.length) newIndex = _fieldSlots.length - 1;
+                final item = _fieldSlots.removeAt(oldIndex);
+                _fieldSlots.insert(newIndex, item);
+              });
+            },
+            itemBuilder: (context, index) {
+              if (index == _fieldSlots.length) {
+                return Container(
+                  key: _addFieldButtonKey,
+                  margin: const EdgeInsets.only(top: 4, bottom: 8),
+                  child: CustomButton(
+                    buttonText: context.tr('add_field', fallback: 'Добавить поле'),
+                    buttonColor: colors.fieldBg,
+                    textColor: colors.buttonPrimaryBg,
+                    borderColor: colors.buttonPrimaryBg,
+                    borderWidth: 1.4,
+                    onPressed: _showAddFieldMenu,
+                  ),
+                );
+              }
+              final slot = _fieldSlots[index];
+              final locked = _lockedFieldKeys.contains(slot.key);
+              final typeLabel = slot.directory
+                  ? context.tr('directory', fallback: 'Справочник')
+                  : slot.custom
+                      ? context.tr('custom_field', fallback: 'Пользовательское поле')
+                      : context.tr('system_field', fallback: 'Системное поле');
+              return Container(
+                key: ValueKey('deals_field_${slot.key}'),
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                decoration: BoxDecoration(
+                  color: colors.fieldBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: colors.borderSubtle),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.drag_handle, color: colors.textSecondary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            slot.title,
+                            style: TextStyle(
+                              fontFamily: 'Gilroy',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            typeLabel,
+                            style: TextStyle(
+                              fontFamily: 'Gilroy',
+                              fontSize: 12,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                          if (!locked) ...[
+                            const SizedBox(height: 12),
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _fieldSlots[index] = slot.copyWith(active: !slot.active);
+                                });
+                              },
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: slot.active ? colors.buttonPrimaryBg : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: slot.active ? colors.buttonPrimaryBg : colors.borderSubtle,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: slot.active
+                                        ? Icon(Icons.check_rounded, size: 16, color: colors.textInverse)
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    context.tr('show_field', fallback: 'Показать поле'),
+                                    style: TextStyle(
+                                      fontFamily: 'Gilroy',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                      color: colors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: CustomButton(
+            buttonText: _isSavingFieldOrder
+                ? context.tr('saving', fallback: 'Сохранение...')
+                : context.tr('save', fallback: 'Сохранить'),
+            buttonColor: colors.buttonPrimaryBg,
+            textColor: colors.buttonPrimaryFg,
+            onPressed: _isSavingFieldOrder ? () {} : _saveFieldOrder,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -959,12 +1567,20 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
         centerTitle: true,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios, color: colors.textPrimary, size: 24),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (_isSettingsMode) {
+              _toggleFieldSettings();
+              return;
+            }
+            Navigator.pop(context);
+          },
         ),
         title: Text(
-          widget.isEdit
-              ? 'Сделка №${widget.existingOrder!.orderNumber}'
-              : 'Новая сделка',
+          _isSettingsMode
+              ? context.tr('field_settings', fallback: 'Настройка полей')
+              : widget.isEdit
+                  ? 'Сделка №${widget.existingOrder!.orderNumber}'
+                  : 'Новая сделка',
           style: TextStyle(
             fontSize: 20,
             fontFamily: 'Gilroy',
@@ -972,8 +1588,18 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
             color: colors.textPrimary,
           ),
         ),
+        actions: [
+          if (!_isSettingsMode)
+            IconButton(
+              tooltip: context.tr('settings', fallback: 'Настройки'),
+              onPressed: _toggleFieldSettings,
+              icon: Icon(Icons.settings_rounded, color: colors.iconSecondary),
+            ),
+        ],
       ),
-      body: Column(
+      body: _isSettingsMode
+          ? _buildDealFieldSettings(colors)
+          : Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
@@ -984,118 +1610,6 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                 children: [
                   _slot('apartment', _buildApartmentPicker(colors)),
                   const SizedBox(height: 16),
-                  _slot(
-                    'lead',
-                    LeadWithManager(
-                      selectedLead: _leadId,
-                      alwaysRefreshFromServer: true,
-                      hasError: _missingFields.contains('lead'),
-                      onSelectLead: _onLeadSelected,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _slot(
-                    'manager',
-                    ManagerForLead(
-                      selectedManager: _managerId,
-                      hasError: _missingFields.contains('manager'),
-                      onSelectManager: (ManagerData manager) {
-                        final last = (manager.lastname ?? '').trim();
-                        setState(() {
-                          _managerId = manager.id.toString();
-                          _managerName = last.isEmpty ? manager.name : '${manager.name} $last';
-                        });
-                        _markFilled('manager');
-                      },
-                    ),
-                    showCaption: false,
-                  ),
-                  const SizedBox(height: 8),
-                  _slot(
-                    'status',
-                    Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Text(
-                    'Статус',
-                    style: context.appTextStyles.bodyMd.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  if (_loadingStatuses)
-                    _closedHint(colors, 'Загрузка...')
-                  else
-                    CustomDropdown<_StatusOption>.search(
-                      key: ValueKey('deal-status-$_statusId-${statuses.length}'),
-                      items: statuses,
-                      initialItem: selectedStatus,
-                      enabled: statuses.isNotEmpty,
-                      excludeSelected: false,
-                      canClear: false,
-                      overlayHeight: 280,
-                      searchHintText: 'Поиск',
-                      noResultFoundText: 'Ничего не найдено',
-                      listItemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      closedHeaderPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                      decoration: AppFieldStyle.dropdownDecoration(
-                        context,
-                        hasError: _missingFields.contains('status'),
-                      ),
-                      listItemBuilder: (context, item, isSelected, onItemSelect) => Text(
-                        item.title,
-                        style: TextStyle(
-                          color: colors.textPrimary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          fontFamily: 'Gilroy',
-                        ),
-                      ),
-                      headerBuilder: (context, selectedItem, enabled) => Text(
-                        selectedItem.title,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          fontFamily: 'Gilroy',
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      hintBuilder: (context, hint, enabled) => Text(
-                        'Выберите статус',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          fontFamily: 'Gilroy',
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setState(() => _statusId = value.id);
-                        _markFilled('status');
-                      },
-                    ),
-                    ],
-                  ),
-                  ),
-                  const SizedBox(height: 8),
-                  _slot(
-                    'phone',
-                    CustomPhoneNumberInput(
-                      key: ValueKey('deal-phone-$_phoneRevision-${_phoneCountry?.dialCode ?? ''}'),
-                      controller: _phoneController,
-                      label: 'Телефон',
-                      initialCountry: _phoneCountry,
-                      hasError: _missingFields.contains('phone'),
-                      onInputChanged: (value) {
-                        _phone = value;
-                        if (value.trim().isNotEmpty) _markFilled('phone');
-                      },
-                    ),
-                  ),
-                  _buildFilesField(colors),
-                  const SizedBox(height: 8),
                   ResidentialDealFields(
                     key: _residentialKey,
                     orderSum: _sum,
@@ -1106,10 +1620,128 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                     missingFields: _missingFields,
                     firstMissingField: _firstMissingField,
                     errorPulse: _fieldErrorPulse,
+                    orderedKeys: _fieldSlots
+                        .where((slot) => slot.active)
+                        .map((slot) => slot.key)
+                        .toList(),
+                    externalFields: {
+                      'client': _slot(
+                        'lead',
+                        LeadWithManager(
+                          selectedLead: _leadId,
+                          alwaysRefreshFromServer: true,
+                          hasError: _missingFields.contains('lead'),
+                          onSelectLead: _onLeadSelected,
+                        ),
+                      ),
+                      'manager': _slot(
+                        'manager',
+                        ManagerForLead(
+                          selectedManager: _managerId,
+                          hasError: _missingFields.contains('manager'),
+                          onSelectManager: (ManagerData manager) {
+                            final last = (manager.lastname ?? '').trim();
+                            setState(() {
+                              _managerId = manager.id.toString();
+                              _managerName = last.isEmpty
+                                  ? manager.name
+                                  : '${manager.name} $last';
+                            });
+                            _markFilled('manager');
+                          },
+                        ),
+                        showCaption: false,
+                      ),
+                      'status': _slot(
+                        'status',
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Статус',
+                              style: context.appTextStyles.bodyMd.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            if (_loadingStatuses)
+                              _closedHint(colors, 'Загрузка...')
+                            else
+                              CustomDropdown<_StatusOption>.search(
+                                key: ValueKey('deal-status-$_statusId-${statuses.length}'),
+                                items: statuses,
+                                initialItem: selectedStatus,
+                                enabled: statuses.isNotEmpty,
+                                excludeSelected: false,
+                                canClear: false,
+                                overlayHeight: 280,
+                                searchHintText: 'Поиск',
+                                noResultFoundText: 'Ничего не найдено',
+                                listItemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                closedHeaderPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                decoration: AppFieldStyle.dropdownDecoration(
+                                  context,
+                                  hasError: _missingFields.contains('status'),
+                                ),
+                                listItemBuilder: (context, item, isSelected, onItemSelect) => Text(
+                                  item.title,
+                                  style: TextStyle(
+                                    color: colors.textPrimary,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    fontFamily: 'Gilroy',
+                                  ),
+                                ),
+                                headerBuilder: (context, selectedItem, enabled) => Text(
+                                  selectedItem.title,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    fontFamily: 'Gilroy',
+                                    color: colors.textPrimary,
+                                  ),
+                                ),
+                                hintBuilder: (context, hint, enabled) => Text(
+                                  'Выберите статус',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    fontFamily: 'Gilroy',
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                                onChanged: (value) {
+                                  if (value == null) return;
+                                  setState(() => _statusId = value.id);
+                                  _markFilled('status');
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
+                      'phone': _slot(
+                        'phone',
+                        CustomPhoneNumberInput(
+                          key: ValueKey('deal-phone-$_phoneRevision-${_phoneCountry?.dialCode ?? ''}'),
+                          controller: _phoneController,
+                          label: 'Телефон',
+                          initialCountry: _phoneCountry,
+                          hasError: _missingFields.contains('phone'),
+                          onInputChanged: (value) {
+                            _phone = value;
+                            if (value.trim().isNotEmpty) _markFilled('phone');
+                          },
+                        ),
+                      ),
+                      for (final slot in _fieldSlots.where((item) => item.active && item.custom))
+                        slot.key: _customDealField(slot),
+                    },
                     onEdited: _markFilled,
                     onDealTypeChanged: (type) => setState(() => _dealType = type),
                     onTotalChanged: (sum) => setState(() => _sum = sum),
                   ),
+                  _buildFilesField(colors),
                 ],
               ),
             ),

@@ -30,6 +30,7 @@ class Order {
   final int?
       storageId; // Новое поле для storage_id (пока используется вместо branchId)
   final String? storageName;
+  final int? authorId;
   final String? authorName;
   final List<CustomFieldValue> customFieldValues;
   final List<DirectoryValue> directoryValues;
@@ -63,6 +64,7 @@ class Order {
     this.date,
     this.storageId,
     this.storageName,
+    this.authorId,
     this.authorName,
     this.customFieldValues = const [],
     this.directoryValues = const [],
@@ -118,6 +120,11 @@ class Order {
         storageName: _nameFromServer(json['storage']) ??
             _nameFromServer(json['warehouse']) ??
             SafeConverters.toStringOrNull(json['storage_name']),
+        authorId: SafeConverters.toIntOrNull(json['author_id']) ??
+            (json['author'] is Map
+                ? SafeConverters.toIntOrNull(
+                    SafeConverters.toMap(json['author'])['id'])
+                : null),
         authorName: _nameFromServer(json['author']) ??
             _nameFromServer(json['user']) ??
             _nameFromServer(json['created_by']) ??
@@ -172,6 +179,7 @@ class Order {
       'integration_id': integrationId,
       'storage_id': storageId,
       'storage_name': storageName,
+      'author_id': authorId,
       'author': authorName,
       'reason_for_refusal_id': reasonForRefusalId,
       'reason_for_refusal': reasonForRefusalComment,
@@ -203,6 +211,7 @@ class Order {
     String? date,
     int? storageId,
     String? storageName,
+    int? authorId,
     String? authorName,
     List<CustomFieldValue>? customFieldValues,
     List<DirectoryValue>? directoryValues,
@@ -232,6 +241,7 @@ class Order {
       date: date ?? this.date,
       storageId: storageId ?? this.storageId,
       storageName: storageName ?? this.storageName,
+      authorId: authorId ?? this.authorId,
       authorName: authorName ?? this.authorName,
       reasonForRefusalId: reasonForRefusalId ?? this.reasonForRefusalId,
       reasonForRefusalComment:

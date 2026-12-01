@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crm_task_manager/core/theme/app_theme_controller.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_preset.dart';
+import 'package:crm_task_manager/core/theme/background/rasterized_layer.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -91,43 +92,48 @@ class AppBackgroundOverlay extends StatelessWidget {
       );
     }
 
+    // Фон неподвижный, а blur/Opacity дорогие: Impeller пересчитывал их
+    // на каждом кадре любой анимации. Снимаем фон в текстуру один раз.
     return _AppBackgroundScope(
       child: IgnorePointer(
-        child: Opacity(
-          opacity: resolvedPreset.opacity,
-          child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: _baseGradient(context, resolvedPreset),
-          ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _glow(
-                alignment: const Alignment(-0.85, -0.9),
-                color: context.appColors.buttonPrimaryBg,
-                size: 280,
+        child: RasterizedLayer(
+          cacheKey: (resolvedPreset, context.appColors),
+          child: Opacity(
+            opacity: resolvedPreset.opacity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: _baseGradient(context, resolvedPreset),
               ),
-              _glow(
-                alignment: const Alignment(0.95, -0.55),
-                color: context.appColors.surfaceAccent,
-                size: 260,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _glow(
+                    alignment: const Alignment(-0.85, -0.9),
+                    color: context.appColors.buttonPrimaryBg,
+                    size: 280,
+                  ),
+                  _glow(
+                    alignment: const Alignment(0.95, -0.55),
+                    color: context.appColors.surfaceAccent,
+                    size: 260,
+                  ),
+                  _glow(
+                    alignment: const Alignment(0.15, 0.95),
+                    color: context.appColors.info,
+                    size: 320,
+                  ),
+                  if (resolvedPreset == AppBackgroundPreset.mesh ||
+                      resolvedPreset == AppBackgroundPreset.sunrise)
+                    _glow(
+                      alignment: const Alignment(-0.2, 0.25),
+                      color: context.appColors.warning,
+                      size: 220,
+                    ),
+                  if (resolvedPreset == AppBackgroundPreset.paper)
+                    const _PaperPattern(),
+                ],
               ),
-              _glow(
-                alignment: const Alignment(0.15, 0.95),
-                color: context.appColors.info,
-                size: 320,
-              ),
-              if (resolvedPreset == AppBackgroundPreset.mesh ||
-                  resolvedPreset == AppBackgroundPreset.sunrise)
-                _glow(
-                  alignment: const Alignment(-0.2, 0.25),
-                  color: context.appColors.warning,
-                  size: 220,
-                ),
-              if (resolvedPreset == AppBackgroundPreset.paper)
-                const _PaperPattern(),
-            ],
-          ),
+            ),
           ),
         ),
       ),
@@ -234,52 +240,63 @@ class _CustomWallpaperLayer extends StatelessWidget {
     // Готовый слой обоев, который стекло кнопок читает в первый же кадр.
     // Opacity(1) всё равно создаёт отдельный слой, и BackdropFilter
     // на мгновение видит под ним чёрный цвет.
-    final wallpaper = RepaintBoundary(
+    final resolvedOpacity = opacity.clamp(0.1, 1.0);
+    final colors = context.appColors;
+    return RepaintBoundary(
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 700),
         switchInCurve: Curves.easeOut,
         switchOutCurve: Curves.easeIn,
         child: KeyedSubtree(
           key: ValueKey(wallpaperKey),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (blurSigma > 0)
-                ImageFiltered(
-                  imageFilter: ImageFilter.blur(
-                    sigmaX: blurSigma,
-                    sigmaY: blurSigma,
-                  ),
-                  child: SizedBox.expand(child: image),
-                )
-              else
-                SizedBox.expand(child: image),
-              if (blurSigma > 0)
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        context.appColors.backgroundPrimary
-                            .withValues(alpha: 0.16),
-                        context.appColors.surfacePrimary
-                            .withValues(alpha: 0.08),
-                        context.appColors.backgroundSecondary
-                            .withValues(alpha: 0.2),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
+          // Полноэкранный blur картинки — самый дорогой слой приложения.
+          // Снимаем его в текстуру, как только обои загружены.
+          child: RasterizedLayer(
+            cacheKey: (wallpaperKey, blurSigma, resolvedOpacity, colors),
+            prepare: (ctx) => precacheImage(image.image, ctx),
+            child: _withOpacity(
+                resolvedOpacity,
+                Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (blurSigma > 0)
+                      ImageFiltered(
+                        imageFilter: ImageFilter.blur(
+                          sigmaX: blurSigma,
+                          sigmaY: blurSigma,
+                        ),
+                        child: SizedBox.expand(child: image),
+                      )
+                    else
+                      SizedBox.expand(child: image),
+                    if (blurSigma > 0)
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              context.appColors.backgroundPrimary
+                                  .withValues(alpha: 0.16),
+                              context.appColors.surfacePrimary
+                                  .withValues(alpha: 0.08),
+                              context.appColors.backgroundSecondary
+                                  .withValues(alpha: 0.2),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                )),
           ),
         ),
       ),
     );
+  }
 
-    final resolvedOpacity = opacity.clamp(0.1, 1.0);
-    if (resolvedOpacity >= 0.999) return wallpaper;
-    return Opacity(opacity: resolvedOpacity, child: wallpaper);
+  static Widget _withOpacity(double opacity, Widget child) {
+    if (opacity >= 0.999) return child;
+    return Opacity(opacity: opacity, child: child);
   }
 }
 

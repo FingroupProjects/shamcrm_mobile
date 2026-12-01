@@ -11,6 +11,7 @@ class ApartmentDetailSheet extends StatefulWidget {
   final VoidCallback onCreateOrder;
   final VoidCallback onToggleReserve;
   final VoidCallback? onEdit;
+  final bool canBook;
 
   const ApartmentDetailSheet({
     super.key,
@@ -18,6 +19,7 @@ class ApartmentDetailSheet extends StatefulWidget {
     required this.onCreateOrder,
     required this.onToggleReserve,
     this.onEdit,
+    this.canBook = false,
   });
 
   static Future<void> show({
@@ -26,6 +28,7 @@ class ApartmentDetailSheet extends StatefulWidget {
     required VoidCallback onCreateOrder,
     required VoidCallback onToggleReserve,
     VoidCallback? onEdit,
+    bool canBook = false,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -36,6 +39,7 @@ class ApartmentDetailSheet extends StatefulWidget {
         onCreateOrder: onCreateOrder,
         onToggleReserve: onToggleReserve,
         onEdit: onEdit,
+        canBook: canBook,
       ),
     );
   }
@@ -469,7 +473,9 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                 ),
               ],
             ),
-            child: SizedBox(
+            child: !widget.canBook
+                ? const SizedBox.shrink()
+                : SizedBox(
               width: double.infinity,
               height: 50,
               child: ElevatedButton(

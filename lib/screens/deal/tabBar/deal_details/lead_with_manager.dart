@@ -17,12 +17,15 @@ class LeadWithManager extends StatefulWidget {
   final bool alwaysRefreshFromServer;
   final bool hasError;
 
+  final bool showLabel;
+
   const LeadWithManager({
     super.key,
     required this.onSelectLead,
     this.selectedLead,
     this.alwaysRefreshFromServer = true,
     this.hasError = false,
+    this.showLabel = true,
   });
 
   @override
@@ -241,14 +244,16 @@ class _LeadWithManagerState extends State<LeadWithManager> with RouteAware {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          AppLocalizations.of(context)!.translate('lead'),
-          style: context.appTextStyles.bodyMd.copyWith(
-            fontWeight: FontWeight.w500,
-            color: context.appColors.textPrimary,
+        if (widget.showLabel) ...[
+          Text(
+            AppLocalizations.of(context)!.translate('lead'),
+            style: context.appTextStyles.bodyMd.copyWith(
+              fontWeight: FontWeight.w500,
+              color: context.appColors.textPrimary,
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
+          const SizedBox(height: 4),
+        ],
         BlocBuilder<GetAllLeadBloc, GetAllLeadState>(
           builder: (context, state) {
             //print('LeadWithManager: BlocBuilder state: $state');

@@ -2,8 +2,12 @@ import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/core/theme/theme_extensions.dart';
 import 'package:crm_task_manager/models/page_2/order_card.dart';
-import 'package:crm_task_manager/page_2/order/order_details/chess_deal_details_screen.dart';
+import 'package:crm_task_manager/models/user/author_data_response.dart';
 import 'package:crm_task_manager/page_2/order/order_details/order_details_screen.dart';
+import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
+import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart' hide Order;
+import 'package:crm_task_manager/screens/chess_grid/widgets/order_create_sheet.dart';
+import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:crm_task_manager/page_2/order/order_details/order_dropdown_bottom_dialog.dart';
 import 'package:crm_task_manager/page_2/order/order_details/payment_status_style.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
@@ -44,6 +48,9 @@ class _OrderCardState extends State<OrderCard> {
   // Иначе каждая карточка бьёт в API и после скролла вызывает setState уже уничтоженная.
   static int? _sharedCurrencyId;
   static Future<int?>? _sharedCurrencyRequest;
+  static final Map<int, String> _authorNames = {};
+  static Future<void>? _authorsRequest;
+  String? _resolvedAuthorName;
 
   @override
   void initState() {
@@ -52,6 +59,54 @@ class _OrderCardState extends State<OrderCard> {
     dropdownValue = widget.order.orderStatus.name;
     _loadTenantFlags();
     _loadCurrencyId();
+    if (widget.residentialDeal) _loadAuthorName();
+  }
+
+  @override
+  void didUpdateWidget(covariant OrderCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.residentialDeal) return;
+    if (oldWidget.order.id != widget.order.id ||
+        oldWidget.order.authorId != widget.order.authorId ||
+        oldWidget.order.authorName != widget.order.authorName) {
+      _resolvedAuthorName = null;
+      _loadAuthorName();
+    }
+  }
+
+  Future<void> _loadAuthorName() async {
+    final existing = (widget.order.authorName ?? '').trim();
+    if (existing.isNotEmpty) return;
+    final id = widget.order.authorId;
+    if (id == null || id <= 0) return;
+
+    final cached = _authorNames[id];
+    if (cached != null) {
+      if (!mounted) return;
+      setState(() => _resolvedAuthorName = cached);
+      return;
+    }
+
+    try {
+      await (_authorsRequest ??= _loadAuthorsOnce());
+    } catch (_) {
+      _authorsRequest = null;
+    }
+    if (!mounted) return;
+    final name = _authorNames[id];
+    if (name == null || name.isEmpty) return;
+    setState(() => _resolvedAuthorName = name);
+  }
+
+  static Future<void> _loadAuthorsOnce() async {
+    final response = await ApiService().getAllAuthor();
+    for (final AuthorData author in response.result ?? const <AuthorData>[]) {
+      final name = [author.name, author.lastname]
+          .map((part) => part.trim())
+          .where((part) => part.isNotEmpty)
+          .join(' ');
+      if (name.isNotEmpty) _authorNames[author.id] = name;
+    }
   }
 
   Future<void> _loadTenantFlags() async {
@@ -116,6 +171,12 @@ class _OrderCardState extends State<OrderCard> {
     }
   }
 
+  String get _dealAuthorName {
+    final fromOrder = (widget.order.authorName ?? '').trim();
+    if (fromOrder.isNotEmpty) return fromOrder;
+    return (_resolvedAuthorName ?? '').trim();
+  }
+
   String _formatDate(DateTime? date) {
     if (date == null) return AppLocalizations.of(context)!.translate('no_date');
     final local = date.isUtc ? date.toLocal() : date;
@@ -163,6 +224,67 @@ class _OrderCardState extends State<OrderCard> {
         managerName.length > 15;
   }
 
+  Future<void> _openResidentialDeal() async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+    var loaderOpen = true;
+    void closeLoader() {
+      if (!loaderOpen || !mounted) return;
+      loaderOpen = false;
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+
+    try {
+      final api = ApiService();
+      final order = await api.getOrderDetails(widget.order.id);
+      final controller = ChessGridController.instance;
+      Apartment? apartment;
+      ParkingSpot? parking;
+      for (final good in order.goods) {
+        final ids = [good.good.id, good.goodId, good.variantGood?.id ?? 0];
+        for (final id in ids) {
+          if (id <= 0) continue;
+          apartment ??= controller.findApartmentById(id);
+          parking ??= controller.findParkingById(id);
+        }
+        if (apartment != null || parking != null) break;
+      }
+      if (apartment == null && parking == null && order.goods.isNotEmpty) {
+        final good = order.goods.first;
+        final goodId = good.good.id > 0 ? good.good.id : good.goodId;
+        if (goodId > 0) {
+          final payload = await api.getGoodById(goodId);
+          final parsed = Apartment.fromGood(payload, complexId: controller.complex.id);
+          if (parsed.id > 0) apartment = parsed;
+        }
+      }
+      closeLoader();
+      if (!mounted) return;
+      final result = await OrderCreateSheet.show(
+        context: context,
+        apartment: apartment,
+        parking: apartment == null ? parking : null,
+        existingOrder: order,
+      );
+      if (result is Map && result['success'] == true && mounted) {
+        final oldStatusId = widget.order.orderStatus.id;
+        final newStatusId = result['statusId'] as int? ?? oldStatusId;
+        widget.onStatusUpdated(oldStatusId, newStatusId);
+      }
+    } catch (e) {
+      closeLoader();
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: e.toString().replaceFirst('Exception: ', ''),
+        isSuccess: false,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -172,22 +294,19 @@ class _OrderCardState extends State<OrderCard> {
 
     return GestureDetector(
       onTap: () async {
+        if (widget.residentialDeal) {
+          await _openResidentialDeal();
+          return;
+        }
         final result = await Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => widget.residentialDeal
-                ? ChessDealDetailsScreen(
-                    orderId: widget.order.id,
-                    order: widget.order,
-                    organizationId: widget.organizationId,
-                    onStatusUpdated: widget.onStatusUpdated,
-                  )
-                : OrderDetailsScreen(
-                    orderId: widget.order.id,
-                    categoryName: '',
-                    order: widget.order,
-                    organizationId: widget.organizationId,
-                  ),
+            builder: (context) => OrderDetailsScreen(
+              orderId: widget.order.id,
+              categoryName: '',
+              order: widget.order,
+              organizationId: widget.organizationId,
+            ),
           ),
         );
 
@@ -438,6 +557,36 @@ class _OrderCardState extends State<OrderCard> {
                 ),
               ],
             ),
+            if (_dealAuthorName.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Text(
+                    'Автор',
+                    style: TextStyle(
+                      fontFamily: 'Gilroy',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: secondaryText,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _dealAuthorName,
+                      style: TextStyle(
+                        fontFamily: 'Gilroy',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: primaryText,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
     );

@@ -807,6 +807,90 @@ extension ApiAnalyticsX on ApiService {
     }
   }
 
+  RefusalDateRange currentRefusalDateRange({DateTime? now}) {
+    final period = ApiService._analyticsFilters?['period']?.toString();
+    return RefusalDashboardQuery.rangeForPeriod(
+      period == null || period.trim().isEmpty
+          ? RefusalDashboardQuery.defaultPeriod
+          : period,
+      now: now,
+    );
+  }
+
+  /// Причины отказа.
+  /// Endpoint: /api/dashboard/refusals
+  Future<RefusalReasonsResponse> getDashboardRefusals({
+    required String type,
+  }) async {
+    final path = await _appendQueryParams(
+      RefusalDashboardQuery.path(
+        endpoint: '/dashboard/refusals',
+        type: type,
+        analyticsFilters: ApiService._analyticsFilters,
+      ),
+    );
+    final jsonData = await _getAnalyticsChartJsonMap(
+      path,
+      debugLabel: 'getDashboardRefusals',
+      fallbackMessage: 'Ошибка загрузки причин отказа!',
+    );
+    return RefusalReasonsResponse.fromJson(jsonData);
+  }
+
+  /// Записи окна «Подробнее».
+  /// Endpoint: /api/dashboard/refusals/details
+  Future<RefusalDetailsResponse> getDashboardRefusalDetails({
+    required String type,
+    required int page,
+    int perPage = 20,
+    String? search,
+    DateTime? refusalFrom,
+    DateTime? refusalTo,
+    DateTime? createdFrom,
+    DateTime? createdTo,
+    List<String> sourceIds = const [],
+    List<String> managerIds = const [],
+    String? stageId,
+    String? reasonId,
+    List<String> reasonIds = const [],
+    bool withoutReason = false,
+    String sortBy = 'refusal_at',
+    String sortDir = 'desc',
+  }) async {
+    final path = await _appendQueryParams(
+      RefusalDashboardQuery.path(
+        endpoint: '/dashboard/refusals/details',
+        type: type,
+        analyticsFilters: ApiService._analyticsFilters,
+        now: DateTime.now(),
+        search: search,
+        page: page,
+        perPage: perPage,
+        refusalFrom: refusalFrom,
+        refusalTo: refusalTo,
+        createdFrom: createdFrom,
+        createdTo: createdTo,
+        detailSourceIds: sourceIds,
+        detailManagerIds: managerIds,
+        detailStageId: stageId,
+        detailReasonId: reasonId,
+        detailReasonIds: reasonIds,
+        detailWithoutReason: withoutReason,
+        sortBy: sortBy,
+        sortDir: sortDir,
+        details: true,
+      ),
+    );
+    final jsonData = await _getAnalyticsChartJsonMap(
+      path,
+      debugLabel: 'getDashboardRefusalDetails',
+      fallbackMessage: 'Ошибка загрузки списка отказов!',
+      bypassCache: true,
+      applyAnalyticsFilters: false,
+    );
+    return RefusalDetailsResponse.fromJson(jsonData);
+  }
+
   Future<UserTaskCompletionManager> getUserStatsManager() async {
     // Используем _appendQueryParams для добавления organization_id и sales_funnel_id
     final path = await _appendQueryParams('/dashboard/completed-task-chart');

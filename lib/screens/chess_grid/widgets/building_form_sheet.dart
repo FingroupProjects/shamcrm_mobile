@@ -9,12 +9,18 @@ import 'package:flutter/material.dart';
 
 class BuildingFormSheet extends StatefulWidget {
   final Building? existingBuilding;
+  final int? residentialComplexId;
 
-  const BuildingFormSheet({super.key, this.existingBuilding});
+  const BuildingFormSheet({
+    super.key,
+    this.existingBuilding,
+    this.residentialComplexId,
+  });
 
   static Future<void> show({
     required BuildContext context,
     Building? existingBuilding,
+    int? residentialComplexId,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -22,7 +28,10 @@ class BuildingFormSheet extends StatefulWidget {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: BuildingFormSheet(existingBuilding: existingBuilding),
+        child: BuildingFormSheet(
+          existingBuilding: existingBuilding,
+          residentialComplexId: residentialComplexId,
+        ),
       ),
     );
   }
@@ -441,8 +450,9 @@ class _BuildingFormSheetState extends State<BuildingFormSheet> {
 
     try {
       if (widget.existingBuilding != null) {
-        controller.updateBuilding(widget.existingBuilding!.copyWith(
+        await controller.updateBuilding(widget.existingBuilding!.copyWith(
           name: name,
+          residentialComplexId: widget.existingBuilding!.residentialComplexId ?? widget.residentialComplexId,
           entranceCount: ent,
           floorCount: fl,
           apartsPerFloor: per,

@@ -44,6 +44,8 @@ class ResidentialDealFields extends StatefulWidget {
   final ValueChanged<String>? onEdited;
   final ValueChanged<String>? onDealTypeChanged;
   final ResidentialDealData? initialData;
+  final List<String>? orderedKeys;
+  final Map<String, Widget> externalFields;
 
   const ResidentialDealFields({
     super.key,
@@ -58,6 +60,8 @@ class ResidentialDealFields extends StatefulWidget {
     this.onEdited,
     this.onDealTypeChanged,
     this.initialData,
+    this.orderedKeys,
+    this.externalFields = const {},
   });
 
   @override
@@ -445,8 +449,221 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
     return payload;
   }
 
+  Widget? _builtinField(String key) {
+    switch (key) {
+      case 'owner':
+        return _required(
+          'owner',
+          CustomTextField(
+            controller: _ownerController,
+            hintText: 'Введите ФИО собственника',
+            label: 'ФИО собственника',
+            hasError: widget.missingFields.contains('owner'),
+            onChanged: (value) {
+              if (value.trim().isNotEmpty) _edited('owner');
+            },
+          ),
+        );
+      case 'gender':
+        return _dropdown(
+          label: 'Пол',
+          hint: 'Выберите пол',
+          items: _genders,
+          selectedKey: _gender,
+          onChanged: (value) => setState(() => _gender = value),
+        );
+      case 'passport':
+        return _required(
+          'passport',
+          CustomTextField(
+            controller: _passportController,
+            hintText: 'AA 1234567',
+            label: 'Паспорт (серия и номер)',
+            hasError: widget.missingFields.contains('passport'),
+            onChanged: (value) {
+              if (value.trim().isNotEmpty) _edited('passport');
+            },
+          ),
+        );
+      case 'issue_place':
+        return CustomTextField(
+          controller: _issuedByController,
+          hintText: 'Кем выдан паспорт',
+          label: 'Место выдачи',
+        );
+      case 'inn':
+        return CustomTextField(
+          controller: _innController,
+          hintText: 'Введите ИНН',
+          label: 'ИНН',
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        );
+      case 'address':
+        return CustomTextField(
+          controller: _addressController,
+          hintText: 'Введите адрес проживания',
+          label: 'Адрес проживания',
+        );
+      case 'passport_dates':
+        return Column(
+          children: [
+            CustomTextFieldDate(
+              controller: _issueDateController,
+              label: 'Дата выдачи',
+            ),
+            const SizedBox(height: 8),
+            CustomTextFieldDate(
+              controller: _expiryDateController,
+              label: 'Срок действия',
+            ),
+          ],
+        );
+      case 'birth':
+        return CustomTextFieldDate(
+          controller: _birthDateController,
+          label: 'Дата рождения собственника',
+        );
+      case 'price_area':
+        return Column(
+          children: [
+            CustomTextField(
+              controller: _pricePerSqmController,
+              hintText: 'Цена за м²',
+              label: 'Цена за квадрат',
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (value) {
+                setState(() => _priceEdited = true);
+                final area = _area;
+                if (area <= 0) return;
+                widget.onTotalChanged?.call(_money(value) * area);
+              },
+            ),
+            const SizedBox(height: 8),
+            CustomTextField(
+              controller: _areaController,
+              hintText: 'Из выбранной квартиры',
+              label: 'Общая площадь',
+              readOnly: true,
+            ),
+          ],
+        );
+      case 'deal_type':
+        return _dropdown(
+          label: 'Тип сделки',
+          hint: 'Выберите тип сделки',
+          items: _dealTypes,
+          selectedKey: _dealType,
+          onChanged: (value) {
+            setState(() {
+              _dealType = value;
+              _recalculate();
+            });
+            widget.onDealTypeChanged?.call(value);
+          },
+        );
+      case 'sum':
+        return CustomTextField(
+          controller: _sumController,
+          hintText: '0',
+          label: 'Сумма',
+          readOnly: true,
+        );
+      case 'barter':
+        if (_dealType != 'mixed') return null;
+        return Column(
+          children: [
+            CustomTextField(
+              controller: _barterAmountController,
+              hintText: '0',
+              label: 'Оценка бартера',
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(_recalculate),
+            ),
+            const SizedBox(height: 8),
+            CustomTextField(
+              controller: _barterNoteController,
+              hintText: 'Старая квартира, машина',
+              label: 'Что отдают в бартер',
+            ),
+          ],
+        );
+      case 'installment':
+        if (_dealType == 'cash') return null;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CustomTextField(
+              controller: _downPaymentController,
+              hintText: '0',
+              label: 'Первоначальный взнос',
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(_recalculate),
+            ),
+            const SizedBox(height: 8),
+            _required(
+              'months',
+              CustomTextField(
+                controller: _monthsController,
+                hintText: 'Введите срок',
+                label: 'Срок рассрочки',
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                hasError: widget.missingFields.contains('months'),
+                onChanged: (value) {
+                  if ((int.tryParse(value.trim()) ?? 0) > 0) _edited('months');
+                  setState(_recalculate);
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            CustomTextField(
+              controller: _installmentSumController,
+              hintText: '0',
+              label: 'Сумма рассрочки',
+              readOnly: true,
+            ),
+            const SizedBox(height: 8),
+            CustomTextField(
+              controller: _monthlyController,
+              hintText: '0',
+              label: 'Ежемесячная оплата',
+              readOnly: true,
+            ),
+            const SizedBox(height: 8),
+            _required(
+              'firstPayment',
+              CustomTextFieldDate(
+                controller: _firstPaymentController,
+                label: 'Дата первого платежа',
+                hasError: widget.missingFields.contains('firstPayment'),
+                onDateSelected: (_) => _edited('firstPayment'),
+              ),
+            ),
+          ],
+        );
+      default:
+        return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final keys = widget.orderedKeys;
+    if (keys != null) {
+      final children = <Widget>[];
+      for (final key in keys) {
+        final field = widget.externalFields[key] ?? _builtinField(key);
+        if (field == null) continue;
+        if (children.isNotEmpty) children.add(const SizedBox(height: 8));
+        children.add(field);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      );
+    }
+
     final showInstallment = _dealType != 'cash';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

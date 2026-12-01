@@ -245,6 +245,22 @@ extension ApiChessGridX on ApiService {
       body.remove('files');
     }
 
+    if (allFiles.isEmpty) {
+      body.remove('photos');
+      body.remove('photo');
+      body.remove('files');
+      if (kDebugMode) {
+        debugPrint('ApiService: updateResidentialComplex PUT - path: $path, body: $body');
+      }
+      final response = await _putRequest(path, body);
+      if (response.statusCode != 200) {
+        final msg = _extractErrorMessageFromResponse(response) ?? response.body;
+        throw Exception('Ошибка обновления ЖК #$id (${response.statusCode}): $msg');
+      }
+      final decoded = json.decode(response.body);
+      return ResidentialComplex.fromJson(_extractMap(decoded));
+    }
+
     if (remotePhotos.isNotEmpty) {
       body['photos'] = json.encode(remotePhotos);
       body['photo'] = remotePhotos.first;
@@ -324,6 +340,20 @@ extension ApiChessGridX on ApiService {
     final map = _extractMap(decoded);
 
     return ResidentialComplex.fromJson(map);
+  }
+
+  /// DELETE /api/residential-complexes/{id}
+  Future<void> deleteResidentialComplex(int id) async {
+    final path = '/residential-complexes/$id';
+    if (kDebugMode) {
+      debugPrint('ApiService: deleteResidentialComplex - path: $path');
+    }
+
+    final response = await _deleteRequest(path);
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      final msg = _extractErrorMessageFromResponse(response) ?? response.body;
+      throw Exception('Ошибка удаления ЖК #$id (${response.statusCode}): $msg');
+    }
   }
 
   /// GET /api/buildings
@@ -409,6 +439,56 @@ extension ApiChessGridX on ApiService {
     final map = _extractMap(decoded);
 
     return Building.fromJson(map);
+  }
+
+  /// PUT /api/buildings/{id}
+  Future<Building> updateBuildingRecord(int id, Map<String, dynamic> body) async {
+    final path = '/buildings/$id';
+    final payload = Map<String, dynamic>.from(body)..remove('id');
+    if (kDebugMode) {
+      debugPrint('ApiService: updateBuildingRecord - path: $path, body: $payload');
+    }
+
+    var response = await _putRequest(path, payload);
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      final msg = _extractErrorMessageFromResponse(response) ?? response.body;
+      if (msg.contains('type of floors') && (msg.contains('строк') || msg.contains('string')) && payload['type_of_floors'] is List) {
+        final retryBody = Map<String, dynamic>.from(payload);
+        retryBody['type_of_floors'] = (payload['type_of_floors'] as List).join(', ');
+        response = await _putRequest(path, retryBody);
+      } else if (msg.contains('type of floors') && (msg.contains('массив') || msg.contains('array')) && payload['type_of_floors'] is String) {
+        final retryBody = Map<String, dynamic>.from(payload);
+        retryBody['type_of_floors'] = [(payload['type_of_floors'] as String)];
+        response = await _putRequest(path, retryBody);
+      }
+
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        final finalMsg = _extractErrorMessageFromResponse(response) ?? response.body;
+        throw Exception('Ошибка обновления корпуса #$id (${response.statusCode}): $finalMsg');
+      }
+    }
+
+    final decoded = json.decode(response.body);
+    final map = _extractMap(decoded);
+    final hasFields = map['id'] != null || map['name'] != null;
+    if (!hasFields) {
+      return Building.fromJson({...payload, 'id': id});
+    }
+    return Building.fromJson({...payload, ...map, 'id': map['id'] ?? id});
+  }
+
+  /// DELETE /api/buildings/{id}
+  Future<void> deleteBuildingRecord(int id) async {
+    final path = '/buildings/$id';
+    if (kDebugMode) {
+      debugPrint('ApiService: deleteBuildingRecord - path: $path');
+    }
+
+    final response = await _deleteRequest(path);
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      final msg = _extractErrorMessageFromResponse(response) ?? response.body;
+      throw Exception('Ошибка удаления корпуса #$id (${response.statusCode}): $msg');
+    }
   }
 
   bool _isParkingGood(Map<String, dynamic> json) {
@@ -1450,7 +1530,7 @@ extension ApiChessGridX on ApiService {
     void addList(String key, List<int>? ids) {
       if (ids == null) return;
       for (final id in ids) {
-        path += '&$key=$id';
+        path += '&$key[]=$id';
       }
     }
 

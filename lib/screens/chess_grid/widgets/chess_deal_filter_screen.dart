@@ -175,24 +175,42 @@ class _ChessDealFilterScreenState extends State<ChessDealFilterScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: CustomTextField(
-            controller: from,
-            label: fromLabel,
-            hintText: 'От',
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+        Expanded(child: _rangeField(fromLabel, 'От', from)),
+        const SizedBox(width: 8),
+        Expanded(child: _rangeField(toLabel, 'До', to)),
+      ],
+    );
+  }
+
+  Widget _rangeField(String label, String hint, TextEditingController controller) {
+    final colors = context.appColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 22,
+          width: double.infinity,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Gilroy',
+              ).copyWith(color: colors.textPrimary),
+            ),
           ),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: CustomTextField(
-            controller: to,
-            label: toLabel,
-            hintText: 'До',
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-          ),
+        const SizedBox(height: 4),
+        CustomTextField(
+          controller: controller,
+          label: '',
+          hintText: hint,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
         ),
       ],
     );

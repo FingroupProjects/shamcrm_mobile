@@ -170,6 +170,7 @@ class CustomAppBar extends StatefulWidget {
   final List<String>? initialDealNames; // Новый параметр
   final bool showMyTaskIcon;
   final bool showMenuIcon;
+  final bool centerSearchIcon;
   final bool showProjectsMenuItem;
   final VoidCallback? onProjectsPressed;
   final bool showSeparateFilter;
@@ -348,6 +349,7 @@ class CustomAppBar extends StatefulWidget {
     this.showSeparateMyTasks = false,
     this.showMyTaskIcon = false,
     this.showMenuIcon = true,
+    this.centerSearchIcon = false,
     this.menuOverride,
     this.showProjectsMenuItem = false,
     this.onProjectsPressed,
@@ -694,7 +696,8 @@ class _CustomAppBarState extends State<CustomAppBar>
         await _apiService.hasPermission('call-center'); // Проверка прав для GPS
     final canReadTimesheet = await _apiService.canReadTimesheet();
     final canReadSalesPlanning =
-        await _apiService.hasPermission('planning.read');
+        await _apiService.hasPermission('planning.read') ||
+            await _apiService.hasPermission('kpi.view.department');
     final canOpenAbsence = await _apiService.canOpenAbsenceRequests();
     final canReadAdvertising =
         await _apiService.hasPermission('advertisingCampaigns.read');
@@ -1014,9 +1017,16 @@ class _CustomAppBarState extends State<CustomAppBar>
                 ),
         ),
         trailing: _hasTrailingActions()
-            ? AppBarShell.capsule(context,
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
+            ? AppBarShell.capsule(
+                context,
+                width: widget.centerSearchIcon ? AppBarShell.orbSize : null,
+                padding: widget.centerSearchIcon
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+                child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                   // Иконка фильтра (первая в порядке)
                   if (widget.showFilterIconOnSelectCallCenter)
                     Transform.translate(
@@ -1060,7 +1070,9 @@ class _CustomAppBarState extends State<CustomAppBar>
                   // Иконка поиска
                   if (widget.showSearchIcon)
                     Transform.translate(
-                      offset: const Offset(10, 0),
+                      offset: widget.centerSearchIcon
+                          ? Offset.zero
+                          : const Offset(10, 0),
                       child: Tooltip(
                         message:
                             AppLocalizations.of(context)!.translate('search'),

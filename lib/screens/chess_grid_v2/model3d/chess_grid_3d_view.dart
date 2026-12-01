@@ -775,13 +775,11 @@ class _ChessGrid3DViewState extends State<ChessGrid3DView>
       }
 
       if (order == null) {
-        if (mounted) {
-          showCustomSnackBar(
-            context: context,
-            message: 'Сделка по этой квартире не найдена',
-            isSuccess: false,
-          );
-        }
+        if (!mounted) return;
+        await OrderCreateSheet.show(
+          context: context,
+          apartment: apartment,
+        );
         return;
       }
 

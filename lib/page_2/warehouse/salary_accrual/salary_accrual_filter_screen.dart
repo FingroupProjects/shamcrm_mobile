@@ -3,7 +3,9 @@ import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/app_field_style.dart';
 import 'package:crm_task_manager/models/page_2/employee_model.dart';
+import 'package:crm_task_manager/models/page_2/salary_accrual_document_model.dart';
 import 'package:crm_task_manager/page_2/money/widgets/author_multi_select_widget.dart';
+import 'package:crm_task_manager/page_2/warehouse/salary_accrual/salary_month_picker.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -61,6 +63,7 @@ class _SalaryAccrualFilterScreenState extends State<SalaryAccrualFilterScreen> {
   final ApiService _api = ApiService();
   DateTime? _from;
   DateTime? _to;
+  String? _month;
   String? _status;
   List<String> _authorIds = [];
   List<_EmployeeOption> _employees = [];
@@ -73,6 +76,7 @@ class _SalaryAccrualFilterScreenState extends State<SalaryAccrualFilterScreen> {
     final initial = widget.initialFilters;
     _from = _parseDate(initial['created_at_from']?.toString());
     _to = _parseDate(initial['created_at_to']?.toString());
+    _month = initial['month']?.toString();
     _status = initial['status']?.toString();
     _authorIds = (initial['author_ids'] as List?)
             ?.map((id) => id.toString())
@@ -157,8 +161,21 @@ class _SalaryAccrualFilterScreenState extends State<SalaryAccrualFilterScreen> {
     });
   }
 
+  Future<void> _pickMonth() async {
+    final now = DateTime.now();
+    final initial =
+        _month == null ? now : DateTime.tryParse('$_month-01') ?? now;
+    final picked = await showSalaryMonthPicker(context, initial: initial);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _month =
+          '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}';
+    });
+  }
+
   Map<String, dynamic> _collect() {
     final filters = <String, dynamic>{};
+    if (_month != null && _month!.isNotEmpty) filters['month'] = _month;
     if (_status != null && _status!.isNotEmpty) filters['status'] = _status;
     if (_from != null) filters['created_at_from'] = _queryDate(_from!);
     if (_to != null) filters['created_at_to'] = _queryDate(_to!);
@@ -231,6 +248,9 @@ class _SalaryAccrualFilterScreenState extends State<SalaryAccrualFilterScreen> {
     final dateText = _from != null && _to != null
         ? '${_visibleDate(_from!)} - ${_visibleDate(_to!)}'
         : l10n.translate('select_date');
+    final monthText = _month == null || _month!.isEmpty
+        ? l10n.translate('salary_select_month')
+        : formatSalaryMonth(_month!, l10n.translate);
 
     return Scaffold(
       backgroundColor: colors.backgroundSecondary,
@@ -257,6 +277,66 @@ class _SalaryAccrualFilterScreenState extends State<SalaryAccrualFilterScreen> {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         child: Column(
           children: [
+            _card(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _label(l10n.translate('salary_month')),
+                  const SizedBox(height: 4),
+                  Material(
+                    color: colors.fieldBg,
+                    borderRadius: AppFieldStyle.radius,
+                    child: InkWell(
+                      onTap: _pickMonth,
+                      borderRadius: AppFieldStyle.radius,
+                      child: Container(
+                        height: 48,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: AppFieldStyle.radius,
+                          border: AppFieldStyle.dropdownBorder(context),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                monthText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Gilroy',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ).copyWith(
+                                  color: _month == null
+                                      ? colors.textSecondary
+                                      : colors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            if (_month != null)
+                              GestureDetector(
+                                onTap: () => setState(() => _month = null),
+                                child: Icon(
+                                  Icons.close,
+                                  size: 18,
+                                  color: colors.iconSecondary,
+                                ),
+                              ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.calendar_today,
+                              size: 18,
+                              color: colors.iconSecondary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             _card(
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

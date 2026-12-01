@@ -65,7 +65,9 @@ class SalaryAccrualDocument {
   final String docNumber;
   final String month;
   final DateTime? documentDate;
+  final DateTime? createdAt;
   final String? comment;
+  final String authorName;
   final int approved;
   final List<SalaryAccrualItem> items;
 
@@ -74,7 +76,9 @@ class SalaryAccrualDocument {
     required this.docNumber,
     required this.month,
     required this.documentDate,
+    required this.createdAt,
     required this.comment,
+    required this.authorName,
     required this.approved,
     required this.items,
   });
@@ -91,7 +95,11 @@ class SalaryAccrualDocument {
       documentDate: DateTime.tryParse(
         SafeConverters.toSafeString(json['document_date']),
       ),
+      createdAt: DateTime.tryParse(
+        SafeConverters.toSafeString(json['created_at']),
+      ),
       comment: SafeConverters.toStringOrNull(json['comment']),
+      authorName: _authorName(json['author']),
       approved: SafeConverters.toInt(json['approved']),
       items: rawItems is List
           ? rawItems
@@ -110,11 +118,20 @@ class SalaryAccrualDocument {
       docNumber: docNumber,
       month: month,
       documentDate: documentDate,
+      createdAt: createdAt,
       comment: comment,
+      authorName: authorName,
       approved: approved ?? this.approved,
       items: items,
     );
   }
+}
+
+String _authorName(dynamic author) {
+  if (author is! Map) return '';
+  final name = SafeConverters.toSafeString(author['name']).trim();
+  final lastname = SafeConverters.toSafeString(author['lastname']).trim();
+  return [name, lastname].where((part) => part.isNotEmpty).join(' ');
 }
 
 class SalaryAccrualPage {

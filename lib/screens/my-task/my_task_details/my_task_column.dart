@@ -6,6 +6,7 @@ import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart
 import 'package:crm_task_manager/screens/my-task/my_task_details/my_task_add_screen.dart';
 import 'package:crm_task_manager/screens/my-task/my_task_details/my_task_card.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/utils/nav_list_padding.dart';
 import 'package:crm_task_manager/widgets/helpful_empty_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -135,6 +136,7 @@ class _MyTaskColumnState extends State<MyTaskColumn> {
                         child: ListView.builder(
                           controller: listScrollController,
                           physics: const AlwaysScrollableScrollPhysics(),
+                          padding: paddingAboveNav(context),
                           itemCount: tasks.length,
                           itemBuilder: (context, index) {
                             return Padding(

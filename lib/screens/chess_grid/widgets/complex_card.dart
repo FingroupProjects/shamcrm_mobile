@@ -3,7 +3,6 @@ import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_contr
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/complex_photo_store.dart';
-import 'package:crm_task_manager/screens/chess_grid/widgets/complex_add_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/complex_cover_image.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/complex_map_picker_screen.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +12,6 @@ class ComplexCard extends StatefulWidget {
   final VoidCallback onTap;
   final VoidCallback? onOpenChess;
   final VoidCallback? onOpenCatalog;
-  final VoidCallback? onEdit;
 
   const ComplexCard({
     super.key,
@@ -21,7 +19,6 @@ class ComplexCard extends StatefulWidget {
     required this.onTap,
     this.onOpenChess,
     this.onOpenCatalog,
-    this.onEdit,
   });
 
   @override
@@ -246,47 +243,30 @@ class _ComplexCardState extends State<ComplexCard> {
                       sold: aptSold,
                       total: aptTotal,
                     ),
-                    const SizedBox(height: 16),
-                    const Divider(height: 1),
-                    const SizedBox(height: 12),
-
-                    // Bottom Action Buttons: Правка & Шахматка
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: widget.onEdit ??
-                                () => ComplexAddSheet.show(context, complex: widget.complex),
-                            icon: const Icon(Icons.edit_outlined, size: 15),
-                            label: Text(context.tr('chess_grid_edit', fallback: 'Правка')),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: colors.textPrimary,
-                              side: BorderSide(color: colors.borderSubtle),
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              textStyle: const TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 12),
+                    if (widget.onOpenChess != null) ...[
+                      const SizedBox(height: 16),
+                      const Divider(height: 1),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: widget.onOpenChess,
+                              icon: const Icon(Icons.apps_rounded, size: 15),
+                              label: Text(context.tr('chess_grid_tab_chess', fallback: 'Шахматка')),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: colors.buttonPrimaryBg,
+                                foregroundColor: colors.buttonPrimaryFg,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                textStyle: const TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 12),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          flex: 2,
-                          child: ElevatedButton.icon(
-                            onPressed: widget.onOpenChess ?? widget.onTap,
-                            icon: const Icon(Icons.apps_rounded, size: 15),
-                            label: Text(context.tr('chess_grid_tab_chess', fallback: 'Шахматка')),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: colors.buttonPrimaryBg,
-                              foregroundColor: colors.buttonPrimaryFg,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              textStyle: const TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 12),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

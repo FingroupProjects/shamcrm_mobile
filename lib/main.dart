@@ -21,7 +21,7 @@ export 'package:crm_task_manager/app/my_app.dart';
 // Разработка проекта shamCRM  начата в августе 2024 года.
 // Разработано компанией Softtech Group.
 // Разработчик: Авезов Д. И.
-
+//когда нету еще больше 10 то еще убери 
 
 void main() {
   // В магазине печати не нужны: их тысячи, и на слабом телефоне они тратят время.
@@ -35,16 +35,14 @@ void main() {
       // Новый запуск и Reload не должны открывать прошлую колонку.
       await SectionTabMemory.clearAll();
 
-      final apiService = ApiService();
+      final apiService = ApiService();  
       final authService = AuthService();
-
-      // На белом экране с логотипом читаем только локальные данные.
+      // На белом экране с логотипом читаем только локальные данные.                                              
       // От них зависит первый экран: PIN, установка PIN или авторизация.
       // Firebase, база, пуш и обои стартуют уже после runApp.
       final sessionFuture = validateApplicationSession(apiService);
       final localeFuture = safeLoadLocale();
       final themeFuture = AppThemeController.instance.initialize();
-
       final sessionValidation = await sessionFuture;
       String? token;
       String? pin;

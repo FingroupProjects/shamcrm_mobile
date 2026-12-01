@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/models/page_2/order_card.dart' as deal;
+import 'package:crm_task_manager/screens/chess_grid/chess_grid_access.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/complex_photo_store.dart';
 
@@ -12,8 +13,28 @@ class ChessGridController extends ChangeNotifier {
   ChessGridController._() {
     _initData();
     _startExpirationTimer();
+    loadAccess();
     loadDataFromApi();
-    loadRolesFromApi();
+  }
+
+  ChessGridAccess access = ChessGridAccess.none;
+  bool accessReady = false;
+
+  /// Контроллер — синглтон, поэтому права перечитываются при каждом
+  /// открытии шахматки: после смены пользователя/организации или изменения
+  /// роли на сервере старые права не должны оставаться.
+  Future<void> loadAccess() async {
+    try {
+      access = await ChessGridAccess.load(_apiService);
+    } catch (e) {
+      debugPrint('ChessGridController: loadAccess error: $e');
+      access = ChessGridAccess.none;
+    }
+    accessReady = true;
+    notifyListeners();
+    if (access.canManageBookingSettings) {
+      await loadRolesFromApi();
+    }
   }
 
   final ApiService _apiService = ApiService();
@@ -415,28 +436,88 @@ class ChessGridController extends ChangeNotifier {
     }
   }
 
-  void updateBuilding(Building b) {
-    final c = complex;
-    final idx = c.buildings.indexWhere((item) => item.key == b.key);
-    if (idx != -1) {
-      final updatedBuildings = List<Building>.from(c.buildings);
-      updatedBuildings[idx] = b;
-      updateComplex(c.copyWith(buildings: updatedBuildings));
+  Future<void> updateBuilding(Building b) async {
+    final id = b.id;
+    if (id == null) {
+      throw Exception('Не удалось обновить корпус: нет идентификатора');
     }
+    final updated = await _apiService.updateBuildingRecord(id, b.toJson());
+    _replaceBuilding(
+      previous: b,
+      updated: updated.copyWith(
+        key: b.key,
+        residentialComplexId: updated.residentialComplexId ?? b.residentialComplexId,
+        imageUrl: updated.imageUrl ?? b.imageUrl,
+        buildingShape: updated.buildingShape ?? b.buildingShape,
+      ),
+    );
   }
 
-  bool deleteBuilding(String key) {
-    final c = complex;
-    if (c.buildings.length <= 1) return false;
-    final updatedBuildings = c.buildings.where((b) => b.key != key).toList();
-    updateComplex(c.copyWith(
-      buildings: updatedBuildings,
-      buildingCount: updatedBuildings.length,
-    ));
-    if (_selectedBuildingKey == key) {
-      _selectedBuildingKey = updatedBuildings.first.key;
+  Future<void> deleteBuilding(Building b) async {
+    final id = b.id;
+    if (id == null) {
+      throw Exception('Не удалось удалить корпус: нет идентификатора');
     }
-    return true;
+    await _apiService.deleteBuildingRecord(id);
+    final complexId = b.residentialComplexId ?? _selectedComplexId;
+    final cIdx = complexes.indexWhere((item) => item.id == complexId);
+    if (cIdx != -1) {
+      final current = complexes[cIdx];
+      final updatedBuildings = current.buildings
+          .where((item) => item.id != id && item.key != b.key)
+          .toList();
+      complexes[cIdx] = current.copyWith(
+        buildings: updatedBuildings,
+        buildingCount: updatedBuildings.length,
+      );
+      if (_selectedComplexId == complexId && _selectedBuildingKey == b.key) {
+        _selectedBuildingKey = updatedBuildings.isNotEmpty ? updatedBuildings.first.key : '';
+      }
+    }
+    apartments.removeWhere((item) => item.buildingId == id || item.buildingKey == b.key);
+    parkingSpots.removeWhere((item) => item.buildingId == id || item.buildingKey == b.key);
+    notifyListeners();
+  }
+
+  Future<void> deleteComplex(int id) async {
+    await _apiService.deleteResidentialComplex(id);
+    complexes.removeWhere((item) => item.id == id);
+    apartments.removeWhere((item) => item.complexId == id);
+    parkingSpots.removeWhere((item) => item.complexId == id);
+    if (_selectedComplexId == id) {
+      if (complexes.isEmpty) {
+        _selectedComplexId = 0;
+        _selectedBuildingKey = '';
+      } else {
+        _selectedComplexId = complexes.first.id;
+        _selectedBuildingKey = complexes.first.buildings.isNotEmpty
+            ? complexes.first.buildings.first.key
+            : '';
+      }
+    }
+    notifyListeners();
+  }
+
+  void _replaceBuilding({required Building previous, required Building updated}) {
+    final complexId = previous.residentialComplexId ?? updated.residentialComplexId ?? _selectedComplexId;
+    final cIdx = complexes.indexWhere((item) => item.id == complexId);
+    if (cIdx == -1) {
+      notifyListeners();
+      return;
+    }
+    final current = complexes[cIdx];
+    final buildings = List<Building>.from(current.buildings);
+    final idx = buildings.indexWhere((item) => item.id == previous.id || item.key == previous.key);
+    if (idx != -1) {
+      buildings[idx] = updated;
+    } else {
+      buildings.add(updated);
+    }
+    complexes[cIdx] = current.copyWith(
+      buildings: buildings,
+      buildingCount: buildings.length,
+    );
+    notifyListeners();
   }
 
   /// Loads entrances for a building: GET /buildings/{building_id}/entrances
@@ -619,6 +700,7 @@ class ChessGridController extends ChangeNotifier {
   }
 
   bool deleteApartment(int id) {
+    if (!access.canDeleteApartment) return false;
     final before = apartments.length;
     apartments.removeWhere((a) => a.id == id);
     if (apartments.length != before) {
@@ -633,6 +715,9 @@ class ChessGridController extends ChangeNotifier {
   }
 
   Future<void> addParkingSpot(ParkingSpot spot) async {
+    if (!access.canCreateApartment) {
+      throw Exception('Недостаточно прав для создания парковки');
+    }
     final building = complex.buildings.firstWhereOrNull((item) => item.key == spot.buildingKey);
     final buildingId = building?.id ?? spot.buildingId;
     if (buildingId == null) {
@@ -664,6 +749,7 @@ class ChessGridController extends ChangeNotifier {
   }
 
   bool deleteParkingSpot(int id) {
+    if (!access.canDeleteApartment) return false;
     final before = parkingSpots.length;
     parkingSpots.removeWhere((p) => p.id == id);
     if (parkingSpots.length != before) {
@@ -1024,6 +1110,9 @@ class ChessGridController extends ChangeNotifier {
     if (apartment == null && parking == null) {
       return 'Выберите помещение или паркинг для создания сделки';
     }
+    if (!fromServer && !access.canBookApartment) {
+      return 'Недостаточно прав для бронирования';
+    }
 
     // Strict TZ rule. A server-created order is already accepted.
     if (!fromServer && apartment != null) {
@@ -1136,6 +1225,7 @@ class ChessGridController extends ChangeNotifier {
   }
 
   void toggleApartmentReserve(Apartment apt) {
+    if (!access.canBookApartment) return;
     final idx = apartments.indexWhere((a) => a.id == apt.id);
     if (idx == -1) return;
     if (apt.status != ApartmentStatus.available && apt.status != ApartmentStatus.reserved) {

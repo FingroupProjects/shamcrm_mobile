@@ -9,6 +9,10 @@ import 'dart:convert';
 
 const double _kNavBarHeight = 60;
 
+/// Размер декодирования иконок панели в физических пикселях.
+int navBarIconCacheSize(BuildContext context) =>
+    (22 * MediaQuery.devicePixelRatioOf(context)).ceil();
+
 class NavBarShimmerSkeleton extends StatelessWidget {
   final int itemCount;
 
@@ -19,7 +23,7 @@ class NavBarShimmerSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
     Widget navBarContent = Container(
       padding: EdgeInsets.only(bottom: bottomInset > 0 ? bottomInset : 0),
@@ -190,6 +194,34 @@ class _MyNavBarState extends State<MyNavBar> {
     _initializeOrder();
   }
 
+  final Set<String> _precachedIcons = <String>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _precacheIcons();
+  }
+
+  /// Декодирует ON/OFF иконки заранее и под нужный размер, чтобы смена
+  /// активной вкладки не декодировала PNG в момент анимации.
+  void _precacheIcons() {
+    final size = navBarIconCacheSize(context);
+    final paths = <String>{
+      ...widget.activeIconsGroup1,
+      ...widget.activeIconsGroup2,
+      ...widget.inactiveIconsGroup1,
+      ...widget.inactiveIconsGroup2,
+    };
+    for (final path in paths) {
+      if (path.isEmpty || !_precachedIcons.add('$path@$size')) continue;
+      precacheImage(
+        ResizeImage(AssetImage(path), width: size),
+        context,
+        onError: (_, __) {},
+      );
+    }
+  }
+
   Future<void> _initializeOrder() async {
     final defaultItems = _getAllItems();
 
@@ -321,6 +353,7 @@ class _MyNavBarState extends State<MyNavBar> {
   @override
   void didUpdateWidget(MyNavBar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _precacheIcons();
 
     final currentItemCount =
         widget.navBarTitlesGroup1.length + widget.navBarTitlesGroup2.length;
@@ -372,7 +405,8 @@ class _MyNavBarState extends State<MyNavBar> {
     return updatedItems;
   }
 
-  bool _sameVisibleItems(List<NavBarItemData> current, List<NavBarItemData> next) {
+  bool _sameVisibleItems(
+      List<NavBarItemData> current, List<NavBarItemData> next) {
     if (current.length != next.length) return false;
     for (var i = 0; i < current.length; i++) {
       final left = current[i];
@@ -398,8 +432,8 @@ class _MyNavBarState extends State<MyNavBar> {
     if (activeIndex == -1) return;
 
     final active = items[activeIndex];
-    final selectionChanged = _trackedGroup != active.groupIndex ||
-        _trackedIndex != active.itemIndex;
+    final selectionChanged =
+        _trackedGroup != active.groupIndex || _trackedIndex != active.itemIndex;
     final hadSelection = _trackedGroup != null;
     _trackedGroup = active.groupIndex;
     _trackedIndex = active.itemIndex;
@@ -430,7 +464,7 @@ class _MyNavBarState extends State<MyNavBar> {
     if (activeIndex != -1) {
       double itemWidth = 120.0;
       double targetOffset = (activeIndex * itemWidth) -
-          (MediaQuery.of(context).size.width / 2) +
+          (MediaQuery.sizeOf(context).width / 2) +
           (itemWidth / 2);
 
       targetOffset =
@@ -459,151 +493,163 @@ class _MyNavBarState extends State<MyNavBar> {
       );
     }
 
-    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
-    Widget navBarContent = Container(
-      padding: EdgeInsets.only(bottom: bottomInset > 0 ? bottomInset : 0),
-      color: Colors.transparent,
-      child: SizedBox(
-        height: _kNavBarHeight,
-        child: ReorderableListView.builder(
-          scrollController: _scrollController,
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          itemCount: _orderedItems!.length,
-          onReorder: (oldIndex, newIndex) {
-            setState(() {
-              if (newIndex > oldIndex) {
-                newIndex -= 1;
-              }
-              final item = _orderedItems!.removeAt(oldIndex);
-              _orderedItems!.insert(newIndex, item);
+    // Своя граница перерисовки: прокрутка панели не трогает экран под ней.
+    Widget navBarContent = RepaintBoundary(
+      child: Container(
+        padding: EdgeInsets.only(bottom: bottomInset > 0 ? bottomInset : 0),
+        color: Colors.transparent,
+        child: SizedBox(
+          height: _kNavBarHeight,
+          child: ReorderableListView.builder(
+            scrollController: _scrollController,
+            scrollDirection: Axis.horizontal,
+            // Мягкая инерция и отскок, как в нативных таб-барах.
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            itemCount: _orderedItems!.length,
+            onReorder: (oldIndex, newIndex) {
+              setState(() {
+                if (newIndex > oldIndex) {
+                  newIndex -= 1;
+                }
+                final item = _orderedItems!.removeAt(oldIndex);
+                _orderedItems!.insert(newIndex, item);
 
-              _saveOrder(_orderedItems!);
-              _isReordering = false;
-            });
-          },
-          onReorderStart: (index) {
-            HapticFeedback.mediumImpact();
-            setState(() {
-              _isReordering = true;
-            });
-          },
-          onReorderEnd: (index) {
-            setState(() {
-              _isReordering = false;
-            });
-          },
-          proxyDecorator: (child, index, animation) {
-            return AnimatedBuilder(
-              animation: animation,
-              builder: (context, child) {
-                final double scale = 1.0 + (animation.value * 0.1);
-                final item = _orderedItems![index];
+                _saveOrder(_orderedItems!);
+                _isReordering = false;
+              });
+            },
+            onReorderStart: (index) {
+              HapticFeedback.mediumImpact();
+              setState(() {
+                _isReordering = true;
+              });
+            },
+            onReorderEnd: (index) {
+              setState(() {
+                _isReordering = false;
+              });
+            },
+            proxyDecorator: (child, index, animation) {
+              return AnimatedBuilder(
+                animation: animation,
+                builder: (context, child) {
+                  final double scale = 1.0 + (animation.value * 0.1);
+                  final item = _orderedItems![index];
 
-                return Transform.scale(
-                  scale: scale,
-                  child: Opacity(
-                    opacity: 0.9,
-                    child: Container(
-                      margin: EdgeInsets.symmetric(horizontal: 4),
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: item.isActive
-                            ? context.appColors.buttonPrimaryBg.withValues(
-                                alpha: 0.96,
-                              )
-                            : context.appColors.surfacePrimary.withValues(
-                                alpha: 0.96,
-                              ),
-                        border: Border.all(
+                  return Transform.scale(
+                    scale: scale,
+                    child: Opacity(
+                      opacity: 0.9,
+                      child: Container(
+                        margin: EdgeInsets.symmetric(horizontal: 4),
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
                           color: item.isActive
-                              ? context.appColors.buttonPrimaryBg
-                              : context.appColors.borderSubtle.withValues(
-                                  alpha: 0.8,
+                              ? context.appColors.buttonPrimaryBg.withValues(
+                                  alpha: 0.96,
+                                )
+                              : context.appColors.surfacePrimary.withValues(
+                                  alpha: 0.96,
                                 ),
-                          width: item.isActive ? 1 : 0.8,
-                        ),
-                        borderRadius: BorderRadius.circular(25),
-                        boxShadow: [
-                          BoxShadow(
+                          border: Border.all(
                             color: item.isActive
-                                ? context.appColors.buttonPrimaryBg.withValues(
-                                    alpha: 0.28,
-                                  )
-                                : context.appColors.shadow.withValues(
-                                    alpha: 0.08,
+                                ? context.appColors.buttonPrimaryBg
+                                : context.appColors.borderSubtle.withValues(
+                                    alpha: 0.8,
                                   ),
-                            blurRadius: 12,
-                            offset: Offset(0, 4),
+                            width: item.isActive ? 1 : 0.8,
                           ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.drag_indicator,
-                            size: 18,
-                            color: item.isActive
-                                ? context.appColors.buttonPrimaryFg
-                                : context.appColors.iconSecondary,
-                          ),
-                          SizedBox(width: 6),
-                          Image.asset(
-                            item.isActive ? item.activeIcon : item.inactiveIcon,
-                            width: 22,
-                            height: 22,
-                            color: item.isActive
-                                ? context.appColors.buttonPrimaryFg
-                                : context.appColors.iconSecondary,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            item.title,
-                            style: TextStyle(
+                          borderRadius: BorderRadius.circular(25),
+                          boxShadow: [
+                            BoxShadow(
+                              color: item.isActive
+                                  ? context.appColors.buttonPrimaryBg
+                                      .withValues(
+                                      alpha: 0.28,
+                                    )
+                                  : context.appColors.shadow.withValues(
+                                      alpha: 0.08,
+                                    ),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.drag_indicator,
+                              size: 18,
                               color: item.isActive
                                   ? context.appColors.buttonPrimaryFg
-                                  : context.appColors.textPrimary.withValues(
-                                      alpha: 0.78,
-                                    ),
-                              fontFamily: 'Gilroy',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13.5,
+                                  : context.appColors.iconSecondary,
                             ),
-                          ),
-                        ],
+                            SizedBox(width: 6),
+                            Image.asset(
+                              item.isActive
+                                  ? item.activeIcon
+                                  : item.inactiveIcon,
+                              width: 22,
+                              height: 22,
+                              cacheWidth: navBarIconCacheSize(context),
+                              gaplessPlayback: true,
+                              color: item.isActive
+                                  ? context.appColors.buttonPrimaryFg
+                                  : context.appColors.iconSecondary,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              item.title,
+                              style: TextStyle(
+                                color: item.isActive
+                                    ? context.appColors.buttonPrimaryFg
+                                    : context.appColors.textPrimary.withValues(
+                                        alpha: 0.78,
+                                      ),
+                                fontFamily: 'Gilroy',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
-            );
-          },
-          itemBuilder: (context, index) {
-            final item = _orderedItems![index];
-            return _NavBarItem(
-              key: ValueKey('${item.groupIndex}_${item.itemIndex}'),
-              data: item,
-              isReordering: _isReordering,
-              onTap: () {
-                if (!_isReordering) {
-                  widget.onItemSelected(item.groupIndex, item.itemIndex);
-                }
-              },
-              onDoubleTap: () {
-                if (_isReordering || !item.isActive) return;
-                HapticFeedback.selectionClick();
-                final action = widget.onActiveDoubleTap;
-                if (action != null) {
-                  action();
-                } else {
-                  SectionScrollBus.instance.request();
-                }
-              },
-            );
-          },
+                  );
+                },
+              );
+            },
+            itemBuilder: (context, index) {
+              final item = _orderedItems![index];
+              return _NavBarItem(
+                key: ValueKey('${item.groupIndex}_${item.itemIndex}'),
+                data: item,
+                isReordering: _isReordering,
+                onTap: () {
+                  if (!_isReordering) {
+                    widget.onItemSelected(item.groupIndex, item.itemIndex);
+                  }
+                },
+                onDoubleTap: () {
+                  if (_isReordering || !item.isActive) return;
+                  HapticFeedback.selectionClick();
+                  final action = widget.onActiveDoubleTap;
+                  if (action != null) {
+                    action();
+                  } else {
+                    SectionScrollBus.instance.request();
+                  }
+                },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -748,6 +794,8 @@ class _NavBarItemState extends State<_NavBarItem>
                   data.isActive ? data.activeIcon : data.inactiveIcon,
                   width: _iconSize,
                   height: _iconSize,
+                  cacheWidth: navBarIconCacheSize(context),
+                  gaplessPlayback: true,
                   color: data.isActive
                       ? context.appColors.buttonPrimaryFg
                       : context.appColors.iconSecondary,
@@ -784,39 +832,39 @@ class _NavBarItemState extends State<_NavBarItem>
                       }
                     : null,
                 child: ScaleTransition(
-                scale: _pulseScale,
-                child: SizedBox(
-                  width: data.unreadCount > 99 ? 34 : 24,
-                  height: 24,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: context.appColors.error,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              context.appColors.error.withValues(alpha: 0.28),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        data.unreadCount > 99 ? '99+' : '${data.unreadCount}',
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Golos',
-                          height: 1,
+                  scale: _pulseScale,
+                  child: SizedBox(
+                    width: data.unreadCount > 99 ? 34 : 24,
+                    height: 24,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: context.appColors.error,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                context.appColors.error.withValues(alpha: 0.28),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Text(
+                          data.unreadCount > 99 ? '99+' : '${data.unreadCount}',
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Golos',
+                            height: 1,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
               ),
             ),
         ],

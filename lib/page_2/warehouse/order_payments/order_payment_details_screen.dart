@@ -5,6 +5,10 @@ import 'package:crm_task_manager/models/page_2/order_payment_model.dart';
 import 'package:crm_task_manager/page_2/warehouse/incoming/styled_action_button.dart';
 import 'package:crm_task_manager/page_2/warehouse/order_payments/create_order_payment_screen.dart';
 import 'package:crm_task_manager/page_2/widgets/document_confirm_dialog.dart';
+import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
+import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/order_create_sheet.dart';
+import 'package:crm_task_manager/screens/lead/tabBar/lead_details_screen.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -43,6 +47,85 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
   void initState() {
     super.initState();
     _payment = widget.payment;
+  }
+
+  void _openLead() {
+    final leadId = _payment.leadId;
+    if (leadId == null || leadId == 0) {
+      showCustomSnackBar(context: context, message: 'Лид не найден', isSuccess: false);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LeadDetailsScreen(
+          leadId: leadId.toString(),
+          leadName: _payment.buyer ?? '',
+          leadStatus: '',
+          statusId: 0,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openDeal() async {
+    final orderId = _payment.orderId;
+    if (orderId == 0) {
+      showCustomSnackBar(context: context, message: 'Сделка не найдена', isSuccess: false);
+      return;
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+    var loaderOpen = true;
+    void closeLoader() {
+      if (!loaderOpen || !mounted) return;
+      loaderOpen = false;
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+
+    try {
+      final order = await _api.getOrderDetails(orderId);
+      final controller = ChessGridController.instance;
+      Apartment? apartment;
+      ParkingSpot? parking;
+      for (final good in order.goods) {
+        final ids = [good.good.id, good.goodId, good.variantGood?.id ?? 0];
+        for (final id in ids) {
+          if (id <= 0) continue;
+          apartment ??= controller.findApartmentById(id);
+          parking ??= controller.findParkingById(id);
+        }
+        if (apartment != null || parking != null) break;
+      }
+      if (apartment == null && parking == null && order.goods.isNotEmpty) {
+        final good = order.goods.first;
+        final goodId = good.good.id > 0 ? good.good.id : good.goodId;
+        if (goodId > 0) {
+          final payload = await _api.getGoodById(goodId);
+          final parsed = Apartment.fromGood(payload, complexId: controller.complex.id);
+          if (parsed.id > 0) apartment = parsed;
+        }
+      }
+      closeLoader();
+      if (!mounted) return;
+      await OrderCreateSheet.show(
+        context: context,
+        apartment: apartment,
+        parking: apartment == null ? parking : null,
+        existingOrder: order,
+      );
+    } catch (e) {
+      closeLoader();
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: e.toString().replaceFirst('Exception: ', ''),
+        isSuccess: false,
+      );
+    }
   }
 
   Future<void> _approvePayment() async {
@@ -286,6 +369,7 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
       if (_payment.orderSum != null)
         {'label': 'Сумма сделки:', 'value': _payment.formattedOrderSum},
       {'label': 'Менеджер:', 'value': _payment.manager ?? '—'},
+      {'label': 'Автор:', 'value': _payment.author ?? '—'},
       {'label': 'Распределение:', 'value': _payment.allocationsSummary},
       if (_payment.comment != null && _payment.comment!.trim().isNotEmpty)
         {'label': 'Примечание:', 'value': _payment.comment!},
@@ -311,7 +395,7 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
             onPressed: () => Navigator.pop(context, _updated),
           ),
           title: Text(
-            'Платёж $docTitle',
+            docTitle,
             style: TextStyle(fontFamily: 'Gilroy', fontSize: 17, fontWeight: FontWeight.bold, color: colors.textPrimary),
           ),
           actions: [
@@ -357,6 +441,54 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
     );
   }
 
+  Widget _buildDetailRow({
+    required String label,
+    required String value,
+    required AppThemeColors colors,
+  }) {
+    final opensLead = label == 'Клиент:';
+    final opensDeal = label == 'Сделка:';
+    final opens = opensLead || opensDeal;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Gilroy',
+              fontSize: 14,
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontFamily: 'Gilroy',
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: opens ? colors.buttonPrimaryBg : colors.textPrimary,
+                decoration: opens ? TextDecoration.underline : null,
+                decorationColor: colors.buttonPrimaryBg,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!opens) return row;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: opensLead ? _openLead : _openDeal,
+      child: row,
+    );
+  }
+
   Widget _buildDetailsCard(List<Map<String, String>> details, AppThemeColors colors) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -368,34 +500,10 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
       child: Column(
         children: [
           for (int i = 0; i < details.length; i++) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    details[i]['label'] ?? '',
-                    style: TextStyle(
-                      fontFamily: 'Gilroy',
-                      fontSize: 14,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      details[i]['value'] ?? '',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        fontFamily: 'Gilroy',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            _buildDetailRow(
+              label: details[i]['label'] ?? '',
+              value: details[i]['value'] ?? '',
+              colors: colors,
             ),
             if (i < details.length - 1)
               Divider(height: 1, color: colors.borderSubtle.withValues(alpha: 0.5)),

@@ -1520,7 +1520,7 @@ String withChessDealFilters(String url, Map<String, dynamic>? filters) {
     for (final id in managers) {
       final value = id.toString().trim();
       if (value.isEmpty) continue;
-      params.add('managerIds[]=${Uri.encodeQueryComponent(value)}');
+      params.add('manager_ids=${Uri.encodeQueryComponent(value)}');
     }
   }
 

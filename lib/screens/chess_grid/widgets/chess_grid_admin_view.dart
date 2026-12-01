@@ -4,8 +4,10 @@ import 'package:crm_task_manager/custom_widget/custom_phone_number_input.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_form_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/building_form_sheet.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/chess_delete_dialog.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/work_schedule_selector.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
@@ -31,33 +33,52 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
   late TextEditingController _salesMailController;
   late TextEditingController _salesPhoneController;
   Country? _selectedSalesCountry;
-  String _formattedSalesPhone = '';
   late TextEditingController _salesHoursController;
+  String _formattedSalesPhone = '';
+  int? _boundComplexId;
+  bool _isSavingComplex = false;
 
   // Nomenclature filter
   String _nomType = 'all'; // all, flat, park
   final _nomSearchController = TextEditingController();
-  bool _isSavingComplex = false;
 
   @override
   void initState() {
     super.initState();
     final c = widget.controller.complex;
-    _complexNameController = TextEditingController(text: c.name);
-    _complexAddrController = TextEditingController(text: c.address);
-    _complexLatController = TextEditingController(text: '${c.lat}');
-    _complexLngController = TextEditingController(text: '${c.lng}');
-    _salesAddrController = TextEditingController(text: c.salesOffice.address);
-    _salesMailController = TextEditingController(text: c.salesOffice.email);
+    _complexNameController = TextEditingController();
+    _complexAddrController = TextEditingController();
+    _complexLatController = TextEditingController();
+    _complexLngController = TextEditingController();
+    _salesAddrController = TextEditingController();
+    _salesMailController = TextEditingController();
+    _salesPhoneController = TextEditingController();
+    _salesHoursController = TextEditingController();
+    _applyComplex(c);
+    widget.controller.addListener(_onControllerChanged);
+  }
 
+  void _applyComplex(ResidentialComplex c) {
+    _boundComplexId = c.id;
+    _complexNameController.text = c.name;
+    _complexAddrController.text = c.address;
+    _complexLatController.text = '${c.lat}';
+    _complexLngController.text = '${c.lng}';
+    _salesAddrController.text = c.salesOffice.address;
+    _salesMailController.text = c.salesOffice.email;
     final parsedPhone = parsePhoneCountryAndNumber(c.salesOffice.phone);
     _selectedSalesCountry = parsedPhone.country;
-    _salesPhoneController = TextEditingController(text: parsedPhone.localNumber);
+    _salesPhoneController.text = parsedPhone.localNumber;
     _formattedSalesPhone = c.salesOffice.phone;
+    _salesHoursController.text = ResidentialComplex.formatScheduleString(c.salesOffice.workingHours);
+  }
 
-    _salesHoursController = TextEditingController(
-      text: ResidentialComplex.formatScheduleString(c.salesOffice.workingHours),
-    );
+  void _onControllerChanged() {
+    if (!mounted) return;
+    final current = widget.controller.complex;
+    if (current.id == _boundComplexId) return;
+    _applyComplex(current);
+    setState(() {});
   }
 
   @override
@@ -71,6 +92,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
     _salesPhoneController.dispose();
     _salesHoursController.dispose();
     _nomSearchController.dispose();
+    widget.controller.removeListener(_onControllerChanged);
     super.dispose();
   }
 
@@ -85,10 +107,14 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
           child: Row(
             children: [
               _buildSubTab(0, 'Комплекс'),
-              const SizedBox(width: 6),
-              _buildSubTab(1, 'Дома'),
-              const SizedBox(width: 6),
-              _buildSubTab(2, 'Объекты'),
+              if (widget.controller.access.canOpenBuildings) ...[
+                const SizedBox(width: 6),
+                _buildSubTab(1, 'Дома'),
+              ],
+              if (widget.controller.access.canOpenApartmentAdmin) ...[
+                const SizedBox(width: 6),
+                _buildSubTab(2, 'Объекты'),
+              ],
             ],
           ),
         ),
@@ -143,15 +169,19 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
   }
 
   Widget _buildSubTabContent(BuildContext context) {
+    final access = widget.controller.access;
     switch (_selectedSubTab) {
-      case 0:
-        return _buildComplexTab(context);
       case 1:
-        return _buildBuildingsTab(context);
+        return access.canOpenBuildings
+            ? _buildBuildingsTab(context)
+            : _buildComplexTab(context);
       case 2:
-        return _buildNomenclatureTab(context);
+        return access.canOpenApartmentAdmin
+            ? _buildNomenclatureTab(context)
+            : _buildComplexTab(context);
+      case 0:
       default:
-        return const SizedBox.shrink();
+        return _buildComplexTab(context);
     }
   }
 
@@ -161,7 +191,6 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
 
   Widget _buildComplexTab(BuildContext context) {
     final colors = context.appColors;
-    final controller = widget.controller;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,106 +228,58 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
                 controller: _salesPhoneController,
                 label: 'Телефон',
                 initialCountry: _selectedSalesCountry,
-                onInputChanged: (val) {
-                  _formattedSalesPhone = val;
-                },
+                onInputChanged: (value) => _formattedSalesPhone = value,
               ),
               const SizedBox(height: 10),
               _buildWorkingHoursField(context),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isSavingComplex
-                      ? null
-                      : () async {
-                    if (_isSavingComplex) return;
-                    setState(() => _isSavingComplex = true);
-                    try {
-                    final localPhone = _salesPhoneController.text.trim();
-                    final dial = _selectedSalesCountry?.dialCode ?? '';
-                    final phoneToSave = _formattedSalesPhone.isNotEmpty
-                        ? _formattedSalesPhone
-                        : (dial.isNotEmpty && localPhone.isNotEmpty
-                            ? '$dial$localPhone'
-                            : localPhone);
-
-                    final hoursToSave = ResidentialComplex.formatScheduleString(
-                      _salesHoursController.text.trim(),
-                    );
-
-                    String startTime = controller.complex.startTime ?? '09:00';
-                    String endTime = controller.complex.endTime ?? '18:00';
-                    if (hoursToSave.contains('–') || hoursToSave.contains('-')) {
-                      final sep = hoursToSave.contains('–') ? '–' : '-';
-                      final parts = hoursToSave.split(sep);
-                      if (parts.length >= 2) {
-                        final s = ResidentialComplex.parseTime(parts[0], startTime);
-                        final e = ResidentialComplex.parseTime(parts[1], endTime);
-                        if (s.isNotEmpty) startTime = s;
-                        if (e.isNotEmpty) endTime = e;
-                      }
-                    }
-
-                    final updated = controller.complex.copyWith(
-                      name: _complexNameController.text.trim(),
-                      address: _complexAddrController.text.trim(),
-                      lat: double.tryParse(_complexLatController.text) ?? controller.complex.lat,
-                      lng: double.tryParse(_complexLngController.text) ?? controller.complex.lng,
-                      salesOffice: controller.complex.salesOffice.copyWith(
-                        address: _salesAddrController.text.trim(),
-                        email: _salesMailController.text.trim(),
-                        phone: phoneToSave,
-                        workingHours: hoursToSave,
-                      ),
-                      startTime: startTime,
-                      endTime: endTime,
-                    );
-
-                    await controller.updateComplex(updated);
-
-                    try {
-                      await controller.editComplex(
-                        id: updated.id,
-                        name: updated.name,
-                        address: updated.address,
-                        buildingCount: updated.buildingCount,
-                        phone: phoneToSave,
-                        email: updated.salesOffice.email,
-                        salesAddress: updated.salesOffice.address,
-                        workingHours: hoursToSave,
-                        startTime: startTime,
-                        endTime: endTime,
-                        lat: updated.lat,
-                        lng: updated.lng,
-                      );
-                    } catch (_) {}
-
-                    if (mounted) {
-                      showCustomSnackBar(context: context, message: 'Данные ЖК успешно сохранены', isSuccess: true);
-                    }
-                  } finally {
-                    if (mounted) setState(() => _isSavingComplex = false);
-                  }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.buttonPrimaryBg,
-                    foregroundColor: colors.buttonPrimaryFg,
-                    disabledBackgroundColor: colors.buttonPrimaryBg,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: _isSavingComplex
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(colors.buttonPrimaryFg),
+              if (widget.controller.access.canEditComplex) ...[
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton(
+                    onPressed: _isSavingComplex ? null : _saveComplex,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.buttonPrimaryBg,
+                      foregroundColor: colors.buttonPrimaryFg,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: _isSavingComplex
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(colors.buttonPrimaryFg),
+                            ),
+                          )
+                        : Text(
+                            context.tr('chess_grid_save_changes_btn', fallback: 'Сохранить изменения'),
+                            style: const TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14),
                           ),
-                        )
-                      : const Text('Сохранить данные ЖК'),
+                  ),
                 ),
-              ),
+              ],
+              if (widget.controller.access.canRemoveComplex) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    onPressed: _isSavingComplex ? null : _deleteComplex,
+                    icon: Icon(Icons.delete_outline_rounded, size: 18, color: colors.error),
+                    label: Text(
+                      context.tr('chess_grid_delete_complex', fallback: 'Удалить ЖК'),
+                      style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.error),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: colors.error.withValues(alpha: 0.45)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -325,62 +306,77 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
               'Список корпусов (${buildings.length})',
               style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary),
             ),
-            ElevatedButton.icon(
-              onPressed: () => BuildingFormSheet.show(context: context),
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('Добавить корпус'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colors.buttonPrimaryBg,
-                foregroundColor: colors.buttonPrimaryFg,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            if (controller.access.canCreateBuilding)
+              ElevatedButton.icon(
+                onPressed: () => BuildingFormSheet.show(context: context),
+                icon: const Icon(Icons.add, size: 16),
+                label: Text(context.tr('chess_grid_action_add_building', fallback: 'Добавить корпус')),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colors.buttonPrimaryBg,
+                  foregroundColor: colors.buttonPrimaryFg,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 12),
 
         for (final b in buildings) ...[
-          GestureDetector(
-            onTap: () => BuildingFormSheet.show(context: context, existingBuilding: b),
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: colors.surfacePrimary,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: colors.borderSubtle),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: colors.buttonPrimaryBg.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(Icons.domain_rounded, color: colors.buttonPrimaryBg, size: 24),
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: colors.surfacePrimary,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.borderSubtle),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colors.buttonPrimaryBg.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          b.name,
-                          style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary),
-                        ),
-                        Text(
-                          '${b.entranceCount} подъезда · ${b.floorCount} этажей · ${b.apartsPerFloor} кв. на этаже',
-                          style: TextStyle(fontFamily: 'Golos', fontSize: 12, color: colors.textSecondary),
-                        ),
-                      ],
-                    ),
+                  child: Icon(Icons.domain_rounded, color: colors.buttonPrimaryBg, size: 24),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        b.name,
+                        style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 15, color: colors.textPrimary),
+                      ),
+                      Text(
+                        '${b.entranceCount} подъезда · ${b.floorCount} этажей · ${b.apartsPerFloor} кв. на этаже',
+                        style: TextStyle(fontFamily: 'Golos', fontSize: 12, color: colors.textSecondary),
+                      ),
+                    ],
                   ),
-                  Icon(Icons.edit_outlined, size: 18, color: colors.iconSecondary),
-                ],
-              ),
+                ),
+                if (controller.access.canEditBuilding)
+                  IconButton(
+                    onPressed: () => BuildingFormSheet.show(
+                      context: context,
+                      existingBuilding: b,
+                      residentialComplexId: controller.complex.id,
+                    ),
+                    icon: Icon(Icons.edit_outlined, size: 18, color: colors.iconSecondary),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  ),
+                if (controller.access.canRemoveBuilding)
+                  IconButton(
+                    onPressed: () => _deleteBuilding(b),
+                    icon: Icon(Icons.delete_outline_rounded, size: 18, color: colors.error),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  ),
+              ],
             ),
           ),
         ],
@@ -486,6 +482,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
                 ),
               ),
             ),
+            if (controller.access.canCreateApartment) ...[
             const SizedBox(width: 8),
             ElevatedButton(
               onPressed: () => ApartmentFormSheet.show(context: context, isParkingMode: _nomType == 'park'),
@@ -497,6 +494,7 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
               ),
               child: const Icon(Icons.add, size: 20),
             ),
+            ],
           ],
         ),
         const SizedBox(height: 12),
@@ -509,15 +507,19 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
             subtitle: '${a.buildingName}, ${a.floor} эт., ${a.rooms}к, ${a.totalArea} м²',
             price: a.totalPrice.toStringAsFixed(0),
             status: a.status,
-            onEdit: () => ApartmentFormSheet.show(context: context, existingApartment: a),
-            onDelete: () {
-              final ok = controller.deleteApartment(a.id);
-              if (ok) {
-                showCustomSnackBar(context: context, message: 'Квартира удалена', isSuccess: true);
-              } else {
-                showCustomSnackBar(context: context, message: 'Нельзя удалить: есть активная сделка', isSuccess: false);
-              }
-            },
+            onEdit: controller.access.canUpdateApartment
+                ? () => ApartmentFormSheet.show(context: context, existingApartment: a)
+                : null,
+            onDelete: controller.access.canDeleteApartment
+                ? () {
+                    final ok = controller.deleteApartment(a.id);
+                    if (ok) {
+                      showCustomSnackBar(context: context, message: 'Квартира удалена', isSuccess: true);
+                    } else {
+                      showCustomSnackBar(context: context, message: 'Нельзя удалить: есть активная сделка', isSuccess: false);
+                    }
+                  }
+                : null,
           ),
         ],
 
@@ -528,15 +530,19 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
             subtitle: '${p.type} парковка · Корпус ${p.buildingKey} · ${p.area} м²',
             price: p.price.toStringAsFixed(0),
             status: p.status,
-            onEdit: () => ApartmentFormSheet.show(context: context, existingParking: p),
-            onDelete: () {
-              final ok = controller.deleteParkingSpot(p.id);
-              if (ok) {
-                showCustomSnackBar(context: context, message: 'Парковка удалена', isSuccess: true);
-              } else {
-                showCustomSnackBar(context: context, message: 'Нельзя удалить: есть активная сделка', isSuccess: false);
-              }
-            },
+            onEdit: controller.access.canUpdateApartment
+                ? () => ApartmentFormSheet.show(context: context, existingParking: p)
+                : null,
+            onDelete: controller.access.canDeleteApartment
+                ? () {
+                    final ok = controller.deleteParkingSpot(p.id);
+                    if (ok) {
+                      showCustomSnackBar(context: context, message: 'Парковка удалена', isSuccess: true);
+                    } else {
+                      showCustomSnackBar(context: context, message: 'Нельзя удалить: есть активная сделка', isSuccess: false);
+                    }
+                  }
+                : null,
           ),
         ],
       ],
@@ -549,8 +555,8 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
     required String subtitle,
     required String price,
     required ApartmentStatus status,
-    required VoidCallback onEdit,
-    required VoidCallback onDelete,
+    required VoidCallback? onEdit,
+    required VoidCallback? onDelete,
   }) {
     final colors = context.appColors;
     return Container(
@@ -604,12 +610,14 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
             ),
           ),
           const SizedBox(width: 8),
+          if (onEdit != null)
           IconButton(
             icon: Icon(Icons.edit_outlined, size: 18, color: colors.iconSecondary),
             onPressed: onEdit,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
           ),
+          if (onDelete != null) ...[
           const SizedBox(width: 8),
           IconButton(
             icon: Icon(Icons.delete_outline, size: 18, color: colors.error),
@@ -617,9 +625,125 @@ class _ChessGridAdminViewState extends State<ChessGridAdminView> {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
           ),
+          ],
         ],
       ),
     );
+  }
+
+  Future<void> _saveComplex() async {
+    final name = _complexNameController.text.trim();
+    final address = _complexAddrController.text.trim();
+    if (name.isEmpty || address.isEmpty) {
+      showCustomSnackBar(
+        context: context,
+        message: context.tr('chess_grid_fill_required', fallback: 'Заполните обязательные поля'),
+        isSuccess: false,
+      );
+      return;
+    }
+
+    final current = widget.controller.complex;
+    final times = RegExp(r'(\d{1,2}:\d{2})')
+        .allMatches(_salesHoursController.text)
+        .map((match) => match.group(1)!)
+        .toList();
+    final start = times.isNotEmpty ? times.first : (current.startTime ?? '09:00');
+    final end = times.length > 1 ? times.last : (current.endTime ?? '18:00');
+    final localPhone = _salesPhoneController.text.trim();
+    final dial = _selectedSalesCountry?.dialCode ?? '';
+    final phone = _formattedSalesPhone.isNotEmpty
+        ? _formattedSalesPhone
+        : (dial.isNotEmpty && localPhone.isNotEmpty ? '$dial$localPhone' : localPhone);
+
+    setState(() => _isSavingComplex = true);
+    try {
+      await widget.controller.editComplex(
+        id: current.id,
+        name: name,
+        address: address,
+        buildingCount: current.buildings.isNotEmpty ? current.buildings.length : current.buildingCount,
+        salesAddress: _salesAddrController.text.trim(),
+        phone: phone,
+        email: _salesMailController.text.trim(),
+        workingHours: _salesHoursController.text.trim(),
+        startTime: start,
+        endTime: end,
+        lat: double.tryParse(_complexLatController.text.trim()),
+        lng: double.tryParse(_complexLngController.text.trim()),
+      );
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: context.tr('chess_grid_complex_saved', fallback: 'ЖК сохранён'),
+        isSuccess: true,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: e.toString().replaceFirst('Exception: ', ''),
+        isSuccess: false,
+      );
+    } finally {
+      if (mounted) setState(() => _isSavingComplex = false);
+    }
+  }
+
+  Future<void> _deleteComplex() async {
+    final current = widget.controller.complex;
+    final confirmed = await showChessDeleteDialog(
+      context,
+      title: context.tr('chess_grid_delete_complex', fallback: 'Удалить ЖК'),
+      message: 'Вы уверены, что хотите удалить этот ЖК?',
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _isSavingComplex = true);
+    try {
+      await widget.controller.deleteComplex(current.id);
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: context.tr('chess_grid_complex_deleted', fallback: 'ЖК удалён'),
+        isSuccess: true,
+      );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSavingComplex = false);
+      showCustomSnackBar(
+        context: context,
+        message: e.toString().replaceFirst('Exception: ', ''),
+        isSuccess: false,
+      );
+    }
+  }
+
+  Future<void> _deleteBuilding(Building building) async {
+    final confirmed = await showChessDeleteDialog(
+      context,
+      title: context.tr('chess_grid_delete_building', fallback: 'Удалить корпус'),
+      message: 'Вы уверены, что хотите удалить этот корпус?',
+    );
+    if (!confirmed || !mounted) return;
+
+    try {
+      await widget.controller.deleteBuilding(building);
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: context.tr('chess_grid_building_deleted', fallback: 'Корпус удалён'),
+        isSuccess: true,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showCustomSnackBar(
+        context: context,
+        message: e.toString().replaceFirst('Exception: ', ''),
+        isSuccess: false,
+      );
+    }
   }
 
   Widget _buildCard({required String title, required Widget child}) {

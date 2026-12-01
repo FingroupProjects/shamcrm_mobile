@@ -1,5 +1,7 @@
+import 'package:animated_custom_dropdown/custom_dropdown.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
+import 'package:crm_task_manager/custom_widget/app_field_style.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield_deadline.dart';
 import 'package:crm_task_manager/models/page_2/employee_model.dart';
@@ -126,9 +128,19 @@ class _SalaryAccrualFormScreenState extends State<SalaryAccrualFormScreen> {
     );
   }
 
+  Future<List<EmployeeModel>> _loadAllEmployees() async {
+    final all = <EmployeeModel>[];
+    for (var page = 1; page <= 10; page++) {
+      final batch = await _api.getEmployees(page: page, perPage: 100);
+      all.addAll(batch);
+      if (batch.length < 100) break;
+    }
+    return all;
+  }
+
   Future<void> _load() async {
     try {
-      final employees = await _api.getEmployees(page: 1, perPage: 100);
+      final employees = await _loadAllEmployees();
       final approve =
           await _api.hasPermission('salary_accrual_document.approve');
       if (!mounted) return;
@@ -288,33 +300,7 @@ class _SalaryAccrualFormScreenState extends State<SalaryAccrualFormScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  '${l10n.translate('employees')} ${_lines.where((line) => line.employeeId != null).length}',
-                  style: TextStyle(
-                    fontFamily: 'Gilroy',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                for (var i = 0; i < _lines.length; i++) ...[
-                  _lineCard(i),
-                  const SizedBox(height: 12),
-                ],
-                TextButton.icon(
-                  onPressed: () => setState(() => _lines.add(_SalaryLine())),
-                  icon: Icon(Icons.add, color: colors.buttonPrimaryBg),
-                  label: Text(
-                    l10n.translate('salary_add_employee'),
-                    style: TextStyle(
-                      fontFamily: 'Gilroy',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: colors.buttonPrimaryBg,
-                    ),
-                  ),
-                ),
+                _employeesTable(),
                 const SizedBox(height: 8),
                 CustomTextField(
                   controller: _commentController,
@@ -330,146 +316,30 @@ class _SalaryAccrualFormScreenState extends State<SalaryAccrualFormScreen> {
     );
   }
 
-  Widget _lineCard(int index) {
+  static const double _tableHead = 36;
+  static const double _tableRow = 52;
+
+  List<({String label, double width})> _moneyColumns(AppLocalizations l10n) {
+    return [
+      (label: l10n.translate('salary_worked_days'), width: 112),
+      (label: l10n.translate('salary_base'), width: 120),
+      (label: l10n.translate('salary_bonus'), width: 112),
+      (label: l10n.translate('salary_premium'), width: 112),
+      (label: l10n.translate('salary_other'), width: 112),
+      (label: l10n.translate('salary_fine'), width: 112),
+    ];
+  }
+
+  Widget _employeesTable() {
     final colors = context.appColors;
     final l10n = AppLocalizations.of(context)!;
-    final line = _lines[index];
-    final taken = _lines
-        .where((item) => item != line && item.employeeId != null)
-        .map((item) => item.employeeId)
-        .toSet();
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.surfaceElevated,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.borderSubtle),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<int>(
-                  initialValue: line.employeeId,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: l10n.translate('employee'),
-                    labelStyle: TextStyle(
-                      fontFamily: 'Gilroy',
-                      color: colors.textSecondary,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  items: [
-                    if (line.employeeId != null &&
-                        !_employees.any((employee) => employee.id == line.employeeId))
-                      DropdownMenuItem(
-                        value: line.employeeId,
-                        child: Text(
-                          line.employeeName.isEmpty
-                              ? l10n.translate('employee')
-                              : line.employeeName,
-                          style: TextStyle(
-                            fontFamily: 'Gilroy',
-                            fontSize: 16,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    for (final employee in _employees)
-                      if (!taken.contains(employee.id) ||
-                          employee.id == line.employeeId)
-                        DropdownMenuItem(
-                          value: employee.id,
-                          child: Text(
-                            employee.fullName,
-                            style: TextStyle(
-                              fontFamily: 'Gilroy',
-                              fontSize: 16,
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ),
-                  ],
-                  onChanged: (value) {
-                    final employee = _employees.cast<EmployeeModel?>().firstWhere(
-                          (item) => item?.id == value,
-                          orElse: () => null,
-                        );
-                    setState(() {
-                      line.employeeId = value;
-                      final salary = double.tryParse(employee?.salary ?? '');
-                      line.salary.text =
-                          salary == null || salary == 0 ? '' : employee!.salary!;
-                    });
-                  },
-                ),
-              ),
-              IconButton(
-                onPressed: _lines.length == 1
-                    ? null
-                    : () {
-                        setState(() {
-                          _lines.removeAt(index).dispose();
-                        });
-                      },
-                icon: Icon(Icons.delete_outline, color: colors.error),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _moneyField(line.workedDays, l10n.translate('salary_worked_days')),
-          const SizedBox(height: 12),
-          _moneyField(line.salary, l10n.translate('salary_base')),
-          const SizedBox(height: 12),
-          _moneyField(line.bonus, l10n.translate('salary_bonus')),
-          const SizedBox(height: 12),
-          _moneyField(line.premium, l10n.translate('salary_premium')),
-          const SizedBox(height: 12),
-          _moneyField(line.other, l10n.translate('salary_other')),
-          const SizedBox(height: 12),
-          _moneyField(line.fine, l10n.translate('salary_fine')),
-          const SizedBox(height: 12),
-          _readonly(l10n.translate('salary_total'), formatSalaryMoney(line.total)),
-          const SizedBox(height: 8),
-          _readonly(l10n.translate('salary_payable'), formatSalaryMoney(line.payable)),
-        ],
-      ),
-    );
-  }
+    final columns = _moneyColumns(l10n);
 
-  Widget _moneyField(TextEditingController controller, String label) {
-    return CustomTextField(
-      controller: controller,
-      label: label,
-      hintText: '0',
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-      ],
-      onChanged: (_) => setState(() {}),
-    );
-  }
-
-  Widget _readonly(String label, String value) {
-    final colors = context.appColors;
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Gilroy',
-              fontSize: 14,
-              color: colors.textSecondary,
-            ),
-          ),
-        ),
         Text(
-          value,
+          l10n.translate('employees'),
           style: TextStyle(
             fontFamily: 'Gilroy',
             fontSize: 16,
@@ -477,7 +347,335 @@ class _SalaryAccrualFormScreenState extends State<SalaryAccrualFormScreen> {
             color: colors.textPrimary,
           ),
         ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _lines.length; i++) ...[
+          _employeeBlock(i, columns),
+          const SizedBox(height: 10),
+        ],
+        TextButton.icon(
+          onPressed: () => setState(() => _lines.add(_SalaryLine())),
+          icon: Icon(Icons.add, color: colors.buttonPrimaryBg, size: 18),
+          label: Text(
+            l10n.translate('salary_add_employee'),
+            style: TextStyle(
+              fontFamily: 'Gilroy',
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: colors.buttonPrimaryBg,
+            ),
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _employeeDropdown(
+    int index,
+    _SalaryLine line,
+    Set<int?> taken,
+    AppLocalizations l10n,
+  ) {
+    final colors = context.appColors;
+    final options = <_EmployeeOption>[
+      if (line.employeeId != null &&
+          !_employees.any((employee) => employee.id == line.employeeId))
+        _EmployeeOption(
+          line.employeeId!,
+          line.employeeName.isEmpty ? l10n.translate('employee') : line.employeeName,
+          null,
+        ),
+      for (final employee in _employees)
+        if (!taken.contains(employee.id) || employee.id == line.employeeId)
+          _EmployeeOption(employee.id, employee.fullName, employee),
+    ];
+    final selected = options.cast<_EmployeeOption?>().firstWhere(
+          (item) => item?.id == line.employeeId,
+          orElse: () => null,
+        );
+
+    if (options.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: colors.fieldBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.fieldBorder),
+        ),
+        child: Text(
+          _loadingEmployees ? l10n.translate('search') : l10n.translate('employee'),
+          style: TextStyle(
+            fontFamily: 'Gilroy',
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: colors.textSecondary,
+          ),
+        ),
+      );
+    }
+
+    return CustomDropdown<_EmployeeOption>.search(
+      key: ValueKey('salary-employee-$index-${line.employeeId}-${options.length}'),
+      items: options,
+      initialItem: selected,
+      excludeSelected: false,
+      canClear: false,
+      overlayHeight: 320,
+      searchHintText: l10n.translate('search'),
+      noResultFoundText: l10n.translate('nothing_found'),
+      hintText: l10n.translate('employee'),
+      decoration: AppFieldStyle.dropdownDecoration(context),
+      listItemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      closedHeaderPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      listItemBuilder: (context, item, isSelected, onItemSelect) => Text(
+        item.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: colors.textPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          fontFamily: 'Gilroy',
+        ),
+      ),
+      headerBuilder: (context, item, enabled) => Text(
+        item.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          fontFamily: 'Gilroy',
+          color: colors.textPrimary,
+        ),
+      ),
+      hintBuilder: (context, hintText, enabled) => Text(
+        hintText,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          fontFamily: 'Gilroy',
+          color: colors.textSecondary,
+        ),
+      ),
+      onChanged: (value) {
+        if (value == null) return;
+        final salary = double.tryParse(value.employee?.salary ?? '');
+        setState(() {
+          line.employeeId = value.id;
+          line.employeeName = value.name;
+          line.salary.text = salary == null || salary == 0 ? '' : value.employee!.salary!;
+        });
+      },
+    );
+  }
+
+  Widget _employeeBlock(
+    int index,
+    List<({String label, double width})> columns,
+  ) {
+    final colors = context.appColors;
+    final l10n = AppLocalizations.of(context)!;
+    final line = _lines[index];
+    final taken = _lines
+        .where((item) => item != line && item.employeeId != null)
+        .map((item) => item.employeeId)
+        .toSet();
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.borderSubtle),
+      ),
+      child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+              child: Row(
+                children: [
+                  Expanded(child: _employeeDropdown(index, line, taken, l10n)),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      setState(() {
+                        _lines.removeAt(index).dispose();
+                        if (_lines.isEmpty) _lines.add(_SalaryLine());
+                      });
+                    },
+                    icon: Icon(Icons.close, size: 18, color: colors.iconSecondary),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: _horizontalTable(
+                columns: columns,
+                inputs: [
+                  line.workedDays,
+                  line.salary,
+                  line.bonus,
+                  line.premium,
+                  line.other,
+                  line.fine,
+                ],
+              ),
+            ),
+            _bottomLine(l10n.translate('salary_total'), formatSalaryMoney(line.total)),
+            _bottomLine(l10n.translate('salary_payable'), formatSalaryMoney(line.payable)),
+            const SizedBox(height: 6),
+          ],
+        ),
+    );
+  }
+
+  Widget _bottomLine(String label, String value) {
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Gilroy',
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: colors.textSecondary,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'Gilroy',
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _horizontalTable({
+    required List<({String label, double width})> columns,
+    required List<TextEditingController> inputs,
+  }) {
+    final colors = context.appColors;
+    final width = columns.fold<double>(0, (sum, column) => sum + column.width);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.borderSubtle)),
+      ),
+      child: SizedBox(
+        height: _tableHead + _tableRow,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: width,
+            child: Column(
+              children: [
+                Container(
+                  height: _tableHead,
+                  color: colors.surfaceAccent,
+                  child: Row(
+                    children: [
+                      for (final column in columns)
+                        SizedBox(
+                          width: column.width,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                column.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Gilroy',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  height: _tableRow,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < columns.length; i++)
+                        SizedBox(
+                          width: columns[i].width,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                            child: TextField(
+                              controller: inputs[i],
+                              textAlign: TextAlign.right,
+                              keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                              ],
+                              style: TextStyle(
+                                fontFamily: 'Gilroy',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: colors.textPrimary,
+                              ),
+                              decoration: _softField(hint: '0'),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _softField({String? hint}) {
+    final colors = context.appColors;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: colors.fieldBorder),
+    );
+    return InputDecoration(
+      isDense: true,
+      hintText: hint,
+      filled: true,
+      fillColor: colors.surfacePrimary,
+      hintStyle: TextStyle(
+        fontFamily: 'Gilroy',
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: colors.textMuted,
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: border.copyWith(
+        borderSide: BorderSide(color: colors.buttonPrimaryBg),
+      ),
     );
   }
 
@@ -547,4 +745,21 @@ class _SalaryAccrualFormScreenState extends State<SalaryAccrualFormScreen> {
       ],
     );
   }
+}
+
+class _EmployeeOption {
+  final int id;
+  final String name;
+  final EmployeeModel? employee;
+
+  const _EmployeeOption(this.id, this.name, this.employee);
+
+  @override
+  String toString() => name;
+
+  @override
+  bool operator ==(Object other) => other is _EmployeeOption && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 }

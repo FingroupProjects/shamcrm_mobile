@@ -110,7 +110,8 @@ class _ChessGridV2ScreenState extends State<ChessGridV2Screen> {
           },
           textEditingController: _searchController,
           focusNode: _searchFocusNode,
-          showMenuIcon: true,
+          showMenuIcon: false,
+          centerSearchIcon: true,
           showMyTaskIcon: true,
           showCallCenter: true,
           showNotificationInMenu: true,
@@ -238,9 +239,6 @@ class _ChessGridV2ScreenState extends State<ChessGridV2Screen> {
                                         ),
                                       ),
                                     );
-                                  },
-                                  onEdit: () {
-                                    ComplexAddSheet.show(context, complex: complex);
                                   },
                                 );
                               },

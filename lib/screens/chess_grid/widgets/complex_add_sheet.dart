@@ -5,6 +5,8 @@ import 'package:crm_task_manager/custom_widget/custom_phone_number_input.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/building_form_sheet.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/chess_delete_dialog.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/complex_cover_image.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/complex_map_picker_screen.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/work_schedule_selector.dart';
@@ -685,29 +687,90 @@ class _ComplexAddSheetState extends State<ComplexAddSheet> {
   }
 
   Widget _existingBuildingCard(dynamic colors, Building building) {
+    final access = ChessGridController.instance.access;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
       decoration: BoxDecoration(
         color: colors.surfaceElevated.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: colors.borderSubtle.withValues(alpha: 0.8)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            building.name,
-            style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  building.name,
+                  style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Подъездов: ${building.entranceCount} · Этажей: ${building.floorCount}',
+                  style: TextStyle(fontFamily: 'Gilroy', fontSize: 13, fontWeight: FontWeight.w500, color: colors.textSecondary),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Подъездов: ${building.entranceCount} · Этажей: ${building.floorCount}',
-            style: TextStyle(fontFamily: 'Gilroy', fontSize: 13, fontWeight: FontWeight.w500, color: colors.textSecondary),
-          ),
+          if (access.canEditBuilding)
+            IconButton(
+              onPressed: _isSaving ? null : () => _editExistingBuilding(building),
+              icon: Icon(Icons.edit_outlined, color: colors.iconSecondary, size: 20),
+              visualDensity: VisualDensity.compact,
+            ),
+          if (access.canRemoveBuilding)
+            IconButton(
+              onPressed: _isSaving ? null : () => _deleteExistingBuilding(building),
+              icon: Icon(Icons.delete_outline_rounded, color: colors.error, size: 20),
+              visualDensity: VisualDensity.compact,
+            ),
         ],
       ),
     );
+  }
+
+  Future<void> _editExistingBuilding(Building building) async {
+    await BuildingFormSheet.show(
+      context: context,
+      existingBuilding: building,
+      residentialComplexId: widget.complex?.id,
+    );
+    final complexId = widget.complex?.id;
+    if (complexId != null) await _loadExistingBuildings(complexId);
+  }
+
+  Future<void> _deleteExistingBuilding(Building building) async {
+    final confirmed = await showChessDeleteDialog(
+      context,
+      title: context.tr('chess_grid_delete_building', fallback: 'Удалить корпус'),
+      message: 'Вы уверены, что хотите удалить этот корпус?',
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _isSaving = true);
+    try {
+      await ChessGridController.instance.deleteBuilding(building);
+      if (!mounted) return;
+      setState(() {
+        _existingBuildings.removeWhere((item) => item.id == building.id || item.key == building.key);
+        _isSaving = false;
+      });
+      showCustomSnackBar(
+        context: context,
+        message: context.tr('chess_grid_building_deleted', fallback: 'Корпус удалён'),
+        isSuccess: true,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      showCustomSnackBar(
+        context: context,
+        message: e.toString().replaceFirst('Exception: ', ''),
+        isSuccess: false,
+      );
+    }
   }
 
   Widget _buildingCard(dynamic colors, _BuildingDraft building, int index) {

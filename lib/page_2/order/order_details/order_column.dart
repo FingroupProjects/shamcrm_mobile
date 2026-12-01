@@ -9,6 +9,7 @@ import 'package:crm_task_manager/page_2/order/order_details/order_add.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/utils/nav_list_padding.dart';
 import 'package:crm_task_manager/widgets/helpful_empty_state.dart';
 
 class OrderColumn extends StatefulWidget {
@@ -169,9 +170,12 @@ class _OrderColumnState extends State<OrderColumn> {
               Expanded(
                 child: ListView.builder(
                   controller: _scrollController,
-                  padding: widget.residentialDeal
-                      ? const EdgeInsets.only(top: 4, bottom: 80)
-                      : EdgeInsets.zero,
+                  padding: paddingAboveNav(
+                    context,
+                    base: EdgeInsets.only(
+                      top: widget.residentialDeal ? 4 : 0,
+                    ),
+                  ),
                   itemCount: orders.length + (_isLoadingMore ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (index == orders.length && _isLoadingMore) {

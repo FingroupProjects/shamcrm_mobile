@@ -224,6 +224,7 @@ class ChessGridMatrixView extends StatelessWidget {
           children: [
             ...spots.map((spot) => _buildParkingCell(context, spot)),
             // Add parking button
+            if (controller.access.canCreateApartment)
             GestureDetector(
               onTap: () {
                 ApartmentFormSheet.show(
@@ -270,9 +271,9 @@ class ChessGridMatrixView extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         if (isAvailable) {
+          if (!controller.access.canBookApartment) return;
           OrderCreateDialog.show(context: context, parking: spot);
-        } else {
-          // Open edit or show status
+        } else if (controller.access.canUpdateApartment) {
           ApartmentFormSheet.show(
             context: context,
             existingParking: spot,

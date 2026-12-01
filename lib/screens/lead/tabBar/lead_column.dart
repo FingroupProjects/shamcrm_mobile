@@ -12,6 +12,7 @@ import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart
 import 'package:crm_task_manager/screens/lead/tabBar/lead_add_screen.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_card.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/utils/nav_list_padding.dart';
 import 'package:crm_task_manager/widgets/helpful_empty_state.dart';
 
 class LeadColumn extends StatefulWidget {
@@ -136,7 +137,10 @@ class _LeadColumnState extends State<LeadColumn> {
       return ListView.builder(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: paddingAboveNav(
+          context,
+          base: const EdgeInsets.only(top: 8, bottom: 96),
+        ),
         itemCount: leads.length +
             ((_leadBloc.state is LeadDataLoaded &&
                     (_leadBloc.state as LeadDataLoaded).isLoadingMore)
