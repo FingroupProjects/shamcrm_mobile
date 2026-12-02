@@ -69,7 +69,7 @@ void main() {
         LiquidPinKey.prewarmGlassShader(),
       ]);
       unawaited(safeConfigureSystemUi());
-
+        
       final domainReady = isDomainChecked && sessionValidation.isValid;
       runApp(MyApp(
         apiService: apiService,
@@ -82,7 +82,7 @@ void main() {
         initialMessage: null,
         sessionValid: sessionValidation.isValid,
       ));
-
+      
       unawaited(startDeferredStartup(
         apiService: apiService,
         authService: authService,

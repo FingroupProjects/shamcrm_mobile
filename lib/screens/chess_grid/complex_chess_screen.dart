@@ -1048,20 +1048,16 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       closeLoader();
       if (!mounted) return;
       if (order == null) {
-        // Забронированная квартира без найденной сделки — данные не сошлись.
-        // Новую сделку не создаём, иначе квартира окажется продана дважды.
-        if (apartment.status == ApartmentStatus.booked) {
-          showCustomSnackBar(
-            context: context,
-            message: context.tr('chess_grid_deal_not_found', fallback: 'Сделка по этой квартире не найдена. Обновите шахматку или проверьте раздел «Сделки».'),
-            isSuccess: false,
-          );
-          return;
-        }
-        await OrderCreateSheet.show(
+        // Сделки по квартире нет (сервер вернул пустой список) — это нормально:
+        // базу квартир часто заводят целиком со статусами, а сделки добавляют
+        // потом по одной. Открываем пустую форму сделки на эту квартиру.
+        final navResult = await OrderCreateSheet.show(
           context: context,
           apartment: apartment,
         );
+        if (mounted && navResult is Map && navResult['success'] == true) {
+          _controller.loadComplexDetails(_controller.complex.id, showLoading: false);
+        }
         return;
       }
       if (!mounted) return;
