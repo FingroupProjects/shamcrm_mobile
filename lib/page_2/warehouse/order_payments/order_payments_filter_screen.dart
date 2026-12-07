@@ -9,6 +9,7 @@ import 'package:crm_task_manager/models/lead/manager_model.dart';
 import 'package:crm_task_manager/models/user/author_data_response.dart';
 import 'package:crm_task_manager/page_2/money/widgets/author_multi_select_widget.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -45,11 +46,11 @@ class OrderPaymentsFilterScreen extends StatefulWidget {
 }
 
 class _OrderPaymentsFilterScreenState extends State<OrderPaymentsFilterScreen> {
-  static const List<_Pick> _statuses = [
-    _Pick(1, 'Проведён'),
-    _Pick(2, 'Не проведён'),
-    _Pick(3, 'Отменён'),
-  ];
+  List<_Pick> get _statuses => [
+        _Pick(1, chessTr('order_payments_status_confirmed', 'Проведён')),
+        _Pick(2, chessTr('order_payments_status_draft', 'Не проведён')),
+        _Pick(3, chessTr('chess_grid_pay_st_reversed', 'Отменён')),
+      ];
   static const Map<int, String> _statusValues = {
     1: 'confirmed',
     2: 'draft',
@@ -335,7 +336,7 @@ class _OrderPaymentsFilterScreenState extends State<OrderPaymentsFilterScreen> {
               border: Border.all(color: context.appColors.borderSubtle),
             ),
             child: Text(
-              'Нет данных',
+              AppLocalizations.of(context)!.translate('no_data'),
               style: context.appTextStyles.bodyMd.copyWith(
                 fontWeight: FontWeight.w500,
                 color: context.appColors.textSecondary,
@@ -361,7 +362,7 @@ class _OrderPaymentsFilterScreenState extends State<OrderPaymentsFilterScreen> {
   Widget build(BuildContext context) {
     final dateText = _from != null && _to != null
         ? '${_visibleDate(_from!)} - ${_visibleDate(_to!)}'
-        : 'Выберите дату';
+        : AppLocalizations.of(context)!.translate('select_date');
     return Scaffold(
       backgroundColor: context.appColors.backgroundSecondary,
       appBar: AppBar(
@@ -428,7 +429,7 @@ class _OrderPaymentsFilterScreenState extends State<OrderPaymentsFilterScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _label('Дата создания'),
+                            _label(AppLocalizations.of(context)!.translate('chess_grid_order_filter_created_at')),
                             const SizedBox(height: 4),
                             Text(
                               dateText,
@@ -457,8 +458,8 @@ class _OrderPaymentsFilterScreenState extends State<OrderPaymentsFilterScreen> {
             ),
             const SizedBox(height: 8),
             _card(_dropdown(
-              label: 'ЖК',
-              hint: 'Выберите ЖК',
+              label: AppLocalizations.of(context)!.translate('chess_grid_complex_label'),
+              hint: AppLocalizations.of(context)!.translate('chess_grid_select_complex'),
               items: _complexes,
               selected: _complex,
               loading: _loadingComplexes,
@@ -475,12 +476,12 @@ class _OrderPaymentsFilterScreenState extends State<OrderPaymentsFilterScreen> {
             )),
             const SizedBox(height: 8),
             _card(_dropdown(
-              label: 'Корпус',
-              hint: 'Выберите корпус',
+              label: AppLocalizations.of(context)!.translate('chess_grid_building'),
+              hint: AppLocalizations.of(context)!.translate('chess_grid_select_building'),
               items: _buildings,
               selected: _building,
               loading: _loadingBuildings,
-              lockedHint: _complex == null ? 'Сначала выберите ЖК' : null,
+              lockedHint: _complex == null ? AppLocalizations.of(context)!.translate('order_payments_select_complex_first') : null,
               onChanged: (value) {
                 setState(() {
                   _building = value;
@@ -492,12 +493,12 @@ class _OrderPaymentsFilterScreenState extends State<OrderPaymentsFilterScreen> {
             )),
             const SizedBox(height: 8),
             _card(_dropdown(
-              label: 'Квартира',
-              hint: 'Выберите квартиру',
+              label: AppLocalizations.of(context)!.translate('chess_grid_apartment'),
+              hint: AppLocalizations.of(context)!.translate('order_payments_select_apartment'),
               items: _apartments,
               selected: _apartment,
               loading: _loadingApartments,
-              lockedHint: _building == null ? 'Сначала выберите корпус' : null,
+              lockedHint: _building == null ? AppLocalizations.of(context)!.translate('order_payments_select_building_first') : null,
               onChanged: (value) => setState(() => _apartment = value),
             )),
             const SizedBox(height: 8),
@@ -516,8 +517,8 @@ class _OrderPaymentsFilterScreenState extends State<OrderPaymentsFilterScreen> {
             )),
             const SizedBox(height: 8),
             _card(_dropdown(
-              label: 'Статус платежа',
-              hint: 'Выберите статус',
+              label: AppLocalizations.of(context)!.translate('payment_status'),
+              hint: AppLocalizations.of(context)!.translate('chess_grid_select_status'),
               items: _statuses,
               selected: _status,
               onChanged: (value) => setState(() => _status = value),

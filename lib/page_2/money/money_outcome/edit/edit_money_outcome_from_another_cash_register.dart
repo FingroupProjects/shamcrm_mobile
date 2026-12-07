@@ -14,6 +14,7 @@ import 'package:intl/intl.dart';
 import '../../../../utils/global_fun.dart';
 import '../../../../custom_widget/price_input_formatter.dart';
 import '../money_outcome_operation_type.dart';
+import 'package:crm_task_manager/page_2/money/widgets/money_approve_permission_gate.dart';
 
 class EditMoneyOutcomeAnotherCashRegister extends StatefulWidget {
   final Document document;
@@ -282,19 +283,25 @@ class _EditMoneyOutcomeAnotherCashRegisterState
                   child: Column(
                     children: [
                       const SizedBox(height: 8),
-                      StyledActionButton(
-                        text: _isApproved
-                            ? localizations.translate('unapprove_document')
-                            : localizations.translate('approve_document'),
-                        icon: _isApproved
-                            ? Icons.close_outlined
-                            : Icons.check_circle_outline,
-                        color: _isApproved
-                            ? const Color(0xFFFFA500)
-                            : const Color(0xFF4CAF50),
-                        onPressed: _isApproveLoading ? () {} : _toggleApproval,
+                      MoneyApprovePermissionGate(
+                        permission: 'checking_account_rko.approve',
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: StyledActionButton(
+                            text: _isApproved
+                                ? localizations.translate('unapprove_document')
+                                : localizations.translate('approve_document'),
+                            icon: _isApproved
+                                ? Icons.close_outlined
+                                : Icons.check_circle_outline,
+                            color: _isApproved
+                                ? const Color(0xFFFFA500)
+                                : const Color(0xFF4CAF50),
+                            onPressed:
+                                _isApproveLoading ? () {} : _toggleApproval,
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 16),
                       CustomTextFieldDate(
                         controller: _dateController,
                         label: localizations.translate('date'),

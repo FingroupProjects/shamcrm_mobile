@@ -7,8 +7,8 @@ enum ChessZoomLevel {
   micro50(
     percent: 50,
     label: '50%',
-    title: 'Микро',
-    subtitle: 'Тепловая карта ЖК (весь дом)',
+    titleRu: 'Микро',
+    subtitleRu: 'Тепловая карта ЖК (весь дом)',
     cellWidth: 46.0,
     cellHeight: 46.0,
     floorWidth: 36.0,
@@ -18,8 +18,8 @@ enum ChessZoomLevel {
   compact75(
     percent: 75,
     label: '75%',
-    title: 'Компакт',
-    subtitle: 'Номер квартиры и комнатность',
+    titleRu: 'Компакт',
+    subtitleRu: 'Номер квартиры и комнатность',
     cellWidth: 68.0,
     cellHeight: 56.0,
     floorWidth: 42.0,
@@ -29,8 +29,8 @@ enum ChessZoomLevel {
   standard100(
     percent: 100,
     label: '100%',
-    title: 'Стандарт',
-    subtitle: 'Детально: площадь и цена (по умолч.)',
+    titleRu: 'Стандарт',
+    subtitleRu: 'Детально: площадь и цена (по умолч.)',
     cellWidth: 88.0,
     cellHeight: 70.0,
     floorWidth: 48.0,
@@ -40,8 +40,8 @@ enum ChessZoomLevel {
   large125(
     percent: 125,
     label: '125%',
-    title: 'Крупный',
-    subtitle: 'Увеличенный размер и шрифт',
+    titleRu: 'Крупный',
+    subtitleRu: 'Увеличенный размер и шрифт',
     cellWidth: 112.0,
     cellHeight: 88.0,
     floorWidth: 54.0,
@@ -51,8 +51,9 @@ enum ChessZoomLevel {
 
   final int percent;
   final String label;
-  final String title;
-  final String subtitle;
+  /// Русские подписи — fallback; для показа — [title] / [subtitle].
+  final String titleRu;
+  final String subtitleRu;
   final double cellWidth;
   final double cellHeight;
   final double floorWidth;
@@ -62,14 +63,42 @@ enum ChessZoomLevel {
   const ChessZoomLevel({
     required this.percent,
     required this.label,
-    required this.title,
-    required this.subtitle,
+    required this.titleRu,
+    required this.subtitleRu,
     required this.cellWidth,
     required this.cellHeight,
     required this.floorWidth,
     required this.headerHeight,
     required this.isDefaultPreset,
   });
+
+  /// Короткое название уровня на языке пользователя.
+  String get title {
+    switch (this) {
+      case ChessZoomLevel.micro50:
+        return chessTr('chess_grid_core_zoom_micro_title', titleRu);
+      case ChessZoomLevel.compact75:
+        return chessTr('chess_grid_core_zoom_compact_title', titleRu);
+      case ChessZoomLevel.standard100:
+        return chessTr('chess_grid_core_zoom_standard_title', titleRu);
+      case ChessZoomLevel.large125:
+        return chessTr('chess_grid_core_zoom_large_title', titleRu);
+    }
+  }
+
+  /// Описание уровня на языке пользователя.
+  String get subtitle {
+    switch (this) {
+      case ChessZoomLevel.micro50:
+        return chessTr('chess_grid_core_zoom_micro_subtitle', subtitleRu);
+      case ChessZoomLevel.compact75:
+        return chessTr('chess_grid_core_zoom_compact_subtitle', subtitleRu);
+      case ChessZoomLevel.standard100:
+        return chessTr('chess_grid_core_zoom_standard_subtitle', subtitleRu);
+      case ChessZoomLevel.large125:
+        return chessTr('chess_grid_core_zoom_large_subtitle', subtitleRu);
+    }
+  }
 
   bool get canZoomIn => this != ChessZoomLevel.large125;
   bool get canZoomOut => this != ChessZoomLevel.micro50;

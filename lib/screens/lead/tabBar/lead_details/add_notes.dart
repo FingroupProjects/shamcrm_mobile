@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/notes/notes_bloc.dart';
 import 'package:crm_task_manager/bloc/notes/notes_event.dart';
@@ -23,7 +24,16 @@ class CreateNotesDialog extends StatefulWidget {
   final int? managerId;
   final int? dealId;
 
-  CreateNotesDialog({required this.leadId, this.managerId, this.dealId});
+  /// Комментарий, как на вебе: только тематика, описание и авто рассылка —
+  /// без даты напоминания, менеджеров и файлов.
+  final bool isComment;
+
+  CreateNotesDialog({
+    required this.leadId,
+    this.managerId,
+    this.dealId,
+    this.isComment = false,
+  });
 
   @override
   _CreateNotesDialogState createState() => _CreateNotesDialogState();
@@ -40,6 +50,7 @@ class _CreateNotesDialogState extends State<CreateNotesDialog> {
   bool isSubjectInvalid = false;
   bool hasAutoSelectedManager = false;
   bool sendSms = false;
+  bool _isSubmitting = false;
   bool smsNoticeNotificationEnabled = false;
   List<NoticeSmsSample> smsTemplates = [NoticeSmsSample.empty()];
   NoticeSmsSample? selectedSmsTemplate;
@@ -64,7 +75,9 @@ class _CreateNotesDialogState extends State<CreateNotesDialog> {
   @override
   void initState() {
     super.initState();
-    if (widget.managerId != null && !hasAutoSelectedManager) {
+    if (!widget.isComment &&
+        widget.managerId != null &&
+        !hasAutoSelectedManager) {
       selectedManagers = [widget.managerId!];
       hasAutoSelectedManager = true;
     }
@@ -228,28 +241,7 @@ class _CreateNotesDialogState extends State<CreateNotesDialog> {
                   padding: EdgeInsets.only(right: 16),
                   child: GestureDetector(
                     onTap: _pickFile,
-                    child: Container(
-                      width: 100,
-                      child: Column(
-                        children: [
-                          Image.asset(
-                            'assets/icons/files/add_for_dark.png',
-                            width: 60,
-                            height: 60,
-                          ),
-                          SizedBox(height: 8),
-                          Text(
-                            AppLocalizations.of(context)!.translate('add_file'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontFamily: 'Gilroy',
-                              color: _screenPrimaryText(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }
@@ -328,6 +320,9 @@ class _CreateNotesDialogState extends State<CreateNotesDialog> {
     return BlocListener<NotesBloc, NotesState>(
       listener: (context, state) {
         if (state is NotesError) {
+          if (_isSubmitting) {
+            setState(() => _isSubmitting = false);
+          }
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -396,7 +391,8 @@ class _CreateNotesDialogState extends State<CreateNotesDialog> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      AppLocalizations.of(context)!.translate('add_note'),
+                      AppLocalizations.of(context)!.translate(
+                          widget.isComment ? 'create_comment' : 'add_note'),
                       style: TextStyle(
                         fontSize: 18,
                         fontFamily: 'Gilroy',
@@ -440,26 +436,28 @@ class _CreateNotesDialogState extends State<CreateNotesDialog> {
                       },
                     ),
                     const SizedBox(height: 8),
-                    CustomTextFieldDate(
-                      controller: dateController,
-                      label:
-                          AppLocalizations.of(context)!.translate('reminder'),
-                      withTime: true,
-                    ),
-                    const SizedBox(height: 8),
-                    ManagerMultiSelectWidget(
-                      selectedManagers: selectedManagers,
-                      onSelectManagers: (List<int> managers) {
-                        setState(() {
-                          selectedManagers = managers;
-                          if (widget.managerId != null &&
-                              !managers.contains(widget.managerId)) {
-                            hasAutoSelectedManager = true;
-                          }
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 8),
+                    if (!widget.isComment) ...[
+                      CustomTextFieldDate(
+                        controller: dateController,
+                        label:
+                            AppLocalizations.of(context)!.translate('reminder'),
+                        withTime: true,
+                      ),
+                      const SizedBox(height: 8),
+                      ManagerMultiSelectWidget(
+                        selectedManagers: selectedManagers,
+                        onSelectManagers: (List<int> managers) {
+                          setState(() {
+                            selectedManagers = managers;
+                            if (widget.managerId != null &&
+                                !managers.contains(widget.managerId)) {
+                              hasAutoSelectedManager = true;
+                            }
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     NoticeSmsTemplateSection(
                       isVisible: smsNoticeNotificationEnabled,
                       sendSms: sendSms,
@@ -473,12 +471,16 @@ class _CreateNotesDialogState extends State<CreateNotesDialog> {
                       onTemplateSelected: _handleTemplateSelected,
                     ),
                     const SizedBox(height: 8),
-                    _buildFileSelection(),
-                    const SizedBox(height: 8),
+                    if (!widget.isComment) ...[
+                      _buildFileSelection(),
+                      const SizedBox(height: 8),
+                    ],
                     CustomButton(
                       buttonText:
                           AppLocalizations.of(context)!.translate('save'),
+                      isLoading: _isSubmitting,
                       onPressed: () {
+                        if (_isSubmitting) return;
                         final bool subjectMissing = selectedSubject == null ||
                             selectedSubject!.trim().isEmpty;
                         if (subjectMissing) {
@@ -552,16 +554,20 @@ class _CreateNotesDialogState extends State<CreateNotesDialog> {
                           }
                         }
 
+                        setState(() => _isSubmitting = true);
                         context.read<NotesBloc>().add(
                               CreateNotes(
                                 leadId: widget.leadId,
                                 dealId: widget.dealId,
                                 title: selectedSubject!.trim(),
                                 body: body,
-                                date: date,
+                                date: widget.isComment ? null : date,
                                 sendSms: sendSms ? 1 : 0,
-                                users: selectedManagers,
-                                filePaths: selectedFiles,
+                                users: widget.isComment
+                                    ? const []
+                                    : selectedManagers,
+                                filePaths:
+                                    widget.isComment ? const [] : selectedFiles,
                               ),
                             );
                       },

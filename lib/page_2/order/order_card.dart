@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/page_2/order/order_details/chess_deal_details_screen.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/core/theme/theme_extensions.dart';
@@ -24,6 +25,10 @@ class OrderCard extends StatefulWidget {
   final Function(int) onTabChange;
   final bool residentialDeal;
 
+  /// false — сделку нельзя открыть на редактирование и сменить статус
+  /// (в Шахматке нет права «Бронирование квартир»).
+  final bool canManageDeals;
+
   const OrderCard({
     required this.order,
     this.organizationId,
@@ -31,6 +36,7 @@ class OrderCard extends StatefulWidget {
     required this.onStatusId,
     required this.onTabChange,
     this.residentialDeal = false,
+    this.canManageDeals = true,
     super.key,
   });
 
@@ -295,6 +301,21 @@ class _OrderCardState extends State<OrderCard> {
     return GestureDetector(
       onTap: () async {
         if (widget.residentialDeal) {
+          // Как у заказа: без order.update сделку только смотрим.
+          if (!widget.canManageDeals) {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ChessDealDetailsScreen(
+                  orderId: widget.order.id,
+                  order: widget.order,
+                  organizationId: widget.organizationId,
+                  canEdit: false,
+                ),
+              ),
+            );
+            return;
+          }
           await _openResidentialDeal();
           return;
         }
@@ -360,7 +381,7 @@ class _OrderCardState extends State<OrderCard> {
                 Expanded(
                   flex: 3,
                   child: Text(
-                    'Сделка №${widget.order.orderNumber}',
+                    AppLocalizations.of(context)!.translate('chess_grid_res_deal_no').replaceAll('{number}', widget.order.orderNumber),
                     style: TextStyle(
                       fontFamily: 'Gilroy',
                       fontSize: 15.5,
@@ -380,7 +401,7 @@ class _OrderCardState extends State<OrderCard> {
                     children: [
                       Flexible(
                         child: Text(
-                          'Создан: ${_formatDate(widget.order.createdAt)}',
+                          AppLocalizations.of(context)!.translate('deal_details_created_at').replaceAll('{date}', _formatDate(widget.order.createdAt)),
                           style: TextStyle(
                             fontFamily: 'Gilroy',
                             fontSize: 11.5,
@@ -404,6 +425,7 @@ class _OrderCardState extends State<OrderCard> {
                   flex: 2,
                   child: GestureDetector(
                     onTap: () {
+                      if (!widget.canManageDeals) return;
                       OrderDropdownBottomSheet(
                         context,
                         dropdownValue,
@@ -542,7 +564,7 @@ class _OrderCardState extends State<OrderCard> {
                         ),
                       ),
                       child: Text(
-                        widget.order.manager?.name ?? 'Система',
+                        widget.order.manager?.name ?? AppLocalizations.of(context)!.translate('system_text'),
                         style: TextStyle(
                           fontSize: 10.5,
                           fontFamily: 'Gilroy',
@@ -562,7 +584,7 @@ class _OrderCardState extends State<OrderCard> {
               Row(
                 children: [
                   Text(
-                    'Автор',
+                    AppLocalizations.of(context)!.translate('author'),
                     style: TextStyle(
                       fontFamily: 'Gilroy',
                       fontSize: 12,
@@ -623,7 +645,7 @@ class _OrderCardState extends State<OrderCard> {
               Expanded(
                 flex: 3,
                 child: Text(
-                  'Заказ №${widget.order.orderNumber}',
+                  AppLocalizations.of(context)!.translate('deal_details_order_no').replaceAll('{number}', widget.order.orderNumber),
                   style: TextStyle(
                     fontFamily: 'Gilroy',
                     fontSize: 18,
@@ -643,7 +665,7 @@ class _OrderCardState extends State<OrderCard> {
                   children: [
                     Flexible(
                       child: Text(
-                        'Создан: ${_formatDate(widget.order.createdAt)}',
+                        AppLocalizations.of(context)!.translate('deal_details_created_at').replaceAll('{date}', _formatDate(widget.order.createdAt)),
                         style: TextStyle(
                           fontFamily: 'Gilroy',
                           fontSize: 13,
@@ -762,7 +784,7 @@ class _OrderCardState extends State<OrderCard> {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                widget.order.manager?.name ?? 'Система',
+                widget.order.manager?.name ?? AppLocalizations.of(context)!.translate('system_text'),
                 style: TextStyle(
                   fontSize: 11,
                   fontFamily: 'Gilroy',

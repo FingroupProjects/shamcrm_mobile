@@ -8,6 +8,7 @@ import 'package:crm_task_manager/screens/lead/tabBar/lead_details/contact_person
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details/contact_person_delete.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details/contact_person_update_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/widgets/wallpaper_text_plate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -241,8 +242,7 @@ class _ContactPersonWidgetState extends State<ContactPersonWidget> {
                               fontSize: 14,
                               fontFamily: 'Gilroy',
                               fontWeight: FontWeight.w500,
-                              color: context.appColors.textInverse
-                                  .withValues(alpha: 0.72),
+                              color: context.appColors.textSecondary,
                             ),
                           ),
                           Expanded(
@@ -252,8 +252,7 @@ class _ContactPersonWidgetState extends State<ContactPersonWidget> {
                                 fontSize: 14,
                                 fontFamily: 'Gilroy',
                                 fontWeight: FontWeight.w500,
-                                color: context.appColors.textInverse
-                                    .withValues(alpha: 0.96),
+                                color: context.appColors.textPrimary,
                               ),
                               minFontSize:
                                   12, // Уменьшится до 12, если не влезает
@@ -304,13 +303,15 @@ class _ContactPersonWidgetState extends State<ContactPersonWidget> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 18,
-            fontFamily: 'Gilroy',
-            fontWeight: FontWeight.w700,
-            color: context.appColors.textPrimary,
+        WallpaperTextPlate(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontFamily: 'Gilroy',
+              fontWeight: FontWeight.w700,
+              color: context.appColors.textPrimary,
+            ),
           ),
         ),
         TextButton(

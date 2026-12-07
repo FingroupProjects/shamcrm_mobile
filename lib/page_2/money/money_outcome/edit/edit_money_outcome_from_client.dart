@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../money_outcome_operation_type.dart';
+import 'package:crm_task_manager/page_2/money/widgets/money_approve_permission_gate.dart';
 
 class EditMoneyOutcomeFromClient extends StatefulWidget {
   final Document document;
@@ -366,8 +367,13 @@ class _EditMoneyOutcomeFromClientState
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const SizedBox(height: 8),
-                      _buildApproveButton(localizations),
-                      const SizedBox(height: 16),
+                      MoneyApprovePermissionGate(
+                        permission: 'checking_account_rko.approve',
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: _buildApproveButton(localizations),
+                        ),
+                      ),
                       LeadRadioGroupWidget(
                         selectedLead: _selectedLead?.id?.toString(),
                         onSelectLead: (LeadData selectedLeadData) {

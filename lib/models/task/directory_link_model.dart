@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:crm_task_manager/models/task/directory_model.dart';
+import 'package:crm_task_manager/utils/safe_converters.dart';
 
 class DirectoryLink {
   final int id;
@@ -11,7 +12,7 @@ class DirectoryLink {
   });
 
   factory DirectoryLink.fromJson(Map<String, dynamic> json) => DirectoryLink(
-        id: json['id'],
+        id: SafeConverters.toInt(json['id']),
         directory: Directory.fromJson(json['directory']),
       );
 
@@ -29,10 +30,16 @@ class DirectoryLinkResponse {
   });
 
   factory DirectoryLinkResponse.fromJson(Map<String, dynamic> json) {
+    final rawData = json['data'];
+    // Связь с удалённым справочником приходит с directory: null — её пропускаем,
+    // иначе падает весь список.
     return DirectoryLinkResponse(
-      data: json['data'] != null
-          ? List<DirectoryLink>.from(
-              (json['data'] as List).map((x) => DirectoryLink.fromJson(x)))
+      data: rawData is List
+          ? rawData
+              .whereType<Map<String, dynamic>>()
+              .where((x) => x['directory'] is Map<String, dynamic>)
+              .map(DirectoryLink.fromJson)
+              .toList()
           : [],
     );
   }

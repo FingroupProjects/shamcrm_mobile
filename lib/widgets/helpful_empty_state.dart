@@ -1,6 +1,7 @@
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/animation.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/widgets/wallpaper_text_plate.dart';
 import 'package:flutter/material.dart';
 
 class HelpfulEmptyState extends StatelessWidget {
@@ -87,10 +88,14 @@ class HelpfulEmptyState extends StatelessWidget {
     final colors = context.appColors;
     final canAct = actionLabel != null && onAction != null;
 
+    // Плашка: на обоях текст без подложки не читается
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 320),
-        child: Column(
+        child: WallpaperTextPlate(
+         padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+         borderRadius: 24,
+         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
@@ -164,6 +169,7 @@ class HelpfulEmptyState extends StatelessWidget {
               ),
             ],
           ],
+         ),
         ),
       ),
     );

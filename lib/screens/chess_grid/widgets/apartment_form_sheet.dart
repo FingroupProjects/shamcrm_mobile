@@ -1321,6 +1321,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
                       label: context.tr('chess_grid_floor', fallback: 'Этаж'),
                       value: _floor,
                       count: building?.floorCount ?? 9,
+                      minValue: _minFloorFor(building),
                       onChanged: (val) => setState(() => _floor = val),
                     ),
                     const SizedBox(height: 14),
@@ -1348,7 +1349,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
                       message: context.tr('chess_grid_specify_area', fallback: 'Укажите площадь'),
                       child: CustomTextField(
                         controller: _totalAreaController,
-                        label: '${context.tr('chess_grid_total_area', fallback: 'Общая')}, м² *',
+                        label: '${context.tr('chess_grid_total_area', fallback: 'Общая')}, ${context.tr('chess_grid_sqm', fallback: 'м²')} *',
                         hintText: context.tr('chess_grid_enter_area', fallback: 'Введите площадь'),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         hasError: _missingFields.contains('totalArea'),
@@ -1647,7 +1648,7 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
                         Expanded(
                           child: CustomTextField(
                             controller: _totalAreaController,
-                            label: '${context.tr('chess_grid_area', fallback: 'Площадь')}, м²',
+                            label: '${context.tr('chess_grid_area', fallback: 'Площадь')}, ${context.tr('chess_grid_sqm', fallback: 'м²')}',
                             hintText: context.tr('chess_grid_enter_area', fallback: 'Введите площадь'),
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           ),
@@ -1985,6 +1986,18 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
     }
   }
 
+  /// Нижний этаж для выбора: подземные этажи, которые уже есть в корпусе,
+  /// и текущий этаж квартиры (чтобы -1 при редактировании не стал 1).
+  int _minFloorFor(Building? building) {
+    var low = _floor < 1 ? _floor : 1;
+    if (building != null) {
+      final controller = ChessGridController.instance;
+      final fromData = building.getEffectiveMinFloor(controller.apartments);
+      if (fromData < low) low = fromData;
+    }
+    return low;
+  }
+
   List<int> _parseFloors(String str, int maxFloor) {
     final result = <int>{};
     final parts = str.replaceAll('.', ',').replaceAll(';', ',').split(',');
@@ -2170,11 +2183,17 @@ class _ApartmentFormSheetState extends State<ApartmentFormSheet> {
     required int value,
     required int count,
     required ValueChanged<int> onChanged,
+    int minValue = 1,
   }) {
     final colors = context.appColors;
     final total = count < 1 ? 1 : count;
-    final selected = value.clamp(1, total);
-    final items = List<int>.generate(total, (index) => index + 1);
+    final low = minValue > 1 ? 1 : minValue;
+    final selected = value == 0 ? 1 : value.clamp(low, total);
+    // Подземные этажи (-1, -2…) идут перед первым, нулевого нет.
+    final items = [
+      for (int v = low; v <= total; v++)
+        if (v != 0) v,
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

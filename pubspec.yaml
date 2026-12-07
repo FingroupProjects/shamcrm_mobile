@@ -2,7 +2,7 @@ name: crm_task_manager
 description: "A new Flutter project."
 publish_to: none
 
-version: 3.2.313+413
+version: 3.2.232+312
 
 
 # The following defines the version and build number for your application.
@@ -112,6 +112,8 @@ dependencies:
   pdf: ^3.12.0
   printing: ^5.14.3
   clarity_flutter: ^1.10.0
+  flutter_file_dialog: ^3.3.6
+  sensors_plus: ^7.1.1
   # home_widget: ^0.8.1
 
 
@@ -195,6 +197,7 @@ flutter:
     - assets/icons/MyNavBar/money_ON.png
     - assets/icons/sip/
     - assets/icons/files/add_for_dark.png
+    - shorebird.yaml
 
   fonts:
     - family: Gilroy

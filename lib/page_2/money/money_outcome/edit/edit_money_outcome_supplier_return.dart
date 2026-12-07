@@ -22,6 +22,7 @@ import 'package:intl/intl.dart';
 import '../../../../utils/global_fun.dart';
 import '../../../../custom_widget/price_input_formatter.dart';
 import '../money_outcome_operation_type.dart';
+import 'package:crm_task_manager/page_2/money/widgets/money_approve_permission_gate.dart';
 
 class EditMoneyOutcomeSupplierReturn extends StatefulWidget {
   final Document document;
@@ -572,8 +573,13 @@ class _EditMoneyOutcomeSupplierReturnState
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const SizedBox(height: 8),
-                      _buildApproveButton(localizations),
-                      const SizedBox(height: 16),
+                      MoneyApprovePermissionGate(
+                        permission: 'checking_account_rko.approve',
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: _buildApproveButton(localizations),
+                        ),
+                      ),
                       _buildSupplierWidget(),
                       const SizedBox(height: 16),
                       _buildDateField(localizations),

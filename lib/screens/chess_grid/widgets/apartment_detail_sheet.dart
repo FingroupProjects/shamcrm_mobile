@@ -4,6 +4,7 @@ import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_contr
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 // import 'package:crm_task_manager/screens/chess_grid/services/payment_schedule_pdf_service.dart';
 // import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_room_layout_view.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 
 class ApartmentDetailSheet extends StatefulWidget {
@@ -306,7 +307,7 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Стоимость',
+                              context.tr('chess_grid_misc_cost', fallback: 'Стоимость'),
                               style: TextStyle(
                                 fontFamily: 'Golos',
                                 fontSize: 12,
@@ -351,7 +352,7 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                                   ),
                                   const SizedBox(width: 5),
                                   Text(
-                                    apartment.status.labelRu,
+                                    ChessGridL10n.statusLabel(context, apartment.status),
                                     style: TextStyle(
                                       fontFamily: 'Gilroy',
                                       fontWeight: FontWeight.w700,
@@ -364,7 +365,7 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              apartment.pricePerSqm > 0 ? '${apartment.pricePerSqm.toStringAsFixed(0)} / м²' : '— / м²',
+                              '${apartment.pricePerSqm > 0 ? apartment.pricePerSqm.toStringAsFixed(0) : '—'} / ${context.tr('chess_grid_sqm', fallback: 'м²')}',
                               style: TextStyle(
                                 fontFamily: 'Gilroy',
                                 fontWeight: FontWeight.w700,
@@ -381,7 +382,7 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
 
                   // Specifications Table (in exact order from TZ image 4)
                   Text(
-                    'Параметры квартиры',
+                    context.tr('chess_grid_misc_apartment_params', fallback: 'Параметры квартиры'),
                     style: TextStyle(
                       fontFamily: 'Gilroy',
                       fontWeight: FontWeight.w700,
@@ -399,13 +400,13 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                     ),
                     child: Column(
                       children: [
-                        _buildParamRow(context, 'Площадь общая', Apartment.areaLabel(apartment.totalArea)),
+                        _buildParamRow(context, context.tr('chess_grid_misc_area_total', fallback: 'Площадь общая'), Apartment.areaLabel(apartment.totalArea)),
                         _buildDivider(colors),
-                        _buildParamRow(context, 'Жилая площадь', Apartment.areaLabel(apartment.livingArea)),
+                        _buildParamRow(context, context.tr('chess_grid_living_area', fallback: 'Жилая площадь'), Apartment.areaLabel(apartment.livingArea)),
                         _buildDivider(colors),
-                        _buildParamRow(context, 'Площадь кухни', Apartment.areaLabel(apartment.kitchenArea)),
+                        _buildParamRow(context, context.tr('chess_grid_kitchen_area', fallback: 'Площадь кухни'), Apartment.areaLabel(apartment.kitchenArea)),
                         _buildDivider(colors),
-                        _buildParamRow(context, 'Кол-во комнат', '${apartment.rooms}'),
+                        _buildParamRow(context, context.tr('chess_grid_misc_rooms_count', fallback: 'Кол-во комнат'), '${apartment.rooms}'),
                         _buildDivider(colors),
                         // [Скрыто по требованию]
                         // _buildParamRow(context, 'Тип планировки', apartment.layoutType ?? 'A'),
@@ -414,17 +415,11 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                         // _buildDivider(colors),
                         // _buildParamRow(context, 'Кол-во совмещенных санузлов', '${apartment.combinedBathroomsCount}'),
                         // _buildDivider(colors),
-                        _buildParamRow(context, 'Этаж', '${apartment.floor}'),
+                        _buildParamRow(context, context.tr('chess_grid_floor', fallback: 'Этаж'), '${apartment.floor}'),
                         _buildDivider(colors),
-                        _buildParamRow(context, 'Подъезд', '${apartment.entrance}'),
-                        _buildDivider(colors),
+                        _buildParamRow(context, context.tr('chess_grid_entrance', fallback: 'Подъезд'), '${apartment.entrance}'),
                         // _buildParamRow(context, 'Тип отделки', apartment.type),
                         // _buildDivider(colors),
-                        _buildParamRow(
-                          context,
-                          'Броней в этом месяце',
-                          '${apartment.bookingCountMonth} из ${controller.monthlyBookingLimit}',
-                        ),
 
                         // Render custom fields if set
                         for (final cf in controller.customFields.where((f) => f.scope == 'flat'))
@@ -497,10 +492,10 @@ class _ApartmentDetailSheetState extends State<ApartmentDetailSheet> {
                 ),
                 child: Text(
                   isAvailable
-                      ? 'В сделку'
+                      ? context.tr('chess_grid_misc_to_deal', fallback: 'В сделку')
                       : canEditDeal
-                          ? 'Редактировать сделку'
-                          : 'Проданную квартиру нельзя изменить',
+                          ? context.tr('chess_grid_misc_edit_deal', fallback: 'Редактировать сделку')
+                          : context.tr('chess_grid_misc_sold_not_editable', fallback: 'Проданную квартиру нельзя изменить'),
                   style: const TextStyle(
                     fontFamily: 'Gilroy',
                     fontWeight: FontWeight.w700,

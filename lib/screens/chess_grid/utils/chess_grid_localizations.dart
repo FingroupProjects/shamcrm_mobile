@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -63,7 +64,8 @@ class ChessGridL10n {
     final l10n = AppLocalizations.of(context);
     final lang = l10n?.locale.languageCode ?? 'ru';
     if (lang == 'uz') {
-      return l10n?.translate('chess_grid_plural_complex_many') ?? 'majmualar';
+      // По-узбекски после числа — единственное число: «3 majmua».
+      return l10n?.translate('chess_grid_plural_complex_one') ?? 'majmua';
     }
     if (lang == 'en') {
       return count == 1
@@ -85,7 +87,8 @@ class ChessGridL10n {
     final l10n = AppLocalizations.of(context);
     final lang = l10n?.locale.languageCode ?? 'ru';
     if (lang == 'uz') {
-      return l10n?.translate('chess_grid_plural_building_many') ?? 'korpuslar';
+      // По-узбекски после числа — единственное число: «3 korpus».
+      return l10n?.translate('chess_grid_plural_building_one') ?? 'korpus';
     }
     if (lang == 'en') {
       return count == 1
@@ -107,7 +110,8 @@ class ChessGridL10n {
     final l10n = AppLocalizations.of(context);
     final lang = l10n?.locale.languageCode ?? 'ru';
     if (lang == 'uz') {
-      return l10n?.translate('chess_grid_plural_apt_many') ?? 'kvartiralar';
+      // По-узбекски после числа — единственное число: «3 kvartira».
+      return l10n?.translate('chess_grid_plural_apt_one') ?? 'kvartira';
     }
     if (lang == 'en') {
       return count == 1
@@ -144,6 +148,15 @@ extension ChessGridContextL10nArgs on BuildContext {
   String trArgs(String key, {required String fallback, Map<String, Object?> args = const {}}) {
     return _fillArgs(tr(key, fallback: fallback), args);
   }
+}
+
+/// Перевод там, где нет BuildContext (модели, контроллер, PDF, API):
+/// язык берём у корневого навигатора приложения.
+/// chessTr('chess_grid_x', 'Русский текст {n}', {'n': 5}).
+String chessTr(String key, String fallback, [Map<String, Object?> args = const {}]) {
+  final context = ApiService.navigatorKey.currentContext;
+  final l10n = context == null ? null : AppLocalizations.of(context);
+  return _fillArgs(_chessTranslate(l10n, key, fallback), args);
 }
 
 /// Текст ошибки для пользователя на текущем языке.

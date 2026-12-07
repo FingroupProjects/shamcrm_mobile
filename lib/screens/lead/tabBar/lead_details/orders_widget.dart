@@ -8,6 +8,7 @@ import 'package:crm_task_manager/page_2/order/order_details/order_details_screen
 import 'package:crm_task_manager/page_2/order/order_details/payment_method_dropdown.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
+import 'package:crm_task_manager/widgets/wallpaper_text_plate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -38,10 +39,10 @@ class _OrdersWidgetState extends State<OrdersWidget> {
   late ScrollController _scrollController;
 
   BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
-        color: context.appColors.surfacePrimary.withValues(alpha: 0.84),
+        color: context.appColors.surfacePrimary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: context.appColors.textInverse.withValues(alpha: 0.16),
+          color: context.appColors.borderSubtle,
         ),
       );
 
@@ -252,13 +253,15 @@ class _OrdersWidgetState extends State<OrdersWidget> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 18,
-            fontFamily: 'Gilroy',
-            fontWeight: FontWeight.w700,
-            color: context.appColors.textPrimary,
+        WallpaperTextPlate(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontFamily: 'Gilroy',
+              fontWeight: FontWeight.w700,
+              color: context.appColors.textPrimary,
+            ),
           ),
         ),
         TextButton(

@@ -25,6 +25,7 @@ class _ChessDeleteDialog extends StatelessWidget {
   });
 
   @override
+
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final cancel = AppLocalizations.of(context)?.translate('cancel') ?? 'Отмена';

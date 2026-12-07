@@ -5,6 +5,7 @@ import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 
 class ChessGridSettingsView extends StatefulWidget {
@@ -95,8 +96,8 @@ class _ChessGridSettingsViewState extends State<ChessGridSettingsView> {
         children: [
           // 1. Roles & Duration (Collapsible)
           _buildCard(
-            title: 'Срок бронирования по ролям',
-            subtitle: 'Срок начинается при создании сделки. Когда он истекает, сделка получает статус «Неуспешно», а квартира снова становится свободной.',
+            title: context.tr('chess_grid_misc_booking_term_by_roles', fallback: 'Срок бронирования по ролям'),
+            subtitle: context.tr('chess_grid_misc_booking_term_hint', fallback: 'Срок начинается при создании сделки. Когда он истекает, сделка получает статус «Неуспешно», а квартира снова становится свободной.'),
             isCollapsible: true,
             isExpanded: _isRolesExpanded,
             trailingBadge: '${controller.roleSettings.length}',
@@ -129,8 +130,8 @@ class _ChessGridSettingsViewState extends State<ChessGridSettingsView> {
                               controller.updateRoleDuration(i, d);
                             },
                             decoration: InputDecoration(
-                              hintText: 'Дни',
-                              suffixText: 'дн.',
+                              hintText: context.tr('chess_grid_misc_days', fallback: 'Дни'),
+                              suffixText: context.tr('chess_grid_misc_days_short', fallback: 'дн.'),
                               isDense: true,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -149,13 +150,13 @@ class _ChessGridSettingsViewState extends State<ChessGridSettingsView> {
 
           // 2. Monthly Limit
           _buildCard(
-            title: 'Лимит бронирований в месяц',
-            subtitle: 'Сколько раз в месяц одну и ту же квартиру можно брать в бронь.',
+            title: context.tr('chess_grid_misc_monthly_booking_limit', fallback: 'Лимит бронирований в месяц'),
+            subtitle: context.tr('chess_grid_misc_monthly_booking_limit_hint', fallback: 'Сколько раз в месяц одну и ту же квартиру можно брать в бронь.'),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Лимит на 1 квартиру:',
+                  context.tr('chess_grid_misc_limit_per_apartment', fallback: 'Лимит на 1 квартиру:'),
                   style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.textPrimary),
                 ),
                 SizedBox(
@@ -169,7 +170,7 @@ class _ChessGridSettingsViewState extends State<ChessGridSettingsView> {
                       controller.updateMonthlyLimit(l);
                     },
                     decoration: InputDecoration(
-                      hintText: 'Кол-во',
+                      hintText: context.tr('chess_grid_misc_qty_short', fallback: 'Кол-во'),
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -209,17 +210,17 @@ class _ChessGridSettingsViewState extends State<ChessGridSettingsView> {
 
           // 4. Company Requisites for Document
           _buildCard(
-            title: 'Реквизиты в шаблоне графика',
-            subtitle: 'Заполняются администратором и подставляются в шапку печатного графика.',
+            title: context.tr('chess_grid_misc_requisites_title', fallback: 'Реквизиты в шаблоне графика'),
+            subtitle: context.tr('chess_grid_misc_requisites_hint', fallback: 'Заполняются администратором и подставляются в шапку печатного графика.'),
             child: Column(
               children: [
-                _buildTextField(_compNameController, 'Название компании'),
+                _buildTextField(_compNameController, context.tr('chess_grid_misc_company_name', fallback: 'Название компании')),
                 const SizedBox(height: 10),
-                _buildTextField(_compAddrController, 'Юридический адрес'),
+                _buildTextField(_compAddrController, context.tr('chess_grid_misc_legal_address', fallback: 'Юридический адрес')),
                 const SizedBox(height: 10),
                 CustomPhoneNumberInput(
                   controller: _compTelController,
-                  label: 'Телефон',
+                  label: context.tr('chess_grid_phone', fallback: 'Телефон'),
                   initialCountry: _selectedCompCountry,
                   onInputChanged: (val) {
                     _formattedCompTel = val;
@@ -228,7 +229,7 @@ class _ChessGridSettingsViewState extends State<ChessGridSettingsView> {
                 const SizedBox(height: 10),
                 _buildTextField(_compMailController, 'Email'),
                 const SizedBox(height: 10),
-                _buildTextField(_compInnController, 'ИНН / регистрация'),
+                _buildTextField(_compInnController, context.tr('chess_grid_misc_inn_registration', fallback: 'ИНН / регистрация')),
                 const SizedBox(height: 14),
                 SizedBox(
                   width: double.infinity,
@@ -249,14 +250,14 @@ class _ChessGridSettingsViewState extends State<ChessGridSettingsView> {
                         email: _compMailController.text.trim(),
                         inn: _compInnController.text.trim(),
                       ));
-                      showCustomSnackBar(context: context, message: 'Реквизиты сохранены', isSuccess: true);
+                      showCustomSnackBar(context: context, message: context.tr('chess_grid_misc_requisites_saved', fallback: 'Реквизиты сохранены'), isSuccess: true);
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: colors.buttonPrimaryBg,
                       foregroundColor: colors.buttonPrimaryFg,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('Сохранить реквизиты'),
+                    child: Text(context.tr('chess_grid_misc_save_requisites', fallback: 'Сохранить реквизиты')),
                   ),
                 ),
               ],
@@ -420,7 +421,7 @@ class _ChessGridSettingsViewState extends State<ChessGridSettingsView> {
     return CustomTextField(
       controller: controller,
       label: label,
-      hintText: 'Введите ${label.toLowerCase()}',
+      hintText: context.trArgs('chess_grid_enter_value', fallback: 'Введите {field}', args: {'field': label.toLowerCase()}),
     );
   }
 }

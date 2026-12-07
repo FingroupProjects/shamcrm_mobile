@@ -134,10 +134,14 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
 
     final selectedEntrance = _controller.filter.entrance;
     final complexApts = _controller.getApartmentsForComplex(complex.id);
+    // Выбранные в фильтре корпуса (по умолчанию — все).
+    final shownBuildings = _controller.visibleBuildings;
+    final shownKeys = shownBuildings.map((b) => b.key).toSet();
+    final shownIds = shownBuildings.map((b) => b.id).whereType<int>().toSet();
     final visibleApts = complexApts.where((apt) {
-      if (building != null) {
-        final sameBuilding = apt.buildingKey == building.key ||
-            (building.id != null && apt.buildingId == building.id);
+      if (shownBuildings.isNotEmpty) {
+        final sameBuilding = shownKeys.contains(apt.buildingKey) ||
+            (apt.buildingId != null && shownIds.contains(apt.buildingId));
         if (!sameBuilding) return false;
       }
       if (selectedEntrance != 0 && apt.entrance != selectedEntrance) return false;
@@ -155,8 +159,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
             keys.contains(spot.buildingKey) ||
             spot.complexId == complex.id;
       }
-      return (building.id != null && spot.buildingId == building.id) ||
-          spot.buildingKey == building.key;
+      return shownIds.contains(spot.buildingId) || shownKeys.contains(spot.buildingKey);
     }).toList();
 
     int countByStatus(ApartmentStatus status) {
@@ -181,6 +184,8 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       },
       child: Scaffold(
       backgroundColor: colors.backgroundPrimary,
+      // Обои уходят под прозрачный AppBar, как на списке ЖК
+      extendBodyBehindAppBar: true,
       appBar: _buildAppBar(context, complex, building, hasActiveFilter),
       floatingActionButton: (_currentView == ChessViewMode.matrix ||
                   _currentView == ChessViewMode.list) &&
@@ -214,13 +219,21 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
               forceRender: true,
             ),
           ),
-          SafeArea(
+          // Верх уже занят SizedBox под AppBar — вложенным экранам
+          // (Сделки, Платежи и т.д.) отступ сверху не нужен.
+          MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: SafeArea(
             top: false,
             bottom: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 4),
+                // Тело начинается под AppBar (он теперь поверх обоев)
+                SizedBox(
+                  height: MediaQuery.of(context).padding.top + _appBarHeight + 4,
+                ),
 
                 if (_isApartmentSurface(_currentView) && !_controller.accessReady)
                   const Expanded(child: Center(child: CircularProgressIndicator()))
@@ -284,6 +297,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
               ],
             ),
           ),
+          ),
         ],
       ),
     ),
@@ -302,11 +316,13 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
           label: context.tr('chess_grid_tab_chess', fallback: 'Шахматка'),
           icon: Icons.grid_view_rounded,
         ),
-      (
-        mode: ChessViewMode.orders,
-        label: context.tr('chess_grid_tab_orders', fallback: 'Сделки'),
-        icon: Icons.receipt_long_rounded,
-      ),
+      // «Сделки» — права как у раздела «Заказы» (любой order.*).
+      if (_controller.access.canAccessOrders)
+        (
+          mode: ChessViewMode.orders,
+          label: context.tr('chess_grid_tab_orders', fallback: 'Сделки'),
+          icon: Icons.receipt_long_rounded,
+        ),
       // Раздел «Платежи» — только с правом installment.read.
       if (_controller.access.canReadInstallments)
         (
@@ -467,8 +483,9 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         ));
 
       case ChessViewMode.matrix:
-        if (building == null) return _buildNoBuildingsOrError(context, colors);
-        return _withLoadWarning(context, _buildMatrix(context, building));
+        final shown = _controller.visibleBuildings;
+        if (building == null || shown.isEmpty) return _buildNoBuildingsOrError(context, colors);
+        return _withLoadWarning(context, _buildMatrix(context, shown));
 
       case ChessViewMode.list:
         return building == null
@@ -484,6 +501,9 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
           title: context.tr('chess_grid_tab_orders', fallback: 'Сделка'),
           hideAppBar: true,
           residentialDeal: true,
+          // Права как у «Заказов»: создание — order.create (проверяет сам
+          // экран), открытие сделки на редактирование — order.update.
+          canManageDeals: _controller.access.canUpdateOrder,
           externalSearchController: _dealSearchController,
           dealFilterHandle: _dealFilterHandle,
           onDealFilterActive: (active) {
@@ -677,9 +697,13 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
+          // Непрозрачная подложка: на обоях полупрозрачный цвет терялся
           color: isSelected
-              ? color.withValues(alpha: 0.14)
-              : colors.surfacePrimary.withValues(alpha: 0.8),
+              ? Color.alphaBlend(
+                  color.withValues(alpha: 0.16),
+                  colors.surfacePrimary,
+                )
+              : colors.surfacePrimary.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected
@@ -736,9 +760,12 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     );
   }
 
-  Widget _buildMatrix(BuildContext context, Building building) {
+  /// Все выбранные корпуса один под другим: корпус 1 сверху, ниже — следующий.
+  Widget _buildMatrix(BuildContext context, List<Building> buildings) {
     final colors = context.appColors;
-    final scene = _buildMatrixScene(context, building);
+    final sections = [
+      for (final b in buildings) ChessMatrixSection(b.name, _buildMatrixScene(context, b)),
+    ];
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -758,7 +785,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
             children: [
               Positioned.fill(
                 child: ChessMatrixCanvas(
-                  scene: scene,
+                  sections: sections,
                   transformationController: _transformationController,
                   colors: colors,
                   onApartmentTap: _openApartmentDetail,
@@ -857,6 +884,8 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
 
     final effectiveEntranceCount = building.getEffectiveEntranceCount(complexApts);
     final effectiveFloorCount = building.getEffectiveFloorCount(complexApts);
+    // Подземные этажи (-1, -2…) рисуем ниже первого.
+    final minFloor = building.getEffectiveMinFloor(complexApts);
     final effectiveApartsPerFloor = building.getApartsPerFloorForEntrance(complexApts);
 
     final entrances = selectedEntrance == 0
@@ -882,7 +911,8 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     final rowLabels = <ChessMatrixRowLabel>[];
     final slots = <ChessMatrixSlot>[];
 
-    for (int floor = effectiveFloorCount; floor >= 1; floor--) {
+    for (int floor = effectiveFloorCount; floor >= minFloor; floor--) {
+      if (floor == 0) continue; // нулевого этажа нет: после 1 сразу -1
       rowLabels.add(ChessMatrixRowLabel('$floor', floorBadge));
       for (final e in entrances) {
         for (int p = 0; p < effectiveApartsPerFloor; p++) {
@@ -1284,6 +1314,8 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     }
   }
 
+  static const double _appBarHeight = 74;
+
   AppBar _buildAppBar(
     BuildContext context,
     ResidentialComplex complex,
@@ -1298,7 +1330,13 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
     final primaryText = colors.textPrimary;
     final subtleBorder = colors.borderSubtle.withValues(alpha: 0.36);
 
-    final buildingName = building?.name ?? context.tr('chess_grid_building', fallback: 'Корпус');
+    final shownBuildings = _controller.visibleBuildings;
+    final multiBuildings = shownBuildings.length > 1;
+    final buildingName = multiBuildings
+        ? (_controller.showsAllBuildings
+            ? context.tr('chess_grid_all_buildings', fallback: 'Все корпуса')
+            : shownBuildings.map((b) => b.name).join(', '))
+        : (building?.name ?? context.tr('chess_grid_building', fallback: 'Корпус'));
     final entranceNum = _controller.filter.entrance;
     final entranceText = entranceNum == 0
         ? context.tr('chess_grid_all_entrances', fallback: 'Все подъезды')
@@ -1561,7 +1599,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
                   children: [
                     Flexible(
                       child: Text(
-                        '$buildingName · $entranceText',
+                        multiBuildings ? buildingName : '$buildingName · $entranceText',
                         style: TextStyle(
                           fontFamily: 'Golos',
                           fontSize: 11.5,
@@ -1635,7 +1673,7 @@ class _ComplexChessScreenState extends State<ComplexChessScreen> {
       surfaceTintColor: colors.overlay.withValues(alpha: 0),
       shadowColor: colors.overlay.withValues(alpha: 0),
       centerTitle: false,
-      toolbarHeight: 74,
+      toolbarHeight: _appBarHeight,
       titleSpacing: 16,
       title: AppBarShell(
         leading: AppBarShell.capsule(

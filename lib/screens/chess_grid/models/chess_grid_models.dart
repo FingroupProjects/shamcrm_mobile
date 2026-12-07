@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:crm_task_manager/models/page_2/order_card.dart' as deal;
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/complex_photo_store.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/utils/safe_converters.dart';
@@ -626,7 +627,7 @@ class Apartment {
 
     final rawBKey = (rawBuildingId ?? data['building_key'] ?? json['building_key'])?.toString();
     final effectiveBKey = buildingKey.isNotEmpty ? buildingKey : (rawBKey ?? 'A');
-    final effectiveBName = buildingName.isNotEmpty ? buildingName : (data['building_name'] ?? json['building_name'] ?? 'Корпус').toString();
+    final effectiveBName = buildingName.isNotEmpty ? buildingName : (data['building_name'] ?? json['building_name'] ?? chessTr('chess_grid_building', 'Корпус')).toString();
 
     int? variantId = SafeConverters.toIntOrNull(data['variant_id'] ?? json['variant_id']);
     if (variantId == null || variantId <= 0) {
@@ -724,7 +725,8 @@ class Apartment {
       layoutType: layoutTypeVal,
       balconiesCount: balconiesVal,
       combinedBathroomsCount: bathroomsVal,
-      floor: floorVal > 0 ? floorVal : 1,
+      // Подземные этажи приходят с минусом (-1, -2) — сохраняем как есть.
+      floor: floorVal != 0 ? floorVal : 1,
       entrance: entranceVal > 0 ? entranceVal : 1,
       entranceId: entranceIdVal,
       variantId: variantId,
@@ -915,8 +917,8 @@ class Entrance {
       if (match != null) numVal = int.tryParse(match.group(0)!) ?? 0;
     }
     final nameStr = SafeConverters.toSafeString(
-      json['name'] ?? 'Подъезд ${numVal > 0 ? numVal : id}',
-      defaultValue: 'Подъезд $id',
+      json['name'] ?? chessTr('chess_grid_core_entrance_n', 'Подъезд {n}', {'n': numVal > 0 ? numVal : id}),
+      defaultValue: chessTr('chess_grid_core_entrance_n', 'Подъезд {n}', {'n': id}),
     );
 
     return Entrance(
@@ -1087,7 +1089,7 @@ class Building {
   factory Building.fromJson(Map<String, dynamic> json) {
     final rawId = json['id'];
     final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
-    final name = json['name']?.toString() ?? 'Корпус';
+    final name = json['name']?.toString() ?? chessTr('chess_grid_building', 'Корпус');
     final rawRcId = json['residential_complex_id'] ?? json['residentialComplexId'];
     final rcId = rawRcId is int ? rawRcId : int.tryParse(rawRcId?.toString() ?? '');
 
@@ -1181,6 +1183,17 @@ class Building {
       return math.max(floorCount, maxFloor);
     }
     return floorCount > 0 ? floorCount : 1;
+  }
+
+  /// Самый нижний этаж корпуса: 1 или меньше, если есть подземные (-1, -2…).
+  int getEffectiveMinFloor(List<Apartment> allApts) {
+    var minFloor = 1;
+    for (final a in allApts) {
+      if (a.buildingKey == key || (id != null && a.buildingId == id)) {
+        if (a.floor < minFloor) minFloor = a.floor;
+      }
+    }
+    return minFloor;
   }
 
   /// Returns effective entrance count taking into account the highest entrance in loaded apartments

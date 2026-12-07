@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'dart:io';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -403,7 +404,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       if (variants.isEmpty) {
         showCustomSnackBar(
           context: context,
-          message: 'Товар по штрихкоду не найден',
+          message: AppLocalizations.of(context)!.translate('barcode_not_found'),
           isSuccess: false,
         );
         return;
@@ -431,7 +432,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         showCustomSnackBar(
           context: context,
           message:
-              'Количество увеличено: ${variant.fullName ?? variant.good?.name ?? ''}',
+              '${AppLocalizations.of(context)!.translate('barcode_success_increase')} ${variant.fullName ?? variant.good?.name ?? ''}',
           isSuccess: true,
         );
       } else {
@@ -452,14 +453,14 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         showCustomSnackBar(
           context: context,
           message:
-              'Товар добавлен: ${variant.fullName ?? variant.good?.name ?? ''}',
+              '${AppLocalizations.of(context)!.translate('barcode_success_add')} ${variant.fullName ?? variant.good?.name ?? ''}',
           isSuccess: true,
         );
       }
     } catch (e) {
       showCustomSnackBar(
         context: context,
-        message: 'Ошибка поиска товара',
+        message: AppLocalizations.of(context)!.translate('order_form_product_search_error'),
         isSuccess: false,
       );
     }
@@ -777,7 +778,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Ошибка сохранения настроек полей',
+              AppLocalizations.of(context)!.translate('field_settings_save_error'),
               style: TextStyle(
                 fontFamily: 'Gilroy',
                 fontSize: 16,
@@ -1078,7 +1079,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       return AppLocalizations.of(context)!.translate('field_required');
     }
     if (!RegExp(r'^\d{9}$').hasMatch(trimmed)) {
-      return 'ИНН должен содержать ровно 9 цифр';
+      return AppLocalizations.of(context)!.translate('order_form_inn_9_digits');
     }
     return null;
   }
@@ -1423,7 +1424,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
             );
           },
           hintBuilder: (context, hint, enabled) => Text(
-            'Выберите интернет магазин',
+            AppLocalizations.of(context)!.translate('order_form_select_online_store'),
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -1628,7 +1629,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       if (directoryExists) {
         showCustomSnackBar(
             context: context,
-            message: 'Справочник уже добавлен',
+            message: AppLocalizations.of(context)!.translate('directory_already_added'),
             isSuccess: true);
         return;
       }
@@ -1657,7 +1658,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Справочник успешно добавлен',
+                AppLocalizations.of(context)!.translate('directory_added'),
                 style: TextStyle(
                   fontFamily: 'Gilroy',
                   fontSize: 16,
@@ -2175,7 +2176,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                                         child: Icon(
                                           Icons.check_rounded,
                                           size: 16,
-                                          color: colors.textInverse,
+                                          color: colors.buttonPrimaryFg,
                                         ),
                                       ),
                                     ),
@@ -2256,7 +2257,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                                         child: Icon(
                                           Icons.check_rounded,
                                           size: 16,
-                                          color: colors.textInverse,
+                                          color: colors.buttonPrimaryFg,
                                         ),
                                       ),
                                     ),
@@ -2769,7 +2770,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    'Ошибка загрузки конфигурации: ${configState.message}',
+                    AppLocalizations.of(context)!.translate('order_form_config_load_error')
+                        .replaceAll('{error}', configState.message),
                     style: TextStyle(
                       fontFamily: 'Gilroy',
                       fontSize: 16,
@@ -2800,7 +2802,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                       color: colors.textPrimary,
                     ),
                     SizedBox(height: 16),
-                    Text('Загрузка конфигурации...'),
+                    Text(AppLocalizations.of(context)!.translate('order_form_config_loading')),
                   ],
                 ),
               );
@@ -3774,9 +3776,6 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   Widget _buildFileSelection() {
     final colors = context.appColors;
     // Тёмная тема — белая иконка, светлая — тёмная.
-    final addFileIcon = context.isDarkTheme
-        ? 'assets/icons/files/add_for_dark.png'
-        : 'assets/icons/files/add.png';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -3800,32 +3799,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   child: InkWell(
                     onTap: _pickFile,
                     borderRadius: BorderRadius.circular(10),
-                    child: SizedBox(
-                      width: 100,
-                      child: Column(
-                        children: [
-                          ColorFiltered(
-                            colorFilter: ColorFilter.mode(
-                              colors.iconPrimary,
-                              BlendMode.srcIn,
-                            ),
-                            child: Image.asset(
-                              addFileIcon,
-                              width: 60,
-                              height: 60,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            AppLocalizations.of(context)!.translate('add_file'),
-                            textAlign: TextAlign.center,
-                            style: context.appTextStyles.caption.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }

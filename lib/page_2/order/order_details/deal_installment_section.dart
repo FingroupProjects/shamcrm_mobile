@@ -1,6 +1,7 @@
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
+import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -20,6 +21,8 @@ class DealInstallmentSection extends StatefulWidget {
 }
 
 class _DealInstallmentSectionState extends State<DealInstallmentSection> {
+  String _t(String key) => AppLocalizations.of(context)!.translate(key);
+
   final ApiService _api = ApiService();
   bool _loading = true;
   String? _error;
@@ -74,15 +77,15 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
   String _dealStatus(String? value) {
     switch (value) {
       case 'not_started':
-        return 'Не начато';
+        return _t('chess_grid_pay_st_not_started');
       case 'on_schedule':
-        return 'По графику';
+        return _t('deal_details_inst_on_schedule');
       case 'partial':
-        return 'Частично';
+        return _t('chess_grid_pay_partial');
       case 'overdue':
-        return 'Есть просрочка';
+        return _t('deal_details_inst_has_overdue');
       case 'paid':
-        return 'Оплачено';
+        return _t('chess_grid_pay_paid');
       default:
         return value ?? '—';
     }
@@ -91,15 +94,15 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
   String _lineStatus(String? value) {
     switch (value) {
       case 'waiting':
-        return 'Ожидает';
+        return _t('chess_grid_pay_line_waiting');
       case 'partial':
-        return 'Частично';
+        return _t('chess_grid_pay_partial');
       case 'paid':
-        return 'Оплачен';
+        return _t('chess_grid_pay_line_paid');
       case 'overdue':
-        return 'Просрочен';
+        return _t('chess_grid_pay_line_overdue');
       case 'overpaid':
-        return 'Переплата';
+        return _t('chess_grid_pay_overpaid');
       default:
         return value ?? '—';
     }
@@ -108,11 +111,11 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
   String _payStatus(String? value) {
     switch (value) {
       case 'draft':
-        return 'Черновик';
+        return _t('chat_draft');
       case 'confirmed':
-        return 'Подтверждён';
+        return _t('chess_grid_pay_st_confirmed');
       case 'reversed':
-        return 'Отменён';
+        return _t('chess_grid_pay_st_reversed');
       default:
         return value ?? '—';
     }
@@ -137,11 +140,11 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Отменить платёж'),
-        content: TextField(controller: reason, decoration: const InputDecoration(labelText: 'Причина')),
+        title: Text(_t('deal_details_inst_reverse_payment')),
+        content: TextField(controller: reason, decoration: InputDecoration(labelText: _t('absence_reason'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Закрыть')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Отменить платёж')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('close'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(_t('deal_details_inst_reverse_payment'))),
         ],
       ),
     );
@@ -163,17 +166,17 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Вернуть деньги'),
+        title: Text(_t('deal_details_inst_refund_money')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Сумма')),
-            TextField(controller: reason, decoration: const InputDecoration(labelText: 'Причина')),
+            TextField(controller: amount, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: _t('amount'))),
+            TextField(controller: reason, decoration: InputDecoration(labelText: _t('absence_reason'))),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Закрыть')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Вернуть')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('close'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(_t('deal_details_inst_refund'))),
         ],
       ),
     );
@@ -221,33 +224,33 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Рассрочка', style: TextStyle(fontFamily: 'Gilroy', fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+          Text(_t('chess_grid_order_deal_type_installment'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 15, fontWeight: FontWeight.w700, color: colors.textPrimary)),
           const SizedBox(height: 10),
-          _row(colors, 'Статус', _dealStatus(data['settlement_status']?.toString())),
-          _row(colors, 'Получено', _money(data['received'])),
-          _row(colors, 'Долг', _money(data['debt']), highlight: true),
-          _row(colors, 'Просрочено', _money(data['overdue_amount'])),
-          _row(colors, 'Взнос', '${_money(down['paid'])} из ${_money(down['planned'])} · ${_lineStatus(down['status']?.toString())}'),
+          _row(colors, _t('status'), _dealStatus(data['settlement_status']?.toString())),
+          _row(colors, _t('analytics_received'), _money(data['received'])),
+          _row(colors, _t('chess_grid_pay_debt'), _money(data['debt']), highlight: true),
+          _row(colors, _t('chess_grid_pay_overdue'), _money(data['overdue_amount'])),
+          _row(colors, _t('chess_grid_pay_down_short'), '${_t('deal_details_inst_paid_of').replaceAll('{paid}', _money(down['paid'])).replaceAll('{planned}', _money(down['planned']))} · ${_lineStatus(down['status']?.toString())}'),
           if (_num(data['barter_amount']) > 0)
-            _row(colors, 'Бартер', '${_money(data['barter_amount'])}${data['barter_note'] == null ? '' : ' · ${data['barter_note']}'}'),
-          if (next != null) _row(colors, 'Ближайший платёж', '${_money(next['amount'])} до ${_date(next['date'])}'),
+            _row(colors, _t('chess_grid_res_barter'), '${_money(data['barter_amount'])}${data['barter_note'] == null ? '' : ' · ${data['barter_note']}'}'),
+          if (next != null) _row(colors, _t('chess_grid_pay_nearest_payment'), _t('deal_details_inst_amount_until').replaceAll('{amount}', _money(next['amount'])).replaceAll('{date}', _date(next['date']))),
           const SizedBox(height: 8),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(
               headingTextStyle: TextStyle(fontFamily: 'Gilroy', fontSize: 12, color: colors.textSecondary),
               dataTextStyle: TextStyle(fontFamily: 'Golos', fontSize: 12, color: colors.textPrimary),
-              columns: const [
-                DataColumn(label: Text('№')),
-                DataColumn(label: Text('Дата')),
-                DataColumn(label: Text('План')),
-                DataColumn(label: Text('Оплачено')),
-                DataColumn(label: Text('Остаток')),
-                DataColumn(label: Text('Статус')),
+              columns: [
+                const DataColumn(label: Text('№')),
+                DataColumn(label: Text(_t('chess_grid_pay_date'))),
+                DataColumn(label: Text(_t('sp_plan'))),
+                DataColumn(label: Text(_t('chess_grid_pay_col_paid'))),
+                DataColumn(label: Text(_t('chess_grid_pay_col_remainder'))),
+                DataColumn(label: Text(_t('status'))),
               ],
               rows: [
                 DataRow(cells: [
-                  const DataCell(Text('Взнос')),
+                  DataCell(Text(_t('chess_grid_pay_down_short'))),
                   const DataCell(Text('—')),
                   DataCell(Text(_money(down['planned']))),
                   DataCell(Text(_money(down['paid']))),
@@ -266,10 +269,10 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
             ),
           ),
           const SizedBox(height: 8),
-          ElevatedButton(onPressed: _addPayment, child: const Text('Добавить платёж')),
+          ElevatedButton(onPressed: _addPayment, child: Text(_t('chess_grid_pay_add_payment'))),
           if (payments.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text('Платежи', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, color: colors.textPrimary)),
+            Text(_t('chess_grid_tab_payments'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, color: colors.textPrimary)),
             ...payments.map((payment) {
               final status = payment['status']?.toString();
               return ListTile(
@@ -282,9 +285,9 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
                           if (value == 'reverse') _reverse(payment);
                           if (value == 'refund') _refund(payment);
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'reverse', child: Text('Отменить')),
-                          PopupMenuItem(value: 'refund', child: Text('Вернуть')),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: 'reverse', child: Text(_t('deal_details_inst_reverse'))),
+                          PopupMenuItem(value: 'refund', child: Text(_t('deal_details_inst_refund'))),
                         ],
                       )
                     : status == 'draft'
@@ -302,7 +305,7 @@ class _DealInstallmentSectionState extends State<DealInstallmentSection> {
                               );
                               if (saved == true) _load();
                             },
-                            child: const Text('Подтвердить'),
+                            child: Text(_t('chess_grid_pay_confirm')),
                           )
                         : null,
               );
@@ -349,6 +352,8 @@ class _PaymentSheet extends StatefulWidget {
 }
 
 class _PaymentSheetState extends State<_PaymentSheet> {
+  String _t(String key) => AppLocalizations.of(context)!.translate(key);
+
   final ApiService _api = ApiService();
   final _amount = TextEditingController();
   final _document = TextEditingController();
@@ -385,7 +390,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
   Future<void> _save() async {
     final amount = double.tryParse(_amount.text.replaceAll(',', '.')) ?? 0;
     if (amount <= 0) {
-      showCustomSnackBar(context: context, message: 'Укажите сумму', isSuccess: false);
+      showCustomSnackBar(context: context, message: _t('chess_grid_specify_amount'), isSuccess: false);
       return;
     }
     setState(() => _busy = true);
@@ -454,19 +459,19 @@ class _PaymentSheetState extends State<_PaymentSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                widget.draft == null ? 'Поступление' : 'Подтвердить платёж',
+                widget.draft == null ? _t('chess_grid_pay_receipt') : _t('deal_details_inst_confirm_payment'),
                 style: TextStyle(fontFamily: 'Gilroy', fontSize: 18, fontWeight: FontWeight.w700, color: colors.textPrimary),
               ),
               const SizedBox(height: 10),
-              CustomTextField(controller: _amount, label: 'Сумма', hintText: '0', keyboardType: TextInputType.number, readOnly: widget.draft != null),
+              CustomTextField(controller: _amount, label: _t('amount'), hintText: '0', keyboardType: TextInputType.number, readOnly: widget.draft != null),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: _method,
-                decoration: const InputDecoration(labelText: 'Способ'),
-                items: const [
-                  DropdownMenuItem(value: 'cash', child: Text('Наличные')),
-                  DropdownMenuItem(value: 'transfer', child: Text('Перевод')),
-                  DropdownMenuItem(value: 'terminal', child: Text('Терминал')),
+                decoration: InputDecoration(labelText: _t('chess_grid_pay_method')),
+                items: [
+                  DropdownMenuItem(value: 'cash', child: Text(_t('chess_grid_pay_method_cash'))),
+                  DropdownMenuItem(value: 'transfer', child: Text(_t('deal_details_inst_method_transfer'))),
+                  DropdownMenuItem(value: 'terminal', child: Text(_t('chess_grid_pay_method_terminal'))),
                 ],
                 onChanged: widget.draft == null
                     ? (value) {
@@ -475,18 +480,18 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                     : null,
               ),
               const SizedBox(height: 8),
-              CustomTextField(controller: _document, label: 'Номер квитанции', hintText: 'КВ-1'),
+              CustomTextField(controller: _document, label: _t('deal_details_inst_receipt_no'), hintText: _t('deal_details_inst_receipt_hint')),
               const SizedBox(height: 8),
-              CustomTextField(controller: _comment, label: 'Комментарий', hintText: 'Необязательно'),
+              CustomTextField(controller: _comment, label: _t('chess_grid_pay_comment'), hintText: _t('deal_details_inst_optional')),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: _type,
-                decoration: const InputDecoration(labelText: 'Куда зачислить'),
-                items: const [
-                  DropdownMenuItem(value: 'down_payment', child: Text('Первоначальный взнос')),
-                  DropdownMenuItem(value: 'schedule_line', child: Text('Месяц графика')),
-                  DropdownMenuItem(value: 'early_repayment', child: Text('Досрочно')),
-                  DropdownMenuItem(value: 'unallocated', child: Text('Без выбора месяца')),
+                decoration: InputDecoration(labelText: _t('deal_details_inst_allocate_to')),
+                items: [
+                  DropdownMenuItem(value: 'down_payment', child: Text(_t('chess_grid_order_down_payment'))),
+                  DropdownMenuItem(value: 'schedule_line', child: Text(_t('deal_details_inst_schedule_month'))),
+                  DropdownMenuItem(value: 'early_repayment', child: Text(_t('deal_details_inst_early'))),
+                  DropdownMenuItem(value: 'unallocated', child: Text(_t('deal_details_inst_unallocated'))),
                 ],
                 onChanged: (value) {
                   if (value != null) setState(() => _type = value);
@@ -495,7 +500,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
               if (_type == 'schedule_line' && lines.isNotEmpty)
                 DropdownButtonFormField<int>(
                   initialValue: _lineId,
-                  decoration: const InputDecoration(labelText: 'Строка графика'),
+                  decoration: InputDecoration(labelText: _t('deal_details_inst_schedule_line')),
                   items: lines.map((line) {
                     final id = int.tryParse(line['id']?.toString() ?? '') ?? 0;
                     return DropdownMenuItem(value: id, child: Text('№ ${line['position']} · ${line['due_date']}'));
@@ -505,7 +510,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Сохранение...' : 'Сохранить')),
+                child: ElevatedButton(onPressed: _busy ? null : _save, child: Text(_busy ? _t('saving') : _t('save'))),
               ),
             ],
           ),

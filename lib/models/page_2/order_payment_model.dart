@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -65,14 +66,14 @@ class OrderPaymentAllocation {
   String get typeLabel {
     switch (type) {
       case 'down_payment':
-        return 'Первоначальный взнос';
+        return chessTr('chess_grid_down_payment', 'Первоначальный взнос');
       case 'schedule_line':
-        return 'Месяц графика';
+        return chessTr('order_payments_alloc_schedule_month', 'Месяц графика');
       case 'early_repayment':
-        return 'Досрочное погашение';
+        return chessTr('chess_grid_pay_early_repayment', 'Досрочное погашение');
       case 'unallocated':
       default:
-        return 'Не распределён';
+        return chessTr('order_payments_alloc_unallocated', 'Не распределён');
     }
   }
 }
@@ -187,11 +188,11 @@ class OrderPayment {
   String get statusLabel {
     switch (status) {
       case 'confirmed':
-        return 'Проведён';
+        return chessTr('order_payments_status_confirmed', 'Проведён');
       case 'draft':
-        return 'Не проведён';
+        return chessTr('order_payments_status_draft', 'Не проведён');
       case 'reversed':
-        return 'Отменён';
+        return chessTr('chess_grid_pay_st_reversed', 'Отменён');
       default:
         return status;
     }
@@ -213,13 +214,13 @@ class OrderPayment {
   String get methodLabel {
     switch (method) {
       case 'cash':
-        return 'Наличные';
+        return chessTr('chess_grid_pay_method_cash', 'Наличные');
       case 'transfer':
-        return 'Банковский перевод';
+        return chessTr('chess_grid_pay_method_transfer', 'Банковский перевод');
       case 'terminal':
-        return 'Терминал';
+        return chessTr('chess_grid_pay_method_terminal', 'Терминал');
       default:
-        return method.isNotEmpty ? method : 'Наличные';
+        return method.isNotEmpty ? method : chessTr('chess_grid_pay_method_cash', 'Наличные');
     }
   }
 
@@ -235,7 +236,7 @@ class OrderPayment {
   String get formattedOrderSum => orderSum == null ? '—' : _money(orderSum!);
 
   String get allocationsSummary {
-    if (allocations.isEmpty) return 'Платёж по сделке';
+    if (allocations.isEmpty) return chessTr('order_payments_alloc_by_deal', 'Платёж по сделке');
     return allocations.map((a) => '${a.typeLabel}: ${_money(a.amount)}').join(', ');
   }
 

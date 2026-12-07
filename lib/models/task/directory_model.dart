@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:crm_task_manager/utils/safe_converters.dart';
+
 class Directory {
   final int id;
   final String name;
@@ -18,12 +20,12 @@ class Directory {
   });
 
   factory Directory.fromJson(Map<String, dynamic> json) => Directory(
-        id: json["id"],
+        id: SafeConverters.toInt(json["id"]),
         name: json['name'] is String ? json['name'] : 'Без имени',
-        isMain: json['is_main'],
-        fieldsCount: json['fields_count'],
-        entriesCount: json['entries_count'],
-        createdAt: json['created_at'],
+        isMain: SafeConverters.toBoolOrNull(json['is_main']),
+        fieldsCount: SafeConverters.toIntOrNull(json['fields_count']),
+        entriesCount: SafeConverters.toIntOrNull(json['entries_count']),
+        createdAt: SafeConverters.toStringOrNull(json['created_at']),
       );
 
   Map<String, dynamic> toJson() => {

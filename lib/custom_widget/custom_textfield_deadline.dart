@@ -16,6 +16,10 @@ class CustomTextFieldDate extends StatelessWidget {
   final Function(String)? onDateSelected;
   final Function(String)? onChanged;
 
+  /// Минимальная дата в календаре. Дни раньше неё выбрать нельзя,
+  /// они показываются приглушённо. null — без ограничения (с 1940 года).
+  final DateTime? firstDate;
+
   CustomTextFieldDate({
     super.key,
     required this.controller,
@@ -28,6 +32,7 @@ class CustomTextFieldDate extends StatelessWidget {
     this.hasError = false,
     this.onDateSelected,
     this.onChanged,
+    this.firstDate,
   }) {
     if (useCurrentDateAsDefault) {
       controller.text = withTime
@@ -56,6 +61,12 @@ class CustomTextFieldDate extends StatelessWidget {
       }
     }
 
+    final minDate = firstDate == null ? null : DateUtils.dateOnly(firstDate!);
+    // initialDate раньше firstDate роняет showDatePicker (assert)
+    if (minDate != null && initialDate.isBefore(minDate)) {
+      initialDate = minDate;
+    }
+
     String formattedDate = DateFormat('dd/MM/yyyy').format(initialDate);
     final DateTime? pickedDate = await showDatePicker(
       context: context,
@@ -69,7 +80,7 @@ class CustomTextFieldDate extends StatelessWidget {
       errorInvalidText:
           AppLocalizations.of(context)!.translate('invalid_format_date'),
       fieldLabelText: AppLocalizations.of(context)!.translate('enter_date'),
-      firstDate: DateTime(1940),
+      firstDate: minDate ?? DateTime(1940),
       lastDate: DateTime(2101),
       builder: (BuildContext context, Widget? child) {
         final colors = context.appColors;
@@ -84,6 +95,16 @@ class CustomTextFieldDate extends StatelessWidget {
             dialogTheme: Theme.of(context).dialogTheme.copyWith(
                   backgroundColor: colors.surfacePrimary,
                 ),
+            // Недоступные (прошедшие) дни видны, но приглушены
+            datePickerTheme: minDate == null
+                ? null
+                : Theme.of(context).datePickerTheme.copyWith(
+                      dayForegroundColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.disabled)
+                            ? colors.textPrimary.withValues(alpha: 0.45)
+                            : null,
+                      ),
+                    ),
           ),
           child: child ?? const SizedBox.shrink(),
         );

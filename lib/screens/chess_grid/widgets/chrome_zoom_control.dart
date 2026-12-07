@@ -1,5 +1,6 @@
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_zoom_level.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -56,7 +57,7 @@ class ChromeZoomControl extends StatelessWidget {
             icon: Icons.remove_rounded,
             enabled: currentLevel.canZoomOut,
             colors: colors,
-            tooltip: 'Уменьшить',
+            tooltip: context.tr('chess_grid_misc_zoom_out', fallback: 'Уменьшить'),
             onTap: () {
               if (currentLevel.canZoomOut) {
                 HapticFeedback.lightImpact();
@@ -121,7 +122,7 @@ class ChromeZoomControl extends StatelessWidget {
             icon: Icons.add_rounded,
             enabled: currentLevel.canZoomIn,
             colors: colors,
-            tooltip: 'Увеличить',
+            tooltip: context.tr('chess_grid_misc_zoom_in', fallback: 'Увеличить'),
             onTap: () {
               if (currentLevel.canZoomIn) {
                 HapticFeedback.lightImpact();
@@ -243,7 +244,7 @@ class ChromeZoomSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Масштаб шахматки',
+                      context.tr('chess_grid_misc_zoom_title', fallback: 'Масштаб шахматки'),
                       style: TextStyle(
                         fontFamily: 'Gilroy',
                         fontWeight: FontWeight.w700,
@@ -253,7 +254,7 @@ class ChromeZoomSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Выберите размер ячеек или переключайтесь в 1 тап',
+                      context.tr('chess_grid_misc_zoom_subtitle', fallback: 'Выберите размер ячеек или переключайтесь в 1 тап'),
                       style: TextStyle(
                         fontFamily: 'Golos',
                         fontSize: 12,
@@ -285,9 +286,9 @@ class ChromeZoomSheet extends StatelessWidget {
                 Navigator.pop(context);
               },
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text(
-                'Сбросить масштаб (100% Стандарт)',
-                style: TextStyle(
+              label: Text(
+                context.tr('chess_grid_misc_zoom_reset', fallback: 'Сбросить масштаб (100% Стандарт)'),
+                style: const TextStyle(
                   fontFamily: 'Gilroy',
                   fontWeight: FontWeight.w700,
                   fontSize: 13.5,
@@ -407,8 +408,8 @@ class ChromeZoomSheet extends StatelessWidget {
                               ),
                               child: Text(
                                 level == ChessZoomLevel.standard100
-                                    ? 'По умолч.'
-                                    : 'Быстрый',
+                                    ? context.tr('chess_grid_misc_zoom_default_badge', fallback: 'По умолч.')
+                                    : context.tr('chess_grid_misc_zoom_quick_badge', fallback: 'Быстрый'),
                                 style: TextStyle(
                                   fontFamily: 'Golos',
                                   fontSize: 10,

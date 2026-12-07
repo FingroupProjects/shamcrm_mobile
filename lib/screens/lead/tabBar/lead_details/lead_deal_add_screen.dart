@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/field_configuration/field_configuration_bloc.dart';
 import 'package:crm_task_manager/bloc/field_configuration/field_configuration_event.dart';
@@ -1034,10 +1035,6 @@ class _LeadDealAddScreenState extends State<LeadDealAddScreen> {
     final fileTextColor = _screenPrimaryText(context);
     final fileBorderColor = _screenBorder(context);
     final fileCardColor = _screenFieldBackground(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final addFileIconAsset = isDark
-        ? 'assets/icons/files/add_for_dark.png'
-        : 'assets/icons/files/add.png';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1063,30 +1060,7 @@ class _LeadDealAddScreenState extends State<LeadDealAddScreen> {
                   padding: EdgeInsets.only(right: 16),
                   child: GestureDetector(
                     onTap: _pickFile,
-                    child: Container(
-                      width: 100,
-                      decoration: BoxDecoration(
-                        color: fileCardColor.withOpacity(0.4),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: fileBorderColor),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-                      child: Column(
-                        children: [
-                          Image.asset(addFileIconAsset, width: 60, height: 60),
-                          SizedBox(height: 8),
-                          Text(
-                            AppLocalizations.of(context)!.translate('add_file'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontFamily: 'Gilroy',
-                              color: fileTextColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }

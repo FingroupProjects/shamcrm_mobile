@@ -2,9 +2,38 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 
 enum LayoutViewTab { blueprint, explication, photo }
+
+/// Русские имена комнат — внутренние ключи (по ним ищет _PlanData.find).
+/// Переводим только при показе.
+const Map<String, String> _roomNameKeys = {
+  'Кухня-гостиная': 'chess_grid_room_kitchen_living',
+  'Жилая зона': 'chess_grid_room_living_zone',
+  'Санузел': 'chess_grid_room_bathroom',
+  'Прихожая': 'chess_grid_room_hallway',
+  'Лоджия': 'chess_grid_room_loggia',
+  'Спальня': 'chess_grid_room_bedroom',
+  'Спальня 1': 'chess_grid_room_bedroom_1',
+  'Спальня 2': 'chess_grid_room_bedroom_2',
+  'Кухня': 'chess_grid_room_kitchen',
+  'Гостиная': 'chess_grid_room_living_room',
+  'Холл': 'chess_grid_room_hall',
+  'Ванная': 'chess_grid_room_bath',
+  'Гостевой с/у': 'chess_grid_room_guest_wc',
+  'Ванная/с/у': 'chess_grid_room_bath_wc',
+  'Мастер-спальня': 'chess_grid_room_master_bedroom',
+  'Кабинет / Спальня 3': 'chess_grid_room_study_bedroom_3',
+  'Кухня-столовая': 'chess_grid_room_kitchen_dining',
+};
+
+/// Название комнаты на языке пользователя (русское имя → ключ перевода).
+String _roomLabel(BuildContext context, String nameRu) {
+  final key = _roomNameKeys[nameRu];
+  return key == null ? nameRu : context.tr(key, fallback: nameRu);
+}
 
 enum LayoutArchitectureType {
   studio,          // Студия Open-Space (без изолированной спальни)
@@ -91,8 +120,8 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
         children: [
           // [Схема комнат скрыта по требованию]
           // _buildTabPill('Схема', LayoutViewTab.blueprint, colors),
-          _buildTabPill('Фото', LayoutViewTab.photo, colors),
-          _buildTabPill('Экспликация', LayoutViewTab.explication, colors),
+          _buildTabPill(context.tr('chess_grid_core_tab_photo', fallback: 'Фото'), LayoutViewTab.photo, colors),
+          _buildTabPill(context.tr('chess_grid_core_tab_explication', fallback: 'Экспликация'), LayoutViewTab.explication, colors),
         ],
       ),
     );
@@ -163,7 +192,7 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
   Widget _photoError(dynamic colors) {
     return Center(
       child: Text(
-        'Не удалось загрузить фото планировки',
+        context.tr('chess_grid_core_layout_photo_error', fallback: 'Не удалось загрузить фото планировки'),
         style: TextStyle(fontFamily: 'Golos', fontSize: 12, color: colors.textSecondary),
       ),
     );
@@ -196,7 +225,7 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          r.name,
+                          _roomLabel(context, r.name),
                           style: TextStyle(
                             fontFamily: 'Gilroy',
                             fontWeight: FontWeight.w600,
@@ -223,7 +252,7 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Общая площадь',
+                context.tr('chess_grid_total_area', fallback: 'Общая площадь'),
                 style: TextStyle(
                   fontFamily: 'Gilroy',
                   fontWeight: FontWeight.w800,
@@ -509,7 +538,7 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
                     borderRight: balcony != null,
                     borderBottom: true,
                     icon: Icons.chair_outlined,
-                    badge: 'Евро-зал'),
+                    badge: context.tr('chess_grid_core_badge_euro_hall', fallback: 'Евро-зал')),
               ),
               if (balcony != null)
                 Expanded(
@@ -713,7 +742,7 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
                     const SizedBox(height: 2),
                   ],
                   Text(
-                    title,
+                    _roomLabel(context, title),
                     style: TextStyle(
                       fontFamily: 'Gilroy',
                       fontWeight: FontWeight.w800,
@@ -809,7 +838,7 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
       }
     } else if (roomsCount == 1) {
       layoutType = LayoutArchitectureType.oneRoomClassic;
-      typeLabel = '1-комнатная классика';
+      typeLabel = chessTr('chess_grid_core_layout_one_room_classic', '1-комнатная классика');
       final bathArea = (auxiliaryTotal * 0.52).clamp(3.5, 6.5);
       final hallArea = auxiliaryTotal - bathArea;
       final balconyArea = (total * 0.05).clamp(2.0, 5.0);
@@ -826,7 +855,7 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
       final isEuro = apt.position % 2 == 1 || apt.type.toLowerCase().contains('евро');
       if (isEuro) {
         layoutType = LayoutArchitectureType.twoRoomEuro;
-        typeLabel = '2-комнатная Евро-3';
+        typeLabel = chessTr('chess_grid_core_layout_two_room_euro', '2-комнатная Евро-3');
         final bedArea = (realLiving * 0.42).clamp(12.0, 24.0);
         final euroLivingArea = realLiving - bedArea + realKitchen;
         final bathArea = (auxiliaryTotal * 0.50).clamp(4.0, 7.5);
@@ -839,7 +868,7 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
         roomList.add(_RoomItem(name: 'Лоджия', area: 3.5, isLiving: false));
       } else {
         layoutType = LayoutArchitectureType.twoRoomThrough;
-        typeLabel = '2-комн. Распашонка';
+        typeLabel = chessTr('chess_grid_core_layout_two_room_through', '2-комн. Распашонка');
         final livingArea = (realLiving * 0.58).clamp(16.0, 32.0);
         final bedArea = realLiving - livingArea;
         final bathArea = (auxiliaryTotal * 0.48).clamp(3.8, 7.0);
@@ -853,7 +882,7 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
       }
     } else if (roomsCount == 3) {
       layoutType = LayoutArchitectureType.threeRoom;
-      typeLabel = '3-комн. Семейная';
+      typeLabel = chessTr('chess_grid_core_layout_three_room', '3-комн. Семейная');
       final livingArea = (realLiving * 0.44).clamp(18.0, 35.0);
       final bed1Area = (realLiving * 0.32).clamp(14.0, 24.0);
       final bed2Area = realLiving - livingArea - bed1Area;
@@ -870,7 +899,7 @@ class _ApartmentRoomLayoutViewState extends State<ApartmentRoomLayoutView> {
       roomList.add(_RoomItem(name: 'Холл', area: hallArea, isLiving: false));
     } else {
       layoutType = LayoutArchitectureType.fourRoom;
-      typeLabel = '4-комн. / Пентхаус';
+      typeLabel = chessTr('chess_grid_core_layout_four_room', '4-комн. / Пентхаус');
       final livingArea = (realLiving * 0.36).clamp(22.0, 45.0);
       final bed1Area = (realLiving * 0.26).clamp(16.0, 28.0);
       final bed2Area = (realLiving * 0.20).clamp(13.0, 22.0);

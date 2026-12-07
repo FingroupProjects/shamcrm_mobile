@@ -10,6 +10,7 @@ import 'package:crm_task_manager/bloc/eventByID/event_byId_bloc.dart';
 import 'package:crm_task_manager/bloc/eventByID/event_byId_event.dart';
 import 'package:crm_task_manager/bloc/eventByID/event_byId_state.dart';
 import 'package:crm_task_manager/bloc/history_lead_notice_deal/history_lead_notice_deal_bloc.dart';
+import 'package:crm_task_manager/bloc/lead/lead_bloc.dart';
 import 'package:crm_task_manager/bloc/history_lead_notice_deal/history_lead_notice_deal_event.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_overlay.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_preset.dart';
@@ -20,6 +21,12 @@ import 'package:crm_task_manager/custom_widget/custom_textf.dart';
 import 'package:crm_task_manager/custom_widget/file_utils.dart';
 import 'package:crm_task_manager/main.dart';
 import 'package:crm_task_manager/models/event/event_by_Id_model.dart';
+import 'package:crm_task_manager/models/lead/leadById_model.dart';
+import 'package:crm_task_manager/models/lead/lead_model.dart';
+import 'package:crm_task_manager/screens/common/reason_for_refusal_modal.dart';
+import 'package:crm_task_manager/screens/lead/tabBar/lead_details/lead_status_list_edit.dart';
+import 'package:crm_task_manager/screens/lead/tabBar/lead_dropdown_bottom_dialog.dart'
+    show LeadStatusUpdateException;
 import 'package:crm_task_manager/custom_widget/custom_button.dart';
 import 'package:crm_task_manager/screens/event/event_details/event_delete.dart';
 import 'package:crm_task_manager/screens/event/event_details/event_edit_screen.dart';
@@ -417,11 +424,20 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     }
   }
 
-  void _showFinishDialog(int noticeId) {
+  void _showFinishDialog(Notice notice) {
+    final int noticeId = notice.id;
     conclusionController.clear();
 
     bool hasValidationError = false;
     String? errorText;
+    bool isSubmitting = false;
+
+    // Статус привязанного лида: подставляем текущий, даём сменить.
+    final int? leadId = notice.lead?.id;
+    final Future<LeadById>? leadFuture =
+        leadId != null ? _apiService.getLeadById(leadId) : null;
+    int? initialLeadStatusId;
+    LeadStatus? selectedLeadStatus;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       showDialog(
@@ -442,131 +458,238 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                   maxWidth: 300,
                   minWidth: 280,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      AppLocalizations.of(context)!.translate('conclusion'),
-                      style: TextStyle(
-                        color: context.appColors.textPrimary,
-                        fontSize: 18,
-                        fontFamily: 'Gilroy',
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    // Using the new CustomTextFieldNoLabel component
-                    Container(
-                      margin: EdgeInsets.zero,
-                      padding: EdgeInsets.zero,
-                      child: CustomTextFieldNoLabel(
-                        controller: conclusionController,
-                        hintText: AppLocalizations.of(context)!
-                            .translate('write_conclusion'),
-                        maxLines: 5,
-                        keyboardType: TextInputType.multiline,
-                        errorText: errorText, // Display validation error
-                        hasError: hasValidationError, // Set error state
-                        onChanged: (value) {
-                          // Clear error when user types
-                          if (hasValidationError) {
-                            setState(() {
-                              hasValidationError = false;
-                              errorText = null;
-                            });
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        Expanded(
-                          child: CustomButton(
-                            buttonText: AppLocalizations.of(context)!
-                                .translate('cancel'),
-                            onPressed: () => Navigator.of(context).pop(),
-                            buttonColor: context.appColors.buttonSecondaryBg,
-                            textColor: context.appColors.textPrimary,
-                          ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        AppLocalizations.of(context)!.translate('conclusion'),
+                        style: TextStyle(
+                          color: context.appColors.textPrimary,
+                          fontSize: 18,
+                          fontFamily: 'Gilroy',
+                          fontWeight: FontWeight.bold,
                         ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 8.0),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      // Using the new CustomTextFieldNoLabel component
+                      Container(
+                        margin: EdgeInsets.zero,
+                        padding: EdgeInsets.zero,
+                        child: CustomTextFieldNoLabel(
+                          controller: conclusionController,
+                          hintText: AppLocalizations.of(context)!
+                              .translate('write_conclusion'),
+                          maxLines: 5,
+                          keyboardType: TextInputType.multiline,
+                          errorText: errorText, // Display validation error
+                          hasError: hasValidationError, // Set error state
+                          onChanged: (value) {
+                            // Clear error when user types
+                            if (hasValidationError) {
+                              setState(() {
+                                hasValidationError = false;
+                                errorText = null;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      if (leadFuture != null)
+                        FutureBuilder<LeadById>(
+                          future: leadFuture,
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState !=
+                                ConnectionState.done) {
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 16),
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: context.appColors.buttonPrimaryBg,
+                                  ),
+                                ),
+                              );
+                            }
+                            if (!snapshot.hasData) {
+                              return const SizedBox.shrink();
+                            }
+                            initialLeadStatusId ??= snapshot.data!.statusId;
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: BlocProvider<LeadBloc>(
+                                // Свой блок, чтобы не трогать состояние списка лидов
+                                create: (_) => LeadBloc(ApiService()),
+                                child: LeadStatusEditpWidget(
+                                  selectedStatus:
+                                      initialLeadStatusId.toString(),
+                                  onSelectStatus: (status) {
+                                    selectedLeadStatus = status;
+                                  },
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Expanded(
                             child: CustomButton(
                               buttonText: AppLocalizations.of(context)!
-                                  .translate('confirm'),
-                              onPressed: () {
-                                if (conclusionController.text.isEmpty) {
-                                  // Set validation error instead of showing SnackBar
-                                  setState(() {
-                                    hasValidationError = true;
-                                    errorText = AppLocalizations.of(context)!
-                                        .translate('field_required');
-                                  });
-                                  return;
-                                }
-
-                                Navigator.of(context).pop();
-                                context.read<EventBloc>().add(
-                                      FinishNotice(
-                                        noticeId,
-                                        conclusionController.text,
-                                        AppLocalizations.of(context)!,
-                                      ),
-                                    );
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      AppLocalizations.of(context)!.translate(
-                                          'event_completed_successfully'),
-                                      style: TextStyle(
-                                        fontFamily: 'Gilroy',
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
-                                        color:
-                                            context.appColors.buttonPrimaryFg,
-                                      ),
-                                    ),
-                                    behavior: SnackBarBehavior.floating,
-                                    margin: const EdgeInsets.symmetric(
-                                        horizontal: 16, vertical: 8),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    backgroundColor: context.appColors.success,
-                                    elevation: 3,
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 12, horizontal: 16),
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                                Future.delayed(const Duration(milliseconds: 1),
-                                    () {
-                                  if (mounted) {
-                                    context.read<CalendarBloc>().add(
-                                        FetchCalendarEvents(
-                                            widget.initialDate?.month ??
-                                                DateTime.now().month,
-                                            widget.initialDate?.year ??
-                                                DateTime.now().year));
-                                    context
-                                        .read<EventBloc>()
-                                        .add(FetchEvents());
-                                    Navigator.of(context).pop();
-                                  }
-                                });
-                              },
-                              buttonColor: context.appColors.buttonPrimaryBg,
-                              textColor: context.appColors.buttonPrimaryFg,
+                                  .translate('cancel'),
+                              onPressed: () => Navigator.of(context).pop(),
+                              buttonColor: context.appColors.buttonSecondaryBg,
+                              textColor: context.appColors.textPrimary,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 8.0),
+                              child: CustomButton(
+                                buttonText: AppLocalizations.of(context)!
+                                    .translate('confirm'),
+                                isLoading: isSubmitting,
+                                onPressed: () async {
+                                  if (isSubmitting) return;
+                                  if (conclusionController.text.isEmpty) {
+                                    // Set validation error instead of showing SnackBar
+                                    setState(() {
+                                      hasValidationError = true;
+                                      errorText = AppLocalizations.of(context)!
+                                          .translate('field_required');
+                                    });
+                                    return;
+                                  }
+
+                                  // Смена статуса лида, если выбрали другой
+                                  final newStatus = selectedLeadStatus;
+                                  if (leadId != null &&
+                                      initialLeadStatusId != null &&
+                                      newStatus != null &&
+                                      newStatus.id != initialLeadStatusId) {
+                                    ReasonForRefusalSubmitData? refusalData;
+                                    if (newStatus.isFailure) {
+                                      refusalData =
+                                          await showReasonForRefusalDialog(
+                                        context: context,
+                                        type: 'lead',
+                                      );
+                                      if (refusalData == null) return;
+                                    }
+                                    if (!context.mounted) return;
+                                    setState(() => isSubmitting = true);
+                                    try {
+                                      await _apiService.updateLeadStatus(
+                                        leadId,
+                                        initialLeadStatusId!,
+                                        newStatus.id,
+                                        reasonForRefusalId:
+                                            refusalData?.reasonId,
+                                        reasonForRefusal: refusalData?.comment,
+                                      );
+                                      initialLeadStatusId = newStatus.id;
+                                    } catch (e) {
+                                      if (!context.mounted) return;
+                                      setState(() => isSubmitting = false);
+                                      final message = e
+                                              is LeadStatusUpdateException
+                                          ? e.message
+                                              .replaceAll(
+                                                  RegExp(
+                                                      r'\(and \d+ more error[s]?\)'),
+                                                  '')
+                                              .trim()
+                                          : AppLocalizations.of(context)!
+                                              .translate('error_update_lead_status');
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            message,
+                                            style: TextStyle(
+                                              fontFamily: 'Gilroy',
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w500,
+                                              color: context
+                                                  .appColors.buttonPrimaryFg,
+                                            ),
+                                          ),
+                                          behavior: SnackBarBehavior.floating,
+                                          backgroundColor:
+                                              context.appColors.error,
+                                          duration: const Duration(seconds: 3),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    if (!context.mounted) return;
+                                  }
+
+                                  Navigator.of(context).pop();
+                                  context.read<EventBloc>().add(
+                                        FinishNotice(
+                                          noticeId,
+                                          conclusionController.text,
+                                          AppLocalizations.of(context)!,
+                                        ),
+                                      );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        AppLocalizations.of(context)!.translate(
+                                            'event_completed_successfully'),
+                                        style: TextStyle(
+                                          fontFamily: 'Gilroy',
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w500,
+                                          color:
+                                              context.appColors.buttonPrimaryFg,
+                                        ),
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                      margin: const EdgeInsets.symmetric(
+                                          horizontal: 16, vertical: 8),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      backgroundColor:
+                                          context.appColors.success,
+                                      elevation: 3,
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 12, horizontal: 16),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                  Future.delayed(
+                                      const Duration(milliseconds: 1), () {
+                                    if (mounted) {
+                                      context.read<CalendarBloc>().add(
+                                          FetchCalendarEvents(
+                                              widget.initialDate?.month ??
+                                                  DateTime.now().month,
+                                              widget.initialDate?.year ??
+                                                  DateTime.now().year));
+                                      context
+                                          .read<EventBloc>()
+                                          .add(FetchEvents());
+                                      Navigator.of(context).pop();
+                                    }
+                                  });
+                                },
+                                buttonColor: context.appColors.buttonPrimaryBg,
+                                textColor: context.appColors.buttonPrimaryFg,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -685,7 +808,8 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                       ? _duration.inSeconds.toDouble()
                       : (callDuration ?? 0).toDouble(),
                   activeColor: context.appColors.buttonPrimaryBg,
-                  inactiveColor: context.appColors.borderSubtle,
+                  inactiveColor:
+                      _screenPrimaryText(context).withValues(alpha: 0.25),
                   onChanged: (value) async {
                     final newPosition = Duration(seconds: value.toInt());
                     try {
@@ -726,7 +850,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       padding: const EdgeInsets.symmetric(vertical: 16.0),
       child: CustomButton(
         buttonText: AppLocalizations.of(context)!.translate('finish_event'),
-        onPressed: () => _showFinishDialog(notice.id),
+        onPressed: () => _showFinishDialog(notice),
         buttonColor: context.appColors.buttonPrimaryBg,
         textColor: context.appColors.buttonPrimaryFg,
       ),

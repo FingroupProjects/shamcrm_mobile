@@ -16,6 +16,7 @@ import 'package:crm_task_manager/screens/lead/lead_cache.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details/delete_lead_deal.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details/lead_deal_add_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/widgets/wallpaper_text_plate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -40,10 +41,10 @@ class _DealsWidgetState extends State<DealsWidget> {
   final ApiService _apiService = ApiService();
 
   BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
-        color: context.appColors.surfacePrimary.withValues(alpha: 0.84),
+        color: context.appColors.surfacePrimary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: context.appColors.textInverse.withValues(alpha: 0.16),
+          color: context.appColors.borderSubtle,
         ),
       );
 
@@ -105,7 +106,7 @@ class _DealsWidgetState extends State<DealsWidget> {
                     fontFamily: 'Gilroy',
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    color: context.appColors.textInverse,
+                    color: context.appColors.buttonDangerFg,
                   ),
                 ),
                 behavior: SnackBarBehavior.floating,
@@ -150,7 +151,7 @@ class _DealsWidgetState extends State<DealsWidget> {
                       fontFamily: 'Gilroy',
                       fontWeight: FontWeight.w500,
                       color:
-                          context.appColors.textInverse.withValues(alpha: 0.72),
+                          context.appColors.textSecondary,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -213,8 +214,7 @@ class _DealsWidgetState extends State<DealsWidget> {
                           fontSize: 16,
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w700,
-                          color: context.appColors.textInverse
-                              .withValues(alpha: 0.96),
+                          color: context.appColors.textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -225,8 +225,7 @@ class _DealsWidgetState extends State<DealsWidget> {
                           fontSize: 14,
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w500,
-                          color: context.appColors.textInverse
-                              .withValues(alpha: 0.82),
+                          color: context.appColors.textSecondary,
                         ),
                       ),
                       SizedBox(height: 4),
@@ -236,8 +235,7 @@ class _DealsWidgetState extends State<DealsWidget> {
                           fontSize: 14,
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w500,
-                          color: context.appColors.textInverse
-                              .withValues(alpha: 0.82),
+                          color: context.appColors.textSecondary,
                         ),
                       ),
                     ],
@@ -293,13 +291,15 @@ class _DealsWidgetState extends State<DealsWidget> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 18,
-            fontFamily: 'Gilroy',
-            fontWeight: FontWeight.w700,
-            color: context.appColors.textInverse.withValues(alpha: 0.96),
+        WallpaperTextPlate(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontFamily: 'Gilroy',
+              fontWeight: FontWeight.w700,
+              color: context.appColors.textPrimary,
+            ),
           ),
         ),
         if (_canCreateDeal)

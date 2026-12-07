@@ -9,12 +9,9 @@ import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_contr
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/order_create_sheet.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details_screen.dart';
+import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 class OrderPaymentDetailsScreen extends StatefulWidget {
   final OrderPayment payment;
@@ -40,7 +37,6 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
   final ApiService _api = ApiService();
   late OrderPayment _payment;
   bool _isButtonLoading = false;
-  bool _isPrinting = false;
   bool _updated = false;
 
   @override
@@ -52,7 +48,7 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
   void _openLead() {
     final leadId = _payment.leadId;
     if (leadId == null || leadId == 0) {
-      showCustomSnackBar(context: context, message: 'Лид не найден', isSuccess: false);
+      showCustomSnackBar(context: context, message: AppLocalizations.of(context)!.translate('order_payments_lead_not_found'), isSuccess: false);
       return;
     }
     Navigator.of(context).push(
@@ -70,7 +66,7 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
   Future<void> _openDeal() async {
     final orderId = _payment.orderId;
     if (orderId == 0) {
-      showCustomSnackBar(context: context, message: 'Сделка не найдена', isSuccess: false);
+      showCustomSnackBar(context: context, message: AppLocalizations.of(context)!.translate('order_payments_deal_not_found'), isSuccess: false);
       return;
     }
 
@@ -151,7 +147,7 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
         _payment = _payment.copyWith(status: 'confirmed', confirmedAt: DateTime.now().toIso8601String());
         _updated = true;
       });
-      showCustomSnackBar(context: context, message: 'Платёж успешно проведён', isSuccess: true);
+      showCustomSnackBar(context: context, message: AppLocalizations.of(context)!.translate('order_payments_confirmed_success'), isSuccess: true);
       widget.onPaymentUpdated?.call();
     } catch (e) {
       if (!mounted) return;
@@ -174,7 +170,7 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
         _payment = _payment.copyWith(status: 'reversed');
         _updated = true;
       });
-      showCustomSnackBar(context: context, message: 'Проведение платежа отменено', isSuccess: true);
+      showCustomSnackBar(context: context, message: AppLocalizations.of(context)!.translate('order_payments_unconfirmed_success'), isSuccess: true);
       widget.onPaymentUpdated?.call();
     } catch (e) {
       if (!mounted) return;
@@ -195,7 +191,7 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
     try {
       await _api.deleteOrderPayment(orderId: _payment.orderId, paymentId: _payment.id);
       if (!mounted) return;
-      showCustomSnackBar(context: context, message: 'Платёж удалён', isSuccess: true);
+      showCustomSnackBar(context: context, message: AppLocalizations.of(context)!.translate('order_payments_deleted'), isSuccess: true);
       widget.onPaymentUpdated?.call();
       Navigator.pop(context, true);
     } catch (e) {
@@ -220,105 +216,27 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
     }
   }
 
-  Future<void> _printReceipt() async {
-    if (_isPrinting) return;
-    setState(() => _isPrinting = true);
-    try {
-      final regular = await rootBundle.load('assets/fonts/Gilroy-Regular.ttf');
-      final bold = await rootBundle.load('assets/fonts/Gilroy-Bold.ttf');
-      final font = pw.Font.ttf(regular);
-      final fontBold = pw.Font.ttf(bold);
-
-      final doc = pw.Document();
-      final docNumber = _payment.documentNumber != null && _payment.documentNumber!.trim().isNotEmpty
-          ? _payment.documentNumber!
-          : _payment.id.toString();
-
-      doc.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4,
-          theme: pw.ThemeData.withFont(base: font, bold: fontBold),
-          build: (pw.Context context) {
-            return pw.Container(
-              padding: const pw.EdgeInsets.all(24),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Center(
-                    child: pw.Text(
-                      'КВИТАНЦИЯ К ПРИХОДНОМУ ОРДЕРУ',
-                      style: pw.TextStyle(font: fontBold, fontSize: 16),
-                    ),
-                  ),
-                  pw.Center(
-                    child: pw.Text(
-                      '№ $docNumber от ${_payment.formattedPaidAt}',
-                      style: const pw.TextStyle(fontSize: 12),
-                    ),
-                  ),
-                  pw.SizedBox(height: 24),
-                  _pdfRow(fontBold, 'Принято от:', _payment.buyer ?? '—'),
-                  _pdfRow(fontBold, 'Основание:', 'Оплата по сделке №${_payment.orderNumber ?? _payment.orderId}${_payment.object != null ? " (${_payment.object})" : ""}'),
-                  _pdfRow(fontBold, 'Способ оплаты:', _payment.methodLabel),
-                  _pdfRow(fontBold, 'Сумма к зачислению:', '${_payment.formattedAmount} ${_payment.allocationsSummary}'),
-                  if (_payment.comment != null && _payment.comment!.trim().isNotEmpty)
-                    _pdfRow(fontBold, 'Примечание:', _payment.comment!),
-                  _pdfRow(fontBold, 'Кассир / Менеджер:', _payment.manager ?? '—'),
-                  pw.SizedBox(height: 32),
-                  pw.Row(
-                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      pw.Text('М.П.', style: const pw.TextStyle(fontSize: 12)),
-                      pw.Text('Подпись: __________________', style: const pw.TextStyle(fontSize: 12)),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      );
-
-      await Printing.sharePdf(bytes: await doc.save(), filename: 'receipt-$docNumber.pdf');
-    } catch (e) {
-      if (mounted) {
-        showCustomSnackBar(context: context, message: 'Не удалось подготовить печать', isSuccess: false);
-      }
-    } finally {
-      if (mounted) setState(() => _isPrinting = false);
-    }
-  }
-
-  pw.Widget _pdfRow(pw.Font fontBold, String label, String value) {
-    return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 6),
-      child: pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.SizedBox(width: 140, child: pw.Text(label, style: pw.TextStyle(font: fontBold, fontSize: 11))),
-          pw.Expanded(child: pw.Text(value, style: const pw.TextStyle(fontSize: 11))),
-        ],
-      ),
-    );
-  }
-
   Widget _buildTopActionButtons(dynamic colors) {
     if (_isButtonLoading) {
-      return Center(
-        child: SizedBox(
-          width: 24,
-          height: 24,
-          child: CircularProgressIndicator(strokeWidth: 2, color: colors.buttonPrimaryBg),
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2, color: colors.buttonPrimaryBg),
+          ),
         ),
       );
     }
 
     final buttons = <Widget>[];
 
-    if (_payment.isDraft && widget.hasApprovePermission) {
+    // Черновик и отменённый платёж можно провести (как документы в «Учёте»)
+    if ((_payment.isDraft || _payment.isReversed) && widget.hasApprovePermission) {
       buttons.add(
         StyledActionButton(
-          text: 'Провести',
+          text: AppLocalizations.of(context)!.translate('approve_document'),
           icon: Icons.check_circle_outline,
           color: const Color(0xFF16A34A),
           onPressed: _approvePayment,
@@ -327,7 +245,7 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
     } else if (_payment.isConfirmed && widget.hasApprovePermission) {
       buttons.add(
         StyledActionButton(
-          text: 'Отменить проведение',
+          text: AppLocalizations.of(context)!.translate('unapprove_document'),
           icon: Icons.cancel_outlined,
           color: const Color(0xFFDC2626),
           onPressed: _unapprovePayment,
@@ -335,46 +253,47 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
       );
     }
 
-    buttons.add(
-      StyledActionButton(
-        text: _isPrinting ? 'Печатаем…' : 'Печатать',
-        icon: Icons.print_outlined,
-        color: colors.buttonPrimaryBg,
-        onPressed: _isPrinting ? () {} : _printReceipt,
-      ),
-    );
+    if (buttons.isEmpty) return const SizedBox.shrink();
 
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 12,
-      runSpacing: 12,
-      children: buttons,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 12,
+        runSpacing: 12,
+        children: buttons,
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final docTitle = 'Платёж №${_payment.id}';
+    final docTitle = AppLocalizations.of(context)!.translate('order_payments_payment_no')
+        .replaceAll('{number}', '${_payment.id}');
 
     final details = [
-      {'label': 'Статус:', 'value': _payment.statusLabel, 'color': _payment.statusColor(colors)},
-      {'label': 'Дата платежа:', 'value': _payment.formattedPaidAt},
-      {'label': 'Сумма:', 'value': _payment.formattedAmount, 'strong': true},
-      {'label': 'Способ оплаты:', 'value': _payment.methodLabel},
-      {'label': 'Клиент:', 'value': _payment.buyer ?? '—'},
-      {'label': 'Сделка:', 'value': 'Сделка №${_payment.orderNumber ?? _payment.orderId}'},
+      {'label': '${AppLocalizations.of(context)!.translate('status')}:', 'value': _payment.statusLabel, 'color': _payment.statusColor(colors)},
+      {'label': '${AppLocalizations.of(context)!.translate('chess_grid_pay_col_payment_date')}:', 'value': _payment.formattedPaidAt},
+      {'label': '${AppLocalizations.of(context)!.translate('amount')}:', 'value': _payment.formattedAmount, 'strong': true},
+      {'label': '${AppLocalizations.of(context)!.translate('payment_method')}:', 'value': _payment.methodLabel},
+      {'label': '${AppLocalizations.of(context)!.translate('client_label')}:', 'value': _payment.buyer ?? '—'},
+      {
+        'label': '${AppLocalizations.of(context)!.translate('chess_grid_pay_deal')}:',
+        'value': AppLocalizations.of(context)!.translate('chess_grid_pay_deal_no')
+            .replaceAll('{number}', '${_payment.orderNumber ?? _payment.orderId}'),
+      },
       if (_payment.object != null && _payment.object!.trim().isNotEmpty)
-        {'label': 'Объект:', 'value': _payment.object!},
+        {'label': '${AppLocalizations.of(context)!.translate('chess_grid_pay_object')}:', 'value': _payment.object!},
       if (_payment.orderSum != null)
-        {'label': 'Сумма сделки:', 'value': _payment.formattedOrderSum},
-      {'label': 'Менеджер:', 'value': _payment.manager ?? '—'},
-      {'label': 'Автор:', 'value': _payment.author ?? '—'},
-      {'label': 'Распределение:', 'value': _payment.allocationsSummary},
+        {'label': '${AppLocalizations.of(context)!.translate('chess_grid_pay_deal_sum')}:', 'value': _payment.formattedOrderSum},
+      {'label': '${AppLocalizations.of(context)!.translate('manager')}:', 'value': _payment.manager ?? '—'},
+      {'label': '${AppLocalizations.of(context)!.translate('author')}:', 'value': _payment.author ?? '—'},
+      {'label': '${AppLocalizations.of(context)!.translate('chess_grid_pay_allocation')}:', 'value': _payment.allocationsSummary},
       if (_payment.comment != null && _payment.comment!.trim().isNotEmpty)
-        {'label': 'Примечание:', 'value': _payment.comment!},
+        {'label': '${AppLocalizations.of(context)!.translate('note')}:', 'value': _payment.comment!},
       if (_payment.confirmedAt != null)
-        {'label': 'Проведён:', 'value': _payment.confirmedAt!},
+        {'label': '${AppLocalizations.of(context)!.translate('order_payments_confirmed_at')}:', 'value': _payment.confirmedAt!},
     ];
 
     return PopScope(
@@ -399,20 +318,15 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
             style: TextStyle(fontFamily: 'Gilroy', fontSize: 17, fontWeight: FontWeight.bold, color: colors.textPrimary),
           ),
           actions: [
-            IconButton(
-              tooltip: 'Печатать',
-              icon: Icon(Icons.print_outlined, color: colors.iconPrimary),
-              onPressed: _isPrinting ? null : _printReceipt,
-            ),
             if (widget.hasUpdatePermission)
               IconButton(
-                tooltip: 'Редактировать',
+                tooltip: AppLocalizations.of(context)!.translate('sp_edit'),
                 icon: Image.asset('assets/icons/edit.png', width: 22, height: 22, color: colors.iconPrimary),
                 onPressed: _editPayment,
               ),
             if (widget.hasDeletePermission)
               IconButton(
-                tooltip: 'Удалить',
+                tooltip: AppLocalizations.of(context)!.translate('delete'),
                 icon: Image.asset('assets/icons/delete.png', width: 22, height: 22, color: const Color(0xFFDC2626)),
                 onPressed: _deletePayment,
               ),
@@ -422,10 +336,7 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
         body: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _buildTopActionButtons(colors),
-            ),
+            _buildTopActionButtons(colors),
             _buildDetailsCard(
               details.map((d) {
                 return {
@@ -446,8 +357,8 @@ class _OrderPaymentDetailsScreenState extends State<OrderPaymentDetailsScreen> {
     required String value,
     required AppThemeColors colors,
   }) {
-    final opensLead = label == 'Клиент:';
-    final opensDeal = label == 'Сделка:';
+    final opensLead = label == '${AppLocalizations.of(context)!.translate('client_label')}:';
+    final opensDeal = label == '${AppLocalizations.of(context)!.translate('chess_grid_pay_deal')}:';
     final opens = opensLead || opensDeal;
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),

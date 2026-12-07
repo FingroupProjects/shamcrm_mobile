@@ -11,12 +11,14 @@ import 'package:crm_task_manager/models/money/money_outcome_document_model.dart'
 import 'package:crm_task_manager/page_2/money/money_outcome/money_outcome_operation_type.dart';
 import 'package:crm_task_manager/page_2/money/widgets/cash_register_radio_group.dart';
 import 'package:crm_task_manager/page_2/money/widgets/error_dialog.dart';
+import 'package:crm_task_manager/page_2/money/widgets/money_document_create_actions.dart';
 import 'package:crm_task_manager/page_2/warehouse/incoming/styled_action_button.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/utils/global_fun.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:crm_task_manager/page_2/money/widgets/money_approve_permission_gate.dart';
 
 class SalaryPaymentForm extends StatefulWidget {
   final Document? document;
@@ -47,7 +49,6 @@ class _SalaryPaymentFormState extends State<SalaryPaymentForm> {
   bool _isLoading = false;
   bool _isApproveLoading = false;
   bool _isEmployeesLoading = false;
-  bool _hasApprovePermission = false;
   bool _employeeTouched = false;
   late bool _isApproved;
   String? _selectedMonthValue;
@@ -60,7 +61,6 @@ class _SalaryPaymentFormState extends State<SalaryPaymentForm> {
   void initState() {
     super.initState();
     _initializeFields();
-    _checkApprovePermission();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadEmployees();
     });
@@ -133,22 +133,6 @@ class _SalaryPaymentFormState extends State<SalaryPaymentForm> {
       return DateTime.parse(value);
     } catch (_) {
       return null;
-    }
-  }
-
-  Future<void> _checkApprovePermission() async {
-    try {
-      final hasPermission =
-          await _apiService.hasPermission('checking_account_rko.approve');
-      if (!mounted) return;
-      setState(() {
-        _hasApprovePermission = hasPermission;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _hasApprovePermission = false;
-      });
     }
   }
 
@@ -716,12 +700,16 @@ class _SalaryPaymentFormState extends State<SalaryPaymentForm> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_isEdit) ...[
-                        Center(
-                          child: _buildApproveButton(localizations),
+                      if (_isEdit)
+                        MoneyApprovePermissionGate(
+                          permission: 'checking_account_rko.approve',
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Center(
+                              child: _buildApproveButton(localizations),
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 16),
-                      ],
                       _buildDateField(localizations),
                       const SizedBox(height: 16),
                       _buildMonthField(localizations),
@@ -1048,6 +1036,14 @@ class _SalaryPaymentFormState extends State<SalaryPaymentForm> {
   }
 
   Widget _buildActionButtons(AppLocalizations localizations) {
+    if (!_isEdit) {
+      return MoneyDocumentCreateActions(
+        approvePermission: 'checking_account_rko.approve',
+        isLoading: _isLoading,
+        onApprove: _saveAndApproveDocument,
+        onSave: _saveDocument,
+      );
+    }
     final colors = context.appColors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -1064,49 +1060,6 @@ class _SalaryPaymentFormState extends State<SalaryPaymentForm> {
       ),
       child: Column(
         children: [
-          if (!_isEdit && _hasApprovePermission) ...[
-            Container(
-              width: double.infinity,
-              height: 48,
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xff4CAF50), width: 1.5),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: _isLoading ? null : _saveAndApproveDocument,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline,
-                        size: 20,
-                        color: _isLoading
-                            ? colors.textSecondary
-                            : const Color(0xff4CAF50),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        localizations.translate('save_and_approve') ??
-                            'Сохранить и провести',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontFamily: 'Gilroy',
-                          fontWeight: FontWeight.w600,
-                          color: _isLoading
-                              ? colors.textSecondary
-                              : const Color(0xff4CAF50),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
           Row(
             children: [
               Expanded(

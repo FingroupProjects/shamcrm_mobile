@@ -1,5 +1,6 @@
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/models/page_2/order_payment_model.dart';
+import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 class OrderPaymentsCard extends StatelessWidget {
@@ -24,11 +25,16 @@ class OrderPaymentsCard extends StatelessWidget {
     final statusColor = payment.statusColor(colors);
     final statusText = payment.statusLabel;
 
-    final docTitle = 'Платёж №${payment.id}';
+    final l10n = AppLocalizations.of(context)!;
+    final docTitle = l10n
+        .translate('order_payments_payment_no')
+        .replaceAll('{number}', '${payment.id}');
 
-    final dealSubtitle = payment.orderNumber != null && payment.orderNumber!.trim().isNotEmpty
-        ? 'Сделка №${payment.orderNumber}'
-        : 'Сделка №${payment.orderId}';
+    final dealNumber = payment.orderNumber != null && payment.orderNumber!.trim().isNotEmpty
+        ? '${payment.orderNumber}'
+        : '${payment.orderId}';
+    final dealSubtitle =
+        l10n.translate('chess_grid_pay_deal_no').replaceAll('{number}', dealNumber);
 
     return GestureDetector(
       onTap: onTap,
@@ -110,7 +116,7 @@ class OrderPaymentsCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Дата: ${payment.formattedPaidAt}',
+                    '${l10n.translate('chess_grid_pay_date')}: ${payment.formattedPaidAt}',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontFamily: 'Gilroy',
@@ -120,7 +126,7 @@ class OrderPaymentsCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Клиент: ${payment.buyer ?? '—'}',
+                    '${l10n.translate('client_label')}: ${payment.buyer ?? '—'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -133,7 +139,7 @@ class OrderPaymentsCard extends StatelessWidget {
                   if (payment.object != null && payment.object!.trim().isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(
-                      'Объект: ${payment.object}',
+                      '${l10n.translate('chess_grid_pay_object')}: ${payment.object}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -146,7 +152,7 @@ class OrderPaymentsCard extends StatelessWidget {
                   ],
                   const SizedBox(height: 6),
                   Text(
-                    'Автор: ${payment.author ?? '—'}',
+                    '${l10n.translate('author')}: ${payment.author ?? '—'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -161,7 +167,7 @@ class OrderPaymentsCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Менеджер: ${payment.manager ?? '—'}',
+                          '${l10n.translate('manager')}: ${payment.manager ?? '—'}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -173,7 +179,7 @@ class OrderPaymentsCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Итого: ${payment.formattedAmount}',
+                        '${l10n.translate('chess_grid_pay_total')}: ${payment.formattedAmount}',
                         style: TextStyle(
                           fontSize: 16,
                           fontFamily: 'Gilroy',

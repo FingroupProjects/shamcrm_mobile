@@ -11,6 +11,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 class OrderBloc extends Bloc<OrderEvent, OrderState> {
   final ApiService apiService;
+
+  /// Шахматка: список сделок грузится из GET /order/real-estate.
+  final bool realEstate;
   Map<int?, List<Order>> allOrders = {};
   Map<int?, bool> allOrdersFetched = {};
   Map<int, int> _orderCounts = {};
@@ -34,7 +37,8 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
   Map<String, List<String>>? _currentCustomFieldFilters;
   Map<String, dynamic>? _chessFilters;
 
-  OrderBloc(this.apiService) : super(OrderInitial()) {
+  OrderBloc(this.apiService, {this.realEstate = false})
+      : super(OrderInitial()) {
     on<FetchOrderStatuses>(_fetchOrderStatuses);
     on<FetchOrderStatusesWithFilters>(_fetchOrderStatusesWithFilters);
     on<FetchOrders>(_fetchOrders);
@@ -303,6 +307,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
 
         final statuses = await apiService.getOrderStatuses(chessFilters: _chessFilters);
         final orderResponse = await apiService.getOrders(
+          realEstate: realEstate,
           statusId: event.statusId,
           page: event.page,
           perPage: event.perPage,
@@ -424,6 +429,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
 
     try {
       final orderResponse = await apiService.getOrders(
+        realEstate: realEstate,
         statusId: event.statusId,
         page: event.page,
         perPage: event.perPage,
@@ -1123,6 +1129,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
           '🔍 OrderBloc: _fetchOrdersForStatusWithFilters for status $statusId');
 
       final orderResponse = await apiService.getOrders(
+        realEstate: realEstate,
         statusId: statusId,
         page: 1,
         perPage: 20,

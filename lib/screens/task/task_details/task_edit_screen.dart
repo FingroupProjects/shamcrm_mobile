@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'dart:io';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/page_2/widgets/confirm_exit_dialog.dart';
@@ -363,7 +364,6 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
   }
 
   Widget? _buildStandardField(FieldConfiguration config) {
-    final colors = context.appColors;
 
     switch (config.fieldName) {
       case 'name':
@@ -1264,46 +1264,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                   padding: EdgeInsets.only(right: 16),
                   child: GestureDetector(
                     onTap: _pickFile,
-                    child: Container(
-                      width: 100,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: colors.fieldBackground.withOpacity(0.92),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: colors.borderPrimary),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(
-                            ThemeData.estimateBrightnessForColor(
-                                      colors.fieldBackground.withOpacity(0.92),
-                                    ) ==
-                                    Brightness.dark
-                                ? 'assets/icons/files/add_for_dark.png'
-                                : 'assets/icons/files/add.png',
-                            width: 54,
-                            height: 54,
-                          ),
-                          SizedBox(height: 6),
-                          Flexible(
-                            child: Text(
-                              AppLocalizations.of(context)!
-                                  .translate('add_file'),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontFamily: 'Gilroy',
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }

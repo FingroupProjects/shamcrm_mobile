@@ -22,6 +22,7 @@ class OrderColumn extends StatefulWidget {
   final Function(int) onTabChange;
   final bool canCreateOrder;
   final bool residentialDeal;
+  final bool canManageDeals;
 
   const OrderColumn({
     required this.statusId,
@@ -33,6 +34,7 @@ class OrderColumn extends StatefulWidget {
     required this.onTabChange,
     this.canCreateOrder = false,
     this.residentialDeal = false,
+    this.canManageDeals = true,
   });
 
   @override
@@ -198,6 +200,7 @@ class _OrderColumnState extends State<OrderColumn> {
                       onStatusId: widget.onStatusId,
                       onTabChange: widget.onTabChange,
                       residentialDeal: widget.residentialDeal,
+                      canManageDeals: widget.canManageDeals,
                     );
                   },
                 ),
@@ -238,7 +241,7 @@ class _OrderColumnState extends State<OrderColumn> {
       context,
       MaterialPageRoute(
         builder: (context) => widget.residentialDeal
-            ? const NewChessDealScreen()
+            ? NewChessDealScreen(initialStatusId: widget.statusId)
             : OrderAddScreen(
                 organizationId: widget.organizationId,
               ),

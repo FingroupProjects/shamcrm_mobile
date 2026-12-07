@@ -14,6 +14,7 @@ import 'package:crm_task_manager/page_2/warehouse/order_payments/order_payments_
 import 'package:crm_task_manager/page_2/warehouse/order_payments/order_payments_filter_screen.dart';
 import 'package:crm_task_manager/page_2/warehouse/order_payments/widgets/pinned_order_payment_total.dart';
 import 'package:crm_task_manager/page_2/widgets/document_confirm_dialog.dart';
+import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/screens/profile/profile_screen.dart';
 import 'package:crm_task_manager/widgets/helpful_empty_state.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
@@ -252,7 +253,7 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
       });
       showCustomSnackBar(
         context: context,
-        message: 'Платёж успешно удалён',
+        message: AppLocalizations.of(context)!.translate('order_payments_deleted_success'),
         isSuccess: true,
       );
     } catch (e) {
@@ -283,8 +284,10 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
         automaticallyImplyLeading: false,
         title: CustomAppBar(
           title: _isClickAvatarIcon
-              ? 'Настройки'
-              : (widget.onOpenReport != null ? 'Платежи' : 'Отчет платежей'),
+              ? AppLocalizations.of(context)!.translate('appbar_settings')
+              : (widget.onOpenReport != null
+                  ? AppLocalizations.of(context)!.translate('chess_grid_tab_payments')
+                  : AppLocalizations.of(context)!.translate('order_payments_report_title')),
           showMenuIcon: widget.onOpenReport == null,
           showNotification: widget.onOpenReport == null,
           showNotificationInMenu: widget.onOpenReport == null,
@@ -325,7 +328,7 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Фильтр',
+                            AppLocalizations.of(context)!.translate('filter'),
                             style: TextStyle(
                               fontFamily: 'Gilroy',
                               fontWeight: FontWeight.w600,
@@ -362,7 +365,7 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Отчет',
+                            AppLocalizations.of(context)!.translate('report'),
                             style: TextStyle(
                               fontFamily: 'Gilroy',
                               fontWeight: FontWeight.w600,
@@ -440,7 +443,7 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
                       height: MediaQuery.of(context).padding.top + kToolbarHeight + 8,
                     ),
                     PinnedOrderPaymentTotal(
-                      periodLabel: 'Итого',
+                      periodLabel: AppLocalizations.of(context)!.translate('chess_grid_pay_total'),
                       total: _totalSum,
                     ),
                     Expanded(
@@ -454,15 +457,15 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
                           : _payments.isEmpty
                               ? Center(
                                   child: _searchQuery != null
-                                      ? const HelpfulEmptyState(
+                                      ? HelpfulEmptyState(
                                           icon: Icons.search_off_rounded,
-                                          title: 'Ничего не найдено',
-                                          subtitle: 'Попробуйте изменить поисковый запрос',
+                                          title: AppLocalizations.of(context)!.translate('chess_grid_nothing_found'),
+                                          subtitle: AppLocalizations.of(context)!.translate('order_payments_empty_search_hint'),
                                         )
-                                      : const HelpfulEmptyState(
+                                      : HelpfulEmptyState(
                                           icon: Icons.payments_outlined,
-                                          title: 'Платежей пока нет',
-                                          subtitle: 'Создайте первый платёж нажав на +',
+                                          title: AppLocalizations.of(context)!.translate('order_payments_empty_title'),
+                                          subtitle: AppLocalizations.of(context)!.translate('order_payments_empty_subtitle'),
                                         ),
                                 )
                               : RefreshIndicator(

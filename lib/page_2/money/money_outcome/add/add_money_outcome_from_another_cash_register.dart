@@ -2,7 +2,6 @@ import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield_deadline.dart';
 import 'package:crm_task_manager/custom_widget/price_input_formatter.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
-import 'package:crm_task_manager/core/theme/theme_extensions.dart';
 import 'package:crm_task_manager/models/money/cash_register_list_model.dart';
 import 'package:crm_task_manager/page_2/money/widgets/cash_register_currency.dart';
 import 'package:crm_task_manager/page_2/money/widgets/cash_register_radio_group.dart';
@@ -12,6 +11,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../../bloc/page_2_BLOC/money_outcome/money_outcome_bloc.dart';
 import '../money_outcome_operation_type.dart';
+import 'package:crm_task_manager/page_2/money/widgets/money_document_create_actions.dart';
 
 class AddMoneyOutcomeAnotherCashRegister extends StatefulWidget {
   const AddMoneyOutcomeAnotherCashRegister({super.key});
@@ -269,133 +269,15 @@ class _AddMoneyOutcomeAnotherCashRegisterState
                   ),
                 ),
               ),
-              _buildActionButtons(localizations, colors),
+              MoneyDocumentCreateActions(
+                approvePermission: 'checking_account_rko.approve',
+                isLoading: _isLoading,
+                onApprove: () => _createDocument(approve: true),
+                onSave: () => _createDocument(approve: false),
+              ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildActionButtons(
-      AppLocalizations localizations, AppThemeColors colors) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: colors.surfacePrimary,
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow,
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, -1),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            height: 48,
-            decoration: BoxDecoration(
-              border: Border.all(color: colors.buttonPrimaryBg, width: 1.5),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: _isLoading ? null : () => _createDocument(approve: true),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.check_circle_outline,
-                      size: 20,
-                      color: _isLoading
-                          ? colors.textSecondary
-                          : colors.buttonPrimaryBg,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      localizations.translate('save_and_approve'),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontFamily: 'Gilroy',
-                        fontWeight: FontWeight.w600,
-                        color: _isLoading
-                            ? colors.textSecondary
-                            : colors.buttonPrimaryBg,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.fieldBg,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    elevation: 0,
-                  ),
-                  child: Text(
-                    localizations.translate('close'),
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontFamily: 'Gilroy',
-                      fontWeight: FontWeight.w500,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed:
-                      _isLoading ? null : () => _createDocument(approve: false),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.buttonPrimaryBg,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    elevation: 0,
-                  ),
-                  child: _isLoading
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              colors.surfacePrimary,
-                            ),
-                          ),
-                        )
-                      : Text(
-                          localizations.translate('save'),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontFamily: 'Gilroy',
-                            fontWeight: FontWeight.w500,
-                            color: colors.surfacePrimary,
-                          ),
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

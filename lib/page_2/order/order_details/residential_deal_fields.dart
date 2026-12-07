@@ -8,9 +8,11 @@ import 'package:crm_task_manager/custom_widget/custom_textfield_deadline.dart';
 import 'package:crm_task_manager/models/page_2/supplier_model.dart';
 import 'package:crm_task_manager/page_2/order/order_details/residential_deal_store.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/required_field_slot.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
+import 'package:crm_task_manager/utils/identity_document_rules.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -47,6 +49,9 @@ class ResidentialDealFields extends StatefulWidget {
   final List<String>? orderedKeys;
   final Map<String, Widget> externalFields;
 
+  /// Доп. поле в конце блока цены и площади (например, «Срок бронирования»).
+  final Widget? priceAreaExtra;
+
   const ResidentialDealFields({
     super.key,
     required this.orderSum,
@@ -62,6 +67,7 @@ class ResidentialDealFields extends StatefulWidget {
     this.initialData,
     this.orderedKeys,
     this.externalFields = const {},
+    this.priceAreaExtra,
   });
 
   @override
@@ -73,6 +79,9 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
   final _passportController = TextEditingController();
   final _issuedByController = TextEditingController();
   final _innController = TextEditingController();
+  // Ошибки формата паспорта/ИНН (см. IdentityDocumentRules)
+  String? _passportFormatError;
+  String? _innFormatError;
   final _addressController = TextEditingController();
   final _issueDateController = TextEditingController();
   final _expiryDateController = TextEditingController();
@@ -95,15 +104,16 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
   SupplierCurrency? _currency;
   bool _loadingCurrency = true;
 
-  static const _genders = [
-    _PickOption('m', 'М'),
-    _PickOption('f', 'Ж'),
-  ];
-  static const _dealTypes = [
-    _PickOption('cash', 'Наличными'),
-    _PickOption('installment', 'Рассрочка'),
-    _PickOption('mixed', 'Смешанные'),
-  ];
+  List<_PickOption> get _genders => [
+        _PickOption('m', context.tr('chess_grid_res_gender_male', fallback: 'М')),
+        _PickOption('f', context.tr('chess_grid_res_gender_female', fallback: 'Ж')),
+      ];
+  List<_PickOption> get _dealTypes => [
+        _PickOption('cash', context.tr('chess_grid_deal_cash', fallback: 'Наличными')),
+        _PickOption('installment',
+            context.tr('chess_grid_deal_installment', fallback: 'Рассрочка')),
+        _PickOption('mixed', context.tr('chess_grid_res_deal_mixed', fallback: 'Смешанные')),
+      ];
 
   @override
   void initState() {
@@ -116,7 +126,10 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
       final d = widget.initialData!;
       if (d.ownerName.isNotEmpty) _ownerController.text = d.ownerName;
       if (d.gender.isNotEmpty) _gender = d.gender;
-      if (d.passport.isNotEmpty) _passportController.text = d.passport;
+      if (d.passport.isNotEmpty) {
+        _passportController.text =
+            IdentityDocumentRules.normalizePassport(d.passport);
+      }
       if (d.passportIssuedBy != null && d.passportIssuedBy!.isNotEmpty) {
         _issuedByController.text = d.passportIssuedBy!;
       }
@@ -321,7 +334,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
     if (_dealType == 'mixed' && _barter > widget.orderSum) {
       showCustomSnackBar(
         context: context,
-        message: 'Оценка бартера не может быть больше суммы сделки',
+        message: context.tr('chess_grid_res_barter_exceeds_sum', fallback: 'Оценка бартера не может быть больше суммы сделки'),
         isSuccess: false,
       );
       return null;
@@ -329,7 +342,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
     if (down > _payable) {
       showCustomSnackBar(
         context: context,
-        message: 'Первоначальный взнос больше остатка сделки',
+        message: context.tr('chess_grid_res_down_exceeds_balance', fallback: 'Первоначальный взнос больше остатка сделки'),
         isSuccess: false,
       );
       return null;
@@ -337,7 +350,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
     if (months <= 0 || installment <= 0) {
       showCustomSnackBar(
         context: context,
-        message: 'Укажите срок и сумму рассрочки, чтобы открыть шаблон графика',
+        message: context.tr('chess_grid_res_schedule_need_term', fallback: 'Укажите срок и сумму рассрочки, чтобы открыть шаблон графика'),
         isSuccess: false,
       );
       return null;
@@ -345,13 +358,17 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
     final owner = _ownerController.text.trim();
     final note = _barterNoteController.text.trim();
     return Order(
-      id: 'Предпросмотр',
+      id: context.tr('chess_grid_res_preview', fallback: 'Предпросмотр'),
       complexId: apartment?.complexId ?? 1,
       apartmentId: apartment?.id,
-      buyerName: owner.isEmpty ? 'Собственник' : owner,
+      buyerName: owner.isEmpty
+          ? context.tr('chess_grid_res_owner', fallback: 'Собственник')
+          : owner,
       buyerPhone: phone,
       buyerEmail: '',
-      manager: manager.trim().isEmpty ? 'Менеджер' : manager.trim(),
+      manager: manager.trim().isEmpty
+          ? context.tr('manager', fallback: 'Менеджер')
+          : manager.trim(),
       dealType: _dealType == 'mixed' ? DealType.mixed : DealType.installment,
       price: widget.orderSum,
       status: OrderStatus.inProgress,
@@ -387,7 +404,22 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
   /// Возвращает поля для POST /order. При ошибке показывает сообщение и возвращает null.
   Map<String, dynamic>? buildPayload() {
     final owner = _ownerController.text.trim();
-    final passport = _passportController.text.trim();
+    final passport =
+        IdentityDocumentRules.normalizePassport(_passportController.text);
+    final passportError = IdentityDocumentRules.validatePassport(passport);
+    final innError = IdentityDocumentRules.validateInn(_innController.text);
+    if (passportError != null || innError != null) {
+      setState(() {
+        _passportFormatError = passportError;
+        _innFormatError = innError;
+      });
+      showCustomSnackBar(
+        context: context,
+        message: passportError ?? innError!,
+        isSuccess: false,
+      );
+      return null;
+    }
     final down = _money(_downPaymentController.text);
     final months = int.tryParse(_monthsController.text.trim()) ?? 0;
     final needsSchedule = _needsSchedule;
@@ -395,7 +427,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
     if (_dealType == 'mixed' && _barter > widget.orderSum) {
       showCustomSnackBar(
         context: context,
-        message: 'Оценка бартера не может быть больше суммы сделки',
+        message: context.tr('chess_grid_res_barter_exceeds_sum', fallback: 'Оценка бартера не может быть больше суммы сделки'),
         isSuccess: false,
       );
       return null;
@@ -403,7 +435,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
     if (_dealType != 'cash' && down > _payable) {
       showCustomSnackBar(
         context: context,
-        message: 'Первоначальный взнос больше остатка сделки',
+        message: context.tr('chess_grid_res_down_exceeds_balance', fallback: 'Первоначальный взнос больше остатка сделки'),
         isSuccess: false,
       );
       return null;
@@ -456,8 +488,8 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
           'owner',
           CustomTextField(
             controller: _ownerController,
-            hintText: 'Введите ФИО собственника',
-            label: 'ФИО собственника',
+            hintText: context.tr('chess_grid_res_enter_owner_name', fallback: 'Введите ФИО собственника'),
+            label: context.tr('chess_grid_res_owner_name', fallback: 'ФИО собственника'),
             hasError: widget.missingFields.contains('owner'),
             onChanged: (value) {
               if (value.trim().isNotEmpty) _edited('owner');
@@ -466,8 +498,8 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
         );
       case 'gender':
         return _dropdown(
-          label: 'Пол',
-          hint: 'Выберите пол',
+          label: context.tr('chess_grid_res_gender', fallback: 'Пол'),
+          hint: context.tr('chess_grid_res_select_gender', fallback: 'Выберите пол'),
           items: _genders,
           selectedKey: _gender,
           onChanged: (value) => setState(() => _gender = value),
@@ -477,10 +509,17 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
           'passport',
           CustomTextField(
             controller: _passportController,
-            hintText: 'AA 1234567',
-            label: 'Паспорт (серия и номер)',
-            hasError: widget.missingFields.contains('passport'),
+            hintText: IdentityDocumentRules.passportHint,
+            label: context.tr('chess_grid_res_passport_series_number', fallback: 'Паспорт (серия и номер)'),
+            hasError: widget.missingFields.contains('passport') ||
+                _passportFormatError != null,
+            errorText: _passportFormatError,
+            keyboardType: TextInputType.visiblePassword,
+            inputFormatters: IdentityDocumentRules.passportFormatters,
             onChanged: (value) {
+              if (_passportFormatError != null) {
+                setState(() => _passportFormatError = null);
+              }
               if (value.trim().isNotEmpty) _edited('passport');
             },
           ),
@@ -488,49 +527,54 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
       case 'issue_place':
         return CustomTextField(
           controller: _issuedByController,
-          hintText: 'Кем выдан паспорт',
-          label: 'Место выдачи',
+          hintText: context.tr('chess_grid_res_issued_by_hint', fallback: 'Кем выдан паспорт'),
+          label: context.tr('chess_grid_res_issue_place', fallback: 'Место выдачи'),
         );
       case 'inn':
         return CustomTextField(
           controller: _innController,
-          hintText: 'Введите ИНН',
-          label: 'ИНН',
+          hintText: context.tr('chess_grid_res_enter_inn', fallback: 'Введите ИНН / ПИНФЛ'),
+          label: context.tr('inn', fallback: 'ИНН'),
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          inputFormatters: IdentityDocumentRules.innFormatters,
+          hasError: _innFormatError != null,
+          errorText: _innFormatError,
+          onChanged: (_) {
+            if (_innFormatError != null) setState(() => _innFormatError = null);
+          },
         );
       case 'address':
         return CustomTextField(
           controller: _addressController,
-          hintText: 'Введите адрес проживания',
-          label: 'Адрес проживания',
+          hintText: context.tr('chess_grid_res_enter_address', fallback: 'Введите адрес проживания'),
+          label: context.tr('chess_grid_res_address', fallback: 'Адрес проживания'),
         );
       case 'passport_dates':
         return Column(
           children: [
             CustomTextFieldDate(
               controller: _issueDateController,
-              label: 'Дата выдачи',
+              label: context.tr('chess_grid_res_issue_date', fallback: 'Дата выдачи'),
             ),
             const SizedBox(height: 8),
             CustomTextFieldDate(
               controller: _expiryDateController,
-              label: 'Срок действия',
+              label: context.tr('chess_grid_res_expiry_date', fallback: 'Срок действия'),
             ),
           ],
         );
       case 'birth':
         return CustomTextFieldDate(
           controller: _birthDateController,
-          label: 'Дата рождения собственника',
+          label: context.tr('chess_grid_res_owner_birth_date', fallback: 'Дата рождения собственника'),
         );
       case 'price_area':
         return Column(
           children: [
             CustomTextField(
               controller: _pricePerSqmController,
-              hintText: 'Цена за м²',
-              label: 'Цена за квадрат',
+              hintText: context.tr('chess_grid_price_per_sqm', fallback: 'Цена за м²'),
+              label: context.tr('chess_grid_res_price_per_square', fallback: 'Цена за квадрат'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: (value) {
                 setState(() => _priceEdited = true);
@@ -542,16 +586,20 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
             const SizedBox(height: 8),
             CustomTextField(
               controller: _areaController,
-              hintText: 'Из выбранной квартиры',
-              label: 'Общая площадь',
+              hintText: context.tr('chess_grid_res_from_apartment', fallback: 'Из выбранной квартиры'),
+              label: context.tr('chess_grid_total_area', fallback: 'Общая площадь'),
               readOnly: true,
             ),
+            if (widget.priceAreaExtra != null) ...[
+              const SizedBox(height: 8),
+              widget.priceAreaExtra!,
+            ],
           ],
         );
       case 'deal_type':
         return _dropdown(
-          label: 'Тип сделки',
-          hint: 'Выберите тип сделки',
+          label: context.tr('chess_grid_res_deal_type', fallback: 'Тип сделки'),
+          hint: context.tr('chess_grid_res_select_deal_type', fallback: 'Выберите тип сделки'),
           items: _dealTypes,
           selectedKey: _dealType,
           onChanged: (value) {
@@ -566,7 +614,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
         return CustomTextField(
           controller: _sumController,
           hintText: '0',
-          label: 'Сумма',
+          label: context.tr('chess_grid_sum', fallback: 'Сумма'),
           readOnly: true,
         );
       case 'barter':
@@ -576,15 +624,15 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
             CustomTextField(
               controller: _barterAmountController,
               hintText: '0',
-              label: 'Оценка бартера',
+              label: context.tr('chess_grid_res_barter_value', fallback: 'Оценка бартера'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(_recalculate),
             ),
             const SizedBox(height: 8),
             CustomTextField(
               controller: _barterNoteController,
-              hintText: 'Старая квартира, машина',
-              label: 'Что отдают в бартер',
+              hintText: context.tr('chess_grid_res_barter_note_hint', fallback: 'Старая квартира, машина'),
+              label: context.tr('chess_grid_res_barter_note', fallback: 'Что отдают в бартер'),
             ),
           ],
         );
@@ -596,7 +644,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
             CustomTextField(
               controller: _downPaymentController,
               hintText: '0',
-              label: 'Первоначальный взнос',
+              label: context.tr('chess_grid_down_payment', fallback: 'Первоначальный взнос'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(_recalculate),
             ),
@@ -605,8 +653,8 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
               'months',
               CustomTextField(
                 controller: _monthsController,
-                hintText: 'Введите срок',
-                label: 'Срок рассрочки',
+                hintText: context.tr('chess_grid_res_enter_term', fallback: 'Введите срок'),
+                label: context.tr('chess_grid_installment_period', fallback: 'Срок рассрочки'),
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 hasError: widget.missingFields.contains('months'),
@@ -620,14 +668,14 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
             CustomTextField(
               controller: _installmentSumController,
               hintText: '0',
-              label: 'Сумма рассрочки',
+              label: context.tr('chess_grid_res_installment_sum', fallback: 'Сумма рассрочки'),
               readOnly: true,
             ),
             const SizedBox(height: 8),
             CustomTextField(
               controller: _monthlyController,
               hintText: '0',
-              label: 'Ежемесячная оплата',
+              label: context.tr('chess_grid_res_monthly_payment', fallback: 'Ежемесячная оплата'),
               readOnly: true,
             ),
             const SizedBox(height: 8),
@@ -635,7 +683,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
               'firstPayment',
               CustomTextFieldDate(
                 controller: _firstPaymentController,
-                label: 'Дата первого платежа',
+                label: context.tr('chess_grid_res_first_payment_date', fallback: 'Дата первого платежа'),
                 hasError: widget.missingFields.contains('firstPayment'),
                 onDateSelected: (_) => _edited('firstPayment'),
               ),
@@ -673,8 +721,8 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
           'owner',
           CustomTextField(
             controller: _ownerController,
-            hintText: 'Введите ФИО собственника',
-            label: 'ФИО собственника',
+            hintText: context.tr('chess_grid_res_enter_owner_name', fallback: 'Введите ФИО собственника'),
+            label: context.tr('chess_grid_res_owner_name', fallback: 'ФИО собственника'),
             hasError: widget.missingFields.contains('owner'),
             onChanged: (value) {
               if (value.trim().isNotEmpty) _edited('owner');
@@ -683,8 +731,8 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
         ),
         const SizedBox(height: 8),
         _dropdown(
-          label: 'Пол',
-          hint: 'Выберите пол',
+          label: context.tr('chess_grid_res_gender', fallback: 'Пол'),
+          hint: context.tr('chess_grid_res_select_gender', fallback: 'Выберите пол'),
           items: _genders,
           selectedKey: _gender,
           onChanged: (key) => setState(() => _gender = key),
@@ -694,10 +742,17 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
           'passport',
           CustomTextField(
             controller: _passportController,
-            hintText: 'AA 1234567',
-            label: 'Паспорт (серия и номер)',
-            hasError: widget.missingFields.contains('passport'),
+            hintText: IdentityDocumentRules.passportHint,
+            label: context.tr('chess_grid_res_passport_series_number', fallback: 'Паспорт (серия и номер)'),
+            hasError: widget.missingFields.contains('passport') ||
+                _passportFormatError != null,
+            errorText: _passportFormatError,
+            keyboardType: TextInputType.visiblePassword,
+            inputFormatters: IdentityDocumentRules.passportFormatters,
             onChanged: (value) {
+              if (_passportFormatError != null) {
+                setState(() => _passportFormatError = null);
+              }
               if (value.trim().isNotEmpty) _edited('passport');
             },
           ),
@@ -705,43 +760,48 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
         const SizedBox(height: 8),
         CustomTextField(
           controller: _issuedByController,
-          hintText: 'Кем выдан паспорт',
-          label: 'Место выдачи',
+          hintText: context.tr('chess_grid_res_issued_by_hint', fallback: 'Кем выдан паспорт'),
+          label: context.tr('chess_grid_res_issue_place', fallback: 'Место выдачи'),
         ),
         const SizedBox(height: 8),
         CustomTextField(
           controller: _innController,
-          hintText: 'Введите ИНН',
-          label: 'ИНН',
+          hintText: context.tr('chess_grid_res_enter_inn', fallback: 'Введите ИНН / ПИНФЛ'),
+          label: context.tr('inn', fallback: 'ИНН'),
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          inputFormatters: IdentityDocumentRules.innFormatters,
+          hasError: _innFormatError != null,
+          errorText: _innFormatError,
+          onChanged: (_) {
+            if (_innFormatError != null) setState(() => _innFormatError = null);
+          },
         ),
         const SizedBox(height: 8),
         CustomTextField(
           controller: _addressController,
-          hintText: 'Введите адрес проживания',
-          label: 'Адрес проживания',
+          hintText: context.tr('chess_grid_res_enter_address', fallback: 'Введите адрес проживания'),
+          label: context.tr('chess_grid_res_address', fallback: 'Адрес проживания'),
         ),
         const SizedBox(height: 8),
         CustomTextFieldDate(
           controller: _issueDateController,
-          label: 'Дата выдачи',
+          label: context.tr('chess_grid_res_issue_date', fallback: 'Дата выдачи'),
         ),
         const SizedBox(height: 8),
         CustomTextFieldDate(
           controller: _expiryDateController,
-          label: 'Срок действия',
+          label: context.tr('chess_grid_res_expiry_date', fallback: 'Срок действия'),
         ),
         const SizedBox(height: 8),
         CustomTextFieldDate(
           controller: _birthDateController,
-          label: 'Дата рождения собственника',
+          label: context.tr('chess_grid_res_owner_birth_date', fallback: 'Дата рождения собственника'),
         ),
         const SizedBox(height: 8),
         CustomTextField(
           controller: _pricePerSqmController,
-          hintText: 'Цена за м²',
-          label: 'Цена за квадрат',
+          hintText: context.tr('chess_grid_price_per_sqm', fallback: 'Цена за м²'),
+          label: context.tr('chess_grid_res_price_per_square', fallback: 'Цена за квадрат'),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           onChanged: (value) {
             setState(() => _priceEdited = true);
@@ -753,14 +813,14 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
         const SizedBox(height: 8),
         CustomTextField(
           controller: _areaController,
-          hintText: 'Из выбранной квартиры',
-          label: 'Общая площадь',
+          hintText: context.tr('chess_grid_res_from_apartment', fallback: 'Из выбранной квартиры'),
+          label: context.tr('chess_grid_total_area', fallback: 'Общая площадь'),
           readOnly: true,
         ),
         const SizedBox(height: 8),
         _dropdown(
-          label: 'Тип сделки',
-          hint: 'Выберите тип сделки',
+          label: context.tr('chess_grid_res_deal_type', fallback: 'Тип сделки'),
+          hint: context.tr('chess_grid_res_select_deal_type', fallback: 'Выберите тип сделки'),
           items: _dealTypes,
           selectedKey: _dealType,
           onChanged: (key) {
@@ -775,7 +835,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
         CustomTextField(
           controller: _sumController,
           hintText: '0',
-          label: 'Сумма',
+          label: context.tr('chess_grid_sum', fallback: 'Сумма'),
           readOnly: true,
         ),
         // Поле валюты в шахматке пока не показываем.
@@ -786,15 +846,15 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
           CustomTextField(
             controller: _barterAmountController,
             hintText: '0',
-            label: 'Оценка бартера',
+            label: context.tr('chess_grid_res_barter_value', fallback: 'Оценка бартера'),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => setState(_recalculate),
           ),
           const SizedBox(height: 8),
           CustomTextField(
             controller: _barterNoteController,
-            hintText: 'Старая квартира, машина',
-            label: 'Что отдают в бартер',
+            hintText: context.tr('chess_grid_res_barter_note_hint', fallback: 'Старая квартира, машина'),
+            label: context.tr('chess_grid_res_barter_note', fallback: 'Что отдают в бартер'),
           ),
         ],
         if (showInstallment) ...[
@@ -802,7 +862,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
           CustomTextField(
             controller: _downPaymentController,
             hintText: '0',
-            label: 'Первоначальный взнос',
+            label: context.tr('chess_grid_down_payment', fallback: 'Первоначальный взнос'),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => setState(_recalculate),
           ),
@@ -811,8 +871,8 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
             'months',
             CustomTextField(
               controller: _monthsController,
-              hintText: 'Введите срок',
-              label: 'Срок рассрочки',
+              hintText: context.tr('chess_grid_res_enter_term', fallback: 'Введите срок'),
+              label: context.tr('chess_grid_installment_period', fallback: 'Срок рассрочки'),
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               hasError: widget.missingFields.contains('months'),
@@ -826,14 +886,14 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
           CustomTextField(
             controller: _installmentSumController,
             hintText: '0',
-            label: 'Сумма рассрочки',
+            label: context.tr('chess_grid_res_installment_sum', fallback: 'Сумма рассрочки'),
             readOnly: true,
           ),
           const SizedBox(height: 8),
           CustomTextField(
             controller: _monthlyController,
             hintText: '0',
-            label: 'Ежемесячная оплата',
+            label: context.tr('chess_grid_res_monthly_payment', fallback: 'Ежемесячная оплата'),
             readOnly: true,
           ),
           const SizedBox(height: 8),
@@ -841,7 +901,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
             'firstPayment',
             CustomTextFieldDate(
               controller: _firstPaymentController,
-              label: 'Дата первого платежа',
+              label: context.tr('chess_grid_res_first_payment_date', fallback: 'Дата первого платежа'),
               hasError: widget.missingFields.contains('firstPayment'),
               onDateSelected: (_) => _edited('firstPayment'),
             ),
@@ -869,6 +929,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
         Text(
           label,
           style: context.appTextStyles.bodyMd.copyWith(
+            fontSize: 16,
             fontWeight: FontWeight.w500,
             color: colors.textPrimary,
           ),
@@ -881,8 +942,8 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
           excludeSelected: false,
           canClear: false,
           overlayHeight: 280,
-          searchHintText: 'Поиск',
-          noResultFoundText: 'Ничего не найдено',
+          searchHintText: context.tr('chess_grid_search', fallback: 'Поиск'),
+          noResultFoundText: context.tr('chess_grid_nothing_found', fallback: 'Ничего не найдено'),
           listItemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           closedHeaderPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           decoration: AppFieldStyle.dropdownDecoration(context),
@@ -890,7 +951,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
             item.title,
             style: TextStyle(
               color: colors.textPrimary,
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w500,
               fontFamily: 'Gilroy',
             ),
@@ -898,7 +959,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
           headerBuilder: (context, selectedItem, enabled) => Text(
             selectedItem.title,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w500,
               fontFamily: 'Gilroy',
               color: colors.textPrimary,
@@ -907,7 +968,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
           hintBuilder: (context, hintText, enabled) => Text(
             hint,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w500,
               fontFamily: 'Gilroy',
               color: colors.textSecondary,
@@ -942,8 +1003,9 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Тип валюты',
+          context.tr('chess_grid_res_currency_type', fallback: 'Тип валюты'),
           style: context.appTextStyles.bodyMd.copyWith(
+            fontSize: 16,
             fontWeight: FontWeight.w500,
             color: colors.textPrimary,
           ),
@@ -959,10 +1021,10 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
               border: Border.all(color: colors.borderSubtle),
             ),
             child: Text(
-              'Загрузка...',
+              context.tr('loading', fallback: 'Загрузка...'),
               style: TextStyle(
                 fontFamily: 'Gilroy',
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
                 color: colors.textSecondary,
               ),
@@ -977,8 +1039,8 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
             excludeSelected: false,
             canClear: false,
             overlayHeight: 280,
-            searchHintText: 'Поиск',
-            noResultFoundText: 'Ничего не найдено',
+            searchHintText: context.tr('chess_grid_search', fallback: 'Поиск'),
+            noResultFoundText: context.tr('chess_grid_nothing_found', fallback: 'Ничего не найдено'),
             listItemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             closedHeaderPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             decoration: AppFieldStyle.dropdownDecoration(
@@ -989,7 +1051,7 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
               title(item),
               style: TextStyle(
                 color: colors.textPrimary,
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
                 fontFamily: 'Gilroy',
               ),
@@ -997,16 +1059,16 @@ class ResidentialDealFieldsState extends State<ResidentialDealFields> {
             headerBuilder: (context, selectedItem, enabled) => Text(
               title(selectedItem),
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
                 fontFamily: 'Gilroy',
                 color: colors.textPrimary,
               ),
             ),
             hintBuilder: (context, hint, enabled) => Text(
-              'Выберите валюту',
+              context.tr('select_currency', fallback: 'Выберите валюту'),
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
                 fontFamily: 'Gilroy',
                 color: colors.textSecondary,

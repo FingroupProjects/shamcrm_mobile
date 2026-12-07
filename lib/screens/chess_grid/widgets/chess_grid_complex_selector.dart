@@ -2,6 +2,7 @@ import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 
 /// Horizontal scrollable selector for residential complexes.
@@ -127,7 +128,7 @@ class _ComplexCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${complex.buildings.length} ${AppLocalizations.of(context)!.translate('chess_grid_building').toLowerCase()} · $totalApts кв.',
+              '${complex.buildings.length} ${AppLocalizations.of(context)!.translate('chess_grid_building').toLowerCase()} · $totalApts ${context.tr('chess_grid_misc_apt_short', fallback: 'кв.')}',
               style: TextStyle(
                 fontFamily: 'Golos',
                 fontWeight: FontWeight.w500,

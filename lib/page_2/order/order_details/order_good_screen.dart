@@ -170,7 +170,7 @@ class _OrderGoodsState extends State<OrderGoodsScreen> {
     if (correctGoodId == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Ошибка: Не удалось определить ID товара'),
+          content: Text(AppLocalizations.of(context)!.translate('error_no_good_id')),
           backgroundColor: colors.error,
         ),
       );

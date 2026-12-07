@@ -1,3 +1,5 @@
+import 'package:crm_task_manager/widgets/document_viewer_screen.dart';
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'dart:io';
@@ -9,7 +11,6 @@ import 'package:crm_task_manager/custom_widget/app_bar_shell.dart';
 import 'package:crm_task_manager/custom_widget/app_field_style.dart';
 import 'package:crm_task_manager/models/lead/lead_list_model.dart';
 import 'package:crm_task_manager/models/page_2/order_card.dart';
-import 'package:crm_task_manager/screens/chess_grid/services/contract_pdf.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_details/lead_with_manager.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
 import 'package:crm_task_manager/custom_widget/file_picker_dialog.dart';
@@ -18,11 +19,9 @@ import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 class ChessPaymentsPage extends StatelessWidget {
   const ChessPaymentsPage({super.key});
@@ -66,7 +65,7 @@ class ChessPaymentsPage extends StatelessWidget {
             borderColor: subtleBorder,
             child: Center(
               child: Text(
-                'Отчет',
+                context.tr('chess_grid_pay_report', fallback: 'Отчет'),
                 style: TextStyle(
                   fontFamily: 'Gilroy',
                   fontWeight: FontWeight.w700,
@@ -138,7 +137,7 @@ class _ChessPaymentsViewState extends State<ChessPaymentsView> {
             children: [
               Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Golos', color: colors.textSecondary)),
               const SizedBox(height: 12),
-              TextButton(onPressed: _load, child: const Text('Повторить')),
+              TextButton(onPressed: _load, child: Text(context.tr('chess_grid_pay_retry', fallback: 'Повторить'))),
             ],
           ),
         ),
@@ -149,7 +148,7 @@ class _ChessPaymentsViewState extends State<ChessPaymentsView> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'Платежей пока нет\nОни появятся, когда сделка оформлена в рассрочку',
+            context.tr('chess_grid_pay_empty', fallback: 'Платежей пока нет\nОни появятся, когда сделка оформлена в рассрочку'),
             textAlign: TextAlign.center,
             style: TextStyle(fontFamily: 'Gilroy', fontSize: 14, height: 1.4, color: colors.textSecondary),
           ),
@@ -201,7 +200,7 @@ class _ChessPaymentsViewState extends State<ChessPaymentsView> {
       if (!mounted) return;
       Navigator.of(context, rootNavigator: true).pop();
       if (error != null) {
-        showCustomSnackBar(context: context, message: error.toString().replaceFirst('Exception: ', ''), isSuccess: false);
+        showCustomSnackBar(context: context, message: chessErrorText(context, error), isSuccess: false);
         return;
       }
       data ??= _buildFallbackInstallment(orderId: orderId, item: item);
@@ -273,24 +272,24 @@ class _PaymentsOverview extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _kpiRow(
-            _kpi(colors, 'Общая задолженность', _money(totalDebt), colors.textPrimary),
-            _kpi(colors, 'Просроченная задолженность', _money(totalOverdue), totalOverdue > 0 ? colors.error : colors.textPrimary),
+            _kpi(colors, context.tr('chess_grid_pay_kpi_total_debt', fallback: 'Общая задолженность'), _money(totalDebt), colors.textPrimary),
+            _kpi(colors, context.tr('chess_grid_pay_kpi_overdue_debt', fallback: 'Просроченная задолженность'), _money(totalOverdue), totalOverdue > 0 ? colors.error : colors.textPrimary),
           ),
           const SizedBox(height: 8),
           _kpiRow(
-            _kpi(colors, 'Ожидается за период', '—', colors.textSecondary, caption: 'план'),
+            _kpi(colors, context.tr('chess_grid_pay_kpi_expected', fallback: 'Ожидается за период'), '—', colors.textSecondary, caption: context.tr('chess_grid_pay_kpi_plan', fallback: 'план')),
             _kpi(
               colors,
-              'Получено за период',
+              context.tr('chess_grid_pay_kpi_received', fallback: 'Получено за период'),
               totalReceived > 0 ? _money(totalReceived) : '—',
               totalReceived > 0 ? colors.textPrimary : colors.textSecondary,
-              caption: 'факт',
+              caption: context.tr('chess_grid_pay_kpi_fact', fallback: 'факт'),
             ),
           ),
           const SizedBox(height: 8),
           _kpiRow(
-            _kpi(colors, 'Покупателей с просрочкой', '$overdueBuyers', overdueBuyers > 0 ? colors.error : colors.textPrimary),
-            _kpi(colors, 'Платежи за период', '—', colors.textSecondary, caption: 'оплачено / частично / не в срок'),
+            _kpi(colors, context.tr('chess_grid_pay_kpi_overdue_buyers', fallback: 'Покупателей с просрочкой'), '$overdueBuyers', overdueBuyers > 0 ? colors.error : colors.textPrimary),
+            _kpi(colors, context.tr('chess_grid_pay_kpi_payments', fallback: 'Платежи за период'), '—', colors.textSecondary, caption: context.tr('chess_grid_pay_kpi_payments_caption', fallback: 'оплачено / частично / не в срок')),
           ),
           /*
           if (biggest.isNotEmpty) ...[
@@ -326,7 +325,7 @@ class _PaymentsOverview extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: _sectionTitle(colors, 'Сделки')),
+              Expanded(child: _sectionTitle(colors, context.tr('chess_grid_pay_deals', fallback: 'Сделки'))),
               if (onCreate != null) ...[
               const SizedBox(width: 8),
               Material(
@@ -343,7 +342,7 @@ class _PaymentsOverview extends StatelessWidget {
                         Icon(Icons.add_rounded, size: 16, color: colors.buttonPrimaryFg),
                         const SizedBox(width: 4),
                         Text(
-                          'Создать платёж',
+                          context.tr('chess_grid_pay_create_payment', fallback: 'Создать платёж'),
                           style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 12.5, color: colors.buttonPrimaryFg),
                         ),
                       ],
@@ -478,10 +477,10 @@ class _PaymentCard extends StatelessWidget {
     final buyer = _buyerName(item);
     final object = _label(item['object'], '');
     final nextLine = overdue > 0
-        ? 'Просрочено ${_money(overdue)}'
+        ? context.trArgs('chess_grid_pay_overdue_amount', fallback: 'Просрочено {amount}', args: {'amount': _money(overdue)})
         : next == null
-            ? 'Следующего платежа нет'
-            : 'Следующий платёж ${_date(next['date'])} · ${_money(next['amount'])}';
+            ? context.tr('chess_grid_pay_no_next_payment', fallback: 'Следующего платежа нет')
+            : context.trArgs('chess_grid_pay_next_payment', fallback: 'Следующий платёж {date} · {amount}', args: {'date': _date(next['date']), 'amount': _money(next['amount'])});
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
@@ -512,7 +511,7 @@ class _PaymentCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              'Сделка №${item['order_number'] ?? item['order_id'] ?? '—'}',
+                              context.trArgs('chess_grid_pay_deal_no', fallback: 'Сделка №{number}', args: {'number': item['order_number'] ?? item['order_id'] ?? '—'}),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 15.5, color: colors.textPrimary),
@@ -529,7 +528,7 @@ class _PaymentCard extends StatelessWidget {
                         _iconLine(colors, Icons.apartment_outlined, object),
                       ],
                       const SizedBox(height: 4),
-                      _iconLine(colors, Icons.payments_outlined, 'Получено ${_money(item['received'])}'),
+                      _iconLine(colors, Icons.payments_outlined, context.trArgs('chess_grid_pay_received_amount', fallback: 'Получено {amount}', args: {'amount': _money(item['received'])})),
                       const SizedBox(height: 4),
                       _iconLine(colors, overdue > 0 ? Icons.error_outline : Icons.event_outlined, nextLine, danger: overdue > 0),
                       const SizedBox(height: 10),
@@ -547,7 +546,7 @@ class _PaymentCard extends StatelessWidget {
                   child: Row(
                     children: [
                       Text(
-                        'Долг',
+                        context.tr('chess_grid_pay_debt', fallback: 'Долг'),
                         style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary),
                       ),
                       const Spacer(),
@@ -691,42 +690,76 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
   }
 
   Future<void> _downloadClient(List<Map<String, dynamic>> lines) {
+    // Остаток долга = сумма графика минус всё, что внесено
+    // по эту строку включительно (после очередного платежа).
+    final total = lines.fold<double>(0, (sum, l) => sum + _num(l['planned']));
+    var remaining = total;
+    final rows = <List<String>>[];
+    for (var i = 0; i < lines.length; i++) {
+      remaining -= _num(lines[i]['planned']);
+      if (remaining.abs() < 0.005) remaining = 0; // копеечные хвосты
+      rows.add([
+        '${lines[i]['position'] ?? i + 1}',
+        _date(lines[i]['due_date']),
+        _money(lines[i]['planned']),
+        _money(remaining),
+      ]);
+    }
     return _sharePdf(
       kind: 'client',
       filename: 'grafik-$_orderId.pdf',
-      heading: 'График платежей',
+      heading: context.tr('chess_grid_payment_schedule', fallback: 'График платежей'),
       landscape: false,
-      headers: const ['№', 'Дата платежа', 'Сумма платежа'],
-      rows: [
-        for (var i = 0; i < lines.length; i++)
-          [
-            '${lines[i]['position'] ?? i + 1}',
-            _date(lines[i]['due_date']),
-            _money(lines[i]['planned']),
-          ],
+      headers: [
+        '№',
+        context.tr('chess_grid_pay_col_payment_date', fallback: 'Дата платежа'),
+        context.tr('chess_grid_pay_col_payment_amount', fallback: 'Сумма платежа'),
+        context.tr('chess_grid_pay_col_debt_remainder', fallback: 'Остаток долга'),
       ],
+      rows: rows,
+      totalRow: ['', context.tr('chess_grid_pay_total', fallback: 'Итого'), _money(total), _money(remaining)],
+      // Номер и суммы — по правому краю, как в образце
+      alignments: const {
+        0: pw.Alignment.centerRight,
+        2: pw.Alignment.centerRight,
+        3: pw.Alignment.centerRight,
+      },
     );
   }
 
+  /// «История операций → Скачать»: график платежей по договору —
+  /// шапка с реквизитами сделки, таблица и строка «Итого».
   Future<void> _downloadFull(
     Map<String, dynamic> down,
     List<Map<String, dynamic>> lines,
     List<Map<String, dynamic>> payments,
   ) {
     final obligationId = int.tryParse(down['obligation_id']?.toString() ?? '');
+    final number = '${widget.item['order_number'] ?? _orderId}';
+
     return _sharePdf(
       kind: 'full',
       filename: 'grafik-polnyy-$_orderId.pdf',
-      heading: 'График',
+      heading: context.tr('chess_grid_pay_schedule_short', fallback: 'График'),
       landscape: true,
-      headers: const ['№', 'Дата платежа', 'Начислено', 'Оплачено', 'Остаток', 'Последний платёж', 'Статус', 'Просрочка'],
+      headers: [
+        '№',
+        context.tr('chess_grid_pay_col_planned_date', fallback: 'Плановая дата'),
+        context.tr('chess_grid_pay_col_by_schedule', fallback: 'По графику'),
+        context.tr('chess_grid_pay_col_paid', fallback: 'Оплачено'),
+        context.tr('chess_grid_pay_col_remainder', fallback: 'Остаток'),
+        context.tr('chess_grid_pay_col_last_payment', fallback: 'Последняя оплата'),
+        context.tr('chess_grid_status', fallback: 'Статус'),
+        context.tr('chess_grid_pay_col_overdue', fallback: 'Просрочка'),
+      ],
+      headerBuilder: (fontBold) => _dealDocHeader(fontBold, context.trArgs('chess_grid_pay_schedule_by_contract', fallback: 'График платежей по договору № {number}', args: {'number': number})),
       rows: [
         [
-          'Взнос',
-          '—',
-          _money(down['planned']),
-          _money(down['paid']),
-          _money(down['remainder']),
+          context.tr('chess_grid_pay_down_short', fallback: 'Взнос'),
+          '-',
+          _money2(_num(down['planned'])),
+          _money2(_num(down['paid'])),
+          _money2(_num(down['remainder'])),
           _lastAllocated(payments, down: true, obligationId: obligationId),
           _pdfLineStatus(down),
           _overdueLabel(down['overdue_days']),
@@ -735,15 +768,110 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
           [
             '${lines[i]['position'] ?? i + 1}',
             _date(lines[i]['due_date']),
-            _money(lines[i]['planned']),
-            _money(lines[i]['paid']),
-            _money(lines[i]['remainder']),
+            _money2(_num(lines[i]['planned'])),
+            _money2(_num(lines[i]['paid'])),
+            _money2(_num(lines[i]['remainder'])),
             _lastAllocated(payments, lineId: int.tryParse(lines[i]['id']?.toString() ?? '')),
             _pdfLineStatus(lines[i]),
             _overdueLabel(lines[i]['overdue_days']),
           ],
       ],
+      totalRow: [
+        context.tr('chess_grid_pay_total', fallback: 'Итого'),
+        '',
+        _money2(_sumWithDown(down, lines, 'planned')),
+        _money2(_sumWithDown(down, lines, 'paid')),
+        _money2(_sumWithDown(down, lines, 'remainder')),
+        '',
+        '',
+        '',
+      ],
+      alignments: const {
+        0: pw.Alignment.center,
+        2: pw.Alignment.centerRight,
+        3: pw.Alignment.centerRight,
+        4: pw.Alignment.centerRight,
+        6: pw.Alignment.center,
+        7: pw.Alignment.center,
+      },
     );
+  }
+
+  /// Шапка документов сделки (график по договору, договор):
+  /// заголовок, дата формирования и реквизиты сделки в две колонки.
+  List<pw.Widget> _dealDocHeader(
+    pw.Font fontBold,
+    String title, {
+    // В договоре номер уже в заголовке «Договор № …» — второй раз не пишем
+    bool showContractNumber = true,
+  }) {
+    final data = _data ?? _buildFallbackInstallment(orderId: _orderId, item: widget.item);
+    final number = '${widget.item['order_number'] ?? _orderId}';
+    final buyer = _buyerName(widget.item);
+    final object = _label(data['object'] ?? widget.item['object'], '—');
+    final totalAmount = _num(data['total_amount'] ?? widget.item['total_amount']);
+    final paidAmount = _num(data['received'] ?? widget.item['received']);
+    final debtAmount = _num(data['debt'] ?? widget.item['debt']);
+    final today = DateFormat('dd.MM.yyyy').format(DateTime.now());
+
+    pw.Widget info(String label, String value) => pw.Padding(
+          padding: const pw.EdgeInsets.only(bottom: 6),
+          child: pw.RichText(
+            text: pw.TextSpan(children: [
+              pw.TextSpan(text: '$label ', style: pw.TextStyle(font: fontBold, fontSize: 11)),
+              pw.TextSpan(text: value, style: const pw.TextStyle(fontSize: 11)),
+            ]),
+          ),
+        );
+
+    return [
+      pw.Center(
+        child: pw.Text(title, style: pw.TextStyle(font: fontBold, fontSize: 18)),
+      ),
+      pw.SizedBox(height: 4),
+      pw.Center(
+        child: pw.Text(
+          context.trArgs('chess_grid_pay_generated_at', fallback: 'Дата формирования: {date}', args: {'date': today}),
+          style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+        ),
+      ),
+      pw.SizedBox(height: 16),
+      pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Expanded(
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                info(context.tr('chess_grid_pay_buyer_colon', fallback: 'Покупатель:'), buyer),
+                info(context.tr('chess_grid_pay_deal_total_colon', fallback: 'Общая сумма сделки:'), _money2(totalAmount)),
+                info(context.tr('chess_grid_pay_debt_remainder_colon', fallback: 'Остаток задолженности:'), _money2(debtAmount)),
+              ],
+            ),
+          ),
+          pw.Expanded(
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                info(context.tr('chess_grid_pay_object_colon', fallback: 'Объект:'), object),
+                info(context.tr('chess_grid_pay_paid_colon', fallback: 'Оплачено:'), _money2(paidAmount)),
+                if (showContractNumber) info(context.tr('chess_grid_pay_contract_no_colon', fallback: 'Договор №:'), number),
+              ],
+            ),
+          ),
+        ],
+      ),
+      pw.SizedBox(height: 10),
+    ];
+  }
+
+  /// Сумма поля по взносу и всем строкам графика (для строки «Итого»).
+  double _sumWithDown(
+    Map<String, dynamic> down,
+    List<Map<String, dynamic>> lines,
+    String key,
+  ) {
+    return lines.fold<double>(_num(down[key]), (sum, l) => sum + _num(l[key]));
   }
 
   Future<void> _sharePdf({
@@ -753,42 +881,79 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
     required bool landscape,
     required List<String> headers,
     required List<List<String>> rows,
+    // Строка «Итого» внизу таблицы (жирным)
+    List<String>? totalRow,
+    // Выравнивание колонок (индекс → выравнивание)
+    Map<int, pw.Alignment>? alignments,
+    // Своя шапка документа вместо «Сделка №… / покупатель · объект / заголовок»
+    List<pw.Widget> Function(pw.Font fontBold)? headerBuilder,
   }) async {
     setState(() => _downloading = kind);
+    final title = context.trArgs('chess_grid_pay_deal_no', fallback: 'Сделка №{number}', args: {'number': widget.item['order_number'] ?? _orderId});
+    final emptyRowsText = context.tr('chess_grid_pay_no_schedule_rows', fallback: 'Строк графика пока нет');
     try {
       final regular = await rootBundle.load('assets/fonts/Gilroy-Regular.ttf');
       final bold = await rootBundle.load('assets/fonts/Gilroy-Bold.ttf');
       final font = pw.Font.ttf(regular);
       final fontBold = pw.Font.ttf(bold);
       final doc = pw.Document();
-      final title = 'Сделка №${widget.item['order_number'] ?? _orderId}';
       doc.addPage(
         pw.MultiPage(
           pageFormat: landscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
           theme: pw.ThemeData.withFont(base: font, bold: fontBold),
           build: (context) => [
-            pw.Text(title, style: pw.TextStyle(font: fontBold, fontSize: 16)),
-            pw.SizedBox(height: 4),
-            pw.Text('${_buyerName(widget.item)} · ${_label(widget.item['object'], '—')}', style: const pw.TextStyle(fontSize: 11)),
-            pw.SizedBox(height: 12),
-            pw.Text(heading, style: pw.TextStyle(font: fontBold, fontSize: 13)),
-            pw.SizedBox(height: 8),
+            if (headerBuilder != null)
+              ...headerBuilder(fontBold)
+            else ...[
+              pw.Text(title, style: pw.TextStyle(font: fontBold, fontSize: 16)),
+              pw.SizedBox(height: 4),
+              pw.Text('${_buyerName(widget.item)} · ${_label(widget.item['object'], '—')}', style: const pw.TextStyle(fontSize: 11)),
+              pw.SizedBox(height: 12),
+              pw.Text(heading, style: pw.TextStyle(font: fontBold, fontSize: 13)),
+              pw.SizedBox(height: 8),
+            ],
             if (rows.isEmpty)
-              pw.Text('Строк графика пока нет', style: const pw.TextStyle(fontSize: 11))
+              pw.Text(emptyRowsText, style: const pw.TextStyle(fontSize: 11))
             else
               pw.TableHelper.fromTextArray(
                 headerStyle: pw.TextStyle(font: fontBold, fontSize: landscape ? 8 : 10),
                 cellStyle: pw.TextStyle(fontSize: landscape ? 8 : 10),
                 headers: headers,
-                data: rows,
+                cellAlignments: alignments,
+                headerAlignments: alignments,
+                data: [
+                  ...rows,
+                  if (totalRow != null) totalRow,
+                ],
+                // Последняя строка — «Итого»: жирный шрифт и серый фон.
+                // rowNum: 0 — заголовок, данные с 1.
+                textStyleBuilder: totalRow == null
+                    ? null
+                    : (index, data, rowNum) => rowNum == rows.length + 1
+                        ? pw.TextStyle(font: fontBold, fontSize: landscape ? 8 : 10)
+                        : null,
+                cellDecoration: totalRow == null
+                    ? null
+                    : (index, data, rowNum) => rowNum == rows.length + 1
+                        ? const pw.BoxDecoration(color: PdfColors.grey200)
+                        : const pw.BoxDecoration(),
               ),
           ],
         ),
       );
-      await Printing.sharePdf(bytes: await doc.save(), filename: filename);
+      final bytes = await doc.save();
+      if (!mounted) return;
+      // Сначала просмотр в приложении, «Поделиться/Сохранить» — оттуда
+      await DocumentViewer.openPdfBytes(context, bytes: bytes, fileName: filename);
     } catch (e) {
       if (mounted) {
-        showCustomSnackBar(context: context, message: 'Не удалось скачать график', isSuccess: false);
+        showCustomSnackBar(
+          context: context,
+          message: kind == 'contract'
+              ? context.tr('chess_grid_pay_err_open_contract', fallback: 'Не удалось открыть договор')
+              : context.tr('chess_grid_pay_err_download_schedule', fallback: 'Не удалось скачать график'),
+          isSuccess: false,
+        );
       }
     } finally {
       if (mounted) setState(() => _downloading = null);
@@ -868,13 +1033,13 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Сделка №$number${buyer == '—' ? '' : ': $buyer'}',
+                        '${context.trArgs('chess_grid_pay_deal_no', fallback: 'Сделка №{number}', args: {'number': number})}${buyer == '—' ? '' : ': $buyer'}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w800, fontSize: 16.5, color: colors.textPrimary),
                       ),
                       Text(
-                        _label(widget.item['object'], 'Объект не указан'),
+                        _label(widget.item['object'], context.tr('chess_grid_pay_object_not_set', fallback: 'Объект не указан')),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w500, color: colors.textSecondary),
@@ -896,7 +1061,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
                 : _error != null
                     ? Center(child: Text(_error!, style: TextStyle(fontFamily: 'Golos', color: colors.textSecondary)))
                     : data == null
-                        ? Center(child: Text('Графика нет', style: TextStyle(fontFamily: 'Golos', color: colors.textSecondary)))
+                        ? Center(child: Text(context.tr('chess_grid_pay_no_schedule', fallback: 'Графика нет'), style: TextStyle(fontFamily: 'Golos', color: colors.textSecondary)))
                         : ListView(
                             padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                             children: [
@@ -912,7 +1077,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
                               if (payments.where((payment) => payment['status']?.toString() == 'draft').isNotEmpty) ...[
                                 const SizedBox(height: 8),
                                 Text(
-                                  'Ждут подтверждения: ${payments.where((payment) => payment['status']?.toString() == 'draft').length}. До подтверждения они не входят в оплаченное.',
+                                  context.trArgs('chess_grid_pay_drafts_pending', fallback: 'Ждут подтверждения: {count}. До подтверждения они не входят в оплаченное.', args: {'count': payments.where((payment) => payment['status']?.toString() == 'draft').length}),
                                   style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, height: 1.3, color: colors.textSecondary),
                                 ),
                               ],
@@ -921,7 +1086,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      'История операций',
+                                      context.tr('chess_grid_pay_history', fallback: 'История операций'),
                                       style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary),
                                     ),
                                   ),
@@ -929,7 +1094,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
                                     onPressed: _downloading != null ? null : () => _downloadFull(down, lines, payments),
                                     icon: Icon(Icons.download_rounded, size: 16, color: colors.buttonPrimaryBg),
                                     label: Text(
-                                      _downloading == 'full' ? 'Готовим…' : 'Скачать',
+                                      _downloading == 'full' ? context.tr('chess_grid_pay_preparing', fallback: 'Готовим…') : context.tr('chess_grid_pay_download', fallback: 'Скачать'),
                                       style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 13, color: colors.buttonPrimaryBg),
                                     ),
                                   ),
@@ -947,34 +1112,24 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
 
   Widget _metrics(dynamic colors, Map<String, dynamic> data, Map<String, dynamic> down) {
     final total = _num(data['total_amount'] ?? widget.item['total_amount']);
-    final barter = _num(data['barter_amount'] ?? widget.item['barter_amount']);
-    final cash = (total - barter).clamp(0, double.infinity);
     final next = data['next_payment'] is Map ? data['next_payment'] as Map : widget.item['next_payment'] is Map ? widget.item['next_payment'] as Map : null;
     final refunds = _refunds(data['payments']);
-    final penalty = _firstNum(data, const ['penalty_due', 'penalty_amount', 'penalties', 'penalty']);
     final lines = (data['lines'] as List?)?.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() ?? const <Map<String, dynamic>>[];
     final isInstallment = _isInstallment(data, lines);
     final cards = isInstallment
         ? [
-            _metric(colors, 'Стоимость сделки', _money(total), 'Сумма сделки'),
-            _metric(colors, 'Первоначальный взнос', _money(down['planned']), 'получено ${_money(down['paid'])}, ${_lineStatus(down['status']?.toString()).toLowerCase()}'),
-            _metric(colors, 'Бартер', barter > 0 ? _money(barter) : '—', barter > 0 ? _label(data['barter_note'], 'учтён в сумме') : 'не применяется'),
-            _metric(colors, 'К оплате деньгами', _money(cash), 'в графике рассрочки: ${_money(data['schedule_amount'] ?? widget.item['schedule_amount'])}'),
-            _metric(colors, 'Оплачено', _money(data['received'] ?? widget.item['received']), 'возвраты: ${_money(refunds)}'),
-            _metric(colors, 'Остаток долга', _money(data['debt'] ?? widget.item['debt']), _dealStatus(data['settlement_status']?.toString() ?? widget.item['settlement_status']?.toString())),
-            _metric(colors, 'Просрочено', _money(data['overdue_amount'] ?? widget.item['overdue_amount']), _num(data['overdue_amount'] ?? widget.item['overdue_amount']) > 0 ? 'есть просрочка' : 'просрочек нет', danger: _num(data['overdue_amount'] ?? widget.item['overdue_amount']) > 0),
-            _metric(colors, 'Ближайший платёж', next == null ? '—' : _money(next['amount']), next == null ? 'нет' : 'на ${_date(next['date'])}'),
-            _metric(colors, 'Пени к оплате', _money(penalty), penalty > 0 ? 'начислено' : 'начислений нет'),
+            _metric(colors, context.tr('chess_grid_pay_deal_cost', fallback: 'Стоимость сделки'), _money(total), context.tr('chess_grid_pay_deal_sum', fallback: 'Сумма сделки')),
+            _metric(colors, context.tr('chess_grid_down_payment', fallback: 'Первоначальный взнос'), _money(down['planned']), context.trArgs('chess_grid_pay_received_status', fallback: 'получено {amount}, {status}', args: {'amount': _money(down['paid']), 'status': _lineStatus(down['status']?.toString()).toLowerCase()})),
+            _metric(colors, context.tr('chess_grid_pay_paid', fallback: 'Оплачено'), _money(data['received'] ?? widget.item['received']), context.trArgs('chess_grid_pay_refunds', fallback: 'возвраты: {amount}', args: {'amount': _money(refunds)})),
+            _metric(colors, context.tr('chess_grid_pay_col_debt_remainder', fallback: 'Остаток долга'), _money(data['debt'] ?? widget.item['debt']), _dealStatus(data['settlement_status']?.toString() ?? widget.item['settlement_status']?.toString())),
+            _metric(colors, context.tr('chess_grid_pay_overdue', fallback: 'Просрочено'), _money(data['overdue_amount'] ?? widget.item['overdue_amount']), _num(data['overdue_amount'] ?? widget.item['overdue_amount']) > 0 ? context.tr('chess_grid_pay_has_overdue', fallback: 'есть просрочка') : context.tr('chess_grid_pay_no_overdue', fallback: 'просрочек нет'), danger: _num(data['overdue_amount'] ?? widget.item['overdue_amount']) > 0),
+            _metric(colors, context.tr('chess_grid_pay_nearest_payment', fallback: 'Ближайший платёж'), next == null ? '—' : _money(next['amount']), next == null ? context.tr('chess_grid_pay_none', fallback: 'нет') : context.trArgs('chess_grid_pay_on_date', fallback: 'на {date}', args: {'date': _date(next['date'])})),
           ]
         : [
-            _metric(colors, 'Стоимость сделки', _money(total), 'Сумма сделки'),
-            _metric(colors, 'Оплачено', _money(data['received'] ?? widget.item['received']), 'возвраты: ${_money(refunds)}'),
-            _metric(colors, 'Остаток долга', _money(data['debt'] ?? widget.item['debt']), _dealStatus(data['settlement_status']?.toString() ?? widget.item['settlement_status']?.toString())),
-            if (barter > 0)
-              _metric(colors, 'Бартер', _money(barter), _label(data['barter_note'], 'учтён в сумме')),
-            _metric(colors, 'Просрочено', _money(data['overdue_amount'] ?? widget.item['overdue_amount']), _num(data['overdue_amount'] ?? widget.item['overdue_amount']) > 0 ? 'есть просрочка' : 'просрочек нет', danger: _num(data['overdue_amount'] ?? widget.item['overdue_amount']) > 0),
-            if (penalty > 0)
-              _metric(colors, 'Пени к оплате', _money(penalty), 'начислено'),
+            _metric(colors, context.tr('chess_grid_pay_deal_cost', fallback: 'Стоимость сделки'), _money(total), context.tr('chess_grid_pay_deal_sum', fallback: 'Сумма сделки')),
+            _metric(colors, context.tr('chess_grid_pay_paid', fallback: 'Оплачено'), _money(data['received'] ?? widget.item['received']), context.trArgs('chess_grid_pay_refunds', fallback: 'возвраты: {amount}', args: {'amount': _money(refunds)})),
+            _metric(colors, context.tr('chess_grid_pay_col_debt_remainder', fallback: 'Остаток долга'), _money(data['debt'] ?? widget.item['debt']), _dealStatus(data['settlement_status']?.toString() ?? widget.item['settlement_status']?.toString())),
+            _metric(colors, context.tr('chess_grid_pay_overdue', fallback: 'Просрочено'), _money(data['overdue_amount'] ?? widget.item['overdue_amount']), _num(data['overdue_amount'] ?? widget.item['overdue_amount']) > 0 ? context.tr('chess_grid_pay_has_overdue', fallback: 'есть просрочка') : context.tr('chess_grid_pay_no_overdue', fallback: 'просрочек нет'), danger: _num(data['overdue_amount'] ?? widget.item['overdue_amount']) > 0),
           ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1022,7 +1177,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Договор', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary)),
+          Text(context.tr('chess_grid_pay_contract', fallback: 'Договор'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary)),
           const SizedBox(height: 8),
           if (_contractsError != null)
             Text(_contractsError!, style: TextStyle(fontFamily: 'Gilroy', fontSize: 12.5, color: colors.textSecondary))
@@ -1036,8 +1191,8 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
   }
 
   Widget _contractRow(dynamic colors, Map<String, dynamic> item) {
-    final number = _label(item['number'], 'без номера');
-    final type = _label(item['document_type_label'], 'Документ');
+    final number = _label(item['number'], context.tr('chess_grid_pay_no_number', fallback: 'без номера'));
+    final type = _label(item['document_type_label'], context.tr('chess_grid_pay_document', fallback: 'Документ'));
     final status = _label(item['status_label'], '');
     final date = _date(item['contract_date']);
     final hasFile = item['has_file'] == true || item['has_file'] == 1;
@@ -1054,7 +1209,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
           ),
           const SizedBox(height: 2),
           Text(
-            [type, '№ $number', date == '—' ? '' : date, status, current ? '' : 'старая версия'].where((part) => part.isNotEmpty).join(' · '),
+            [type, '№ $number', date == '—' ? '' : date, status, current ? '' : context.tr('chess_grid_pay_old_version', fallback: 'старая версия')].where((part) => part.isNotEmpty).join(' · '),
             style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, color: colors.textSecondary),
           ),
           if (hasFile || hasScan) ...[
@@ -1062,8 +1217,8 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
             Wrap(
               spacing: 8,
               children: [
-                if (hasFile) _historyAction(colors, 'Файл', () => _openContract(item, scan: false)),
-                if (hasScan) _historyAction(colors, 'Скан', () => _openContract(item, scan: true)),
+                if (hasFile) _historyAction(colors, context.tr('chess_grid_pay_file', fallback: 'Файл'), () => _openContract(item, scan: false)),
+                if (hasScan) _historyAction(colors, context.tr('chess_grid_pay_scan', fallback: 'Скан'), () => _openContract(item, scan: true)),
               ],
             ),
           ],
@@ -1087,7 +1242,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Договор рассрочки', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 13.5, color: colors.textPrimary)),
+                    Text(context.tr('chess_grid_pay_installment_contract', fallback: 'Договор рассрочки'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 13.5, color: colors.textPrimary)),
                     const SizedBox(height: 2),
                     Text('№ $number', style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, color: colors.textSecondary)),
                   ],
@@ -1103,125 +1258,65 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
     );
   }
 
+  /// «Договор рассрочки»: та же шапка, что у «Графика платежей по договору»,
+  /// заголовок «Договор № …» и своя таблица (№, дата, сумма, статус, «Итого»).
   Future<void> _openInstallmentContract() async {
     final data = _data;
     if (data == null) return;
     setState(() => _openingInstallmentContract = true);
     try {
-      final down = data['down_payment'] is Map ? Map<String, dynamic>.from(data['down_payment'] as Map) : <String, dynamic>{};
       final lines = (data['lines'] as List?)?.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() ?? <Map<String, dynamic>>[];
-      final apartment = data['apartment'] is Map ? Map<String, dynamic>.from(data['apartment'] as Map) : <String, dynamic>{};
-      final complex = data['residential_complex'] is Map ? Map<String, dynamic>.from(data['residential_complex'] as Map) : <String, dynamic>{};
-      final building = data['building'] is Map ? Map<String, dynamic>.from(data['building'] as Map) : <String, dynamic>{};
-      final buyer = _buyerName(widget.item);
       final number = '${widget.item['order_number'] ?? _orderId}';
-      final apartmentName = _label(apartment['name'] ?? data['object'] ?? widget.item['object'], '—');
-      final floor = apartment['floor'] == null ? '—' : '${apartment['floor']}';
-      final area = apartment['total_area'] == null ? '—' : _money(apartment['total_area']);
-      final total = _money(data['total_amount']);
-      final downPayment = _money(down['planned']);
-      final remainder = _money(data['debt']);
-      final today = DateFormat('dd.MM.yyyy').format(DateTime.now());
-      final values = <String, String>{
-        'ФИО_покупателя': buyer,
-        'buyer_name': buyer,
-        'Паспортные_данные': '—',
-        'buyer_passport': '—',
-        'Адрес_покупателя': _label(complex['address'], '—'),
-        'buyer_address': _label(complex['address'], '—'),
-        'Телефон_покупателя': '—',
-        'buyer_phone': '—',
-        'Номер_квартиры': apartmentName,
-        'apartment_number': apartmentName,
-        'Площадь': area,
-        'apartment_area': area,
-        'Этаж': floor,
-        'apartment_floor': floor,
-        'Итоговая_сумма': total,
-        'total_amount': total,
-        'Первоначальный_взнос': downPayment,
-        'down_payment': downPayment,
-        'Остаток': remainder,
-        'remainder': remainder,
-        'Директор': '—',
-        'company_director': '—',
-        'Название_компании': _label(complex['name'], '—'),
-        'company_name': _label(complex['name'], '—'),
-        'Номер_договора': number,
-        'contract_number': number,
-        'Дата_договора': today,
-        'contract_date': today,
-        'График_платежей': contractScheduleToken,
-        'payment_schedule': contractScheduleToken,
-      };
-      final template = await _installmentTemplate();
-      final fallback = [
-        'Покупатель: $buyer',
-        'ЖК: ${_label(complex['name'], '—')}',
-        'Корпус: ${_label(building['name'], '—')}',
-        'Квартира: $apartmentName, этаж $floor, площадь $area',
-        'Сумма: $total',
-        'Взнос: $downPayment, остаток: $remainder',
-        'Договор №$number от $today',
-      ].join('\n');
-      final bytes = await buildContractPdf(
-        body: fillContractTemplate(template?['body']?.toString().trim().isNotEmpty == true ? template!['body'].toString() : fallback, values),
-        scheduleRows: [
+      await _sharePdf(
+        kind: 'contract',
+        filename: 'dogovor-№$number.pdf',
+        heading: context.tr('chess_grid_pay_contract', fallback: 'Договор'),
+        landscape: false,
+        headerBuilder: (fontBold) => _dealDocHeader(fontBold, context.trArgs('chess_grid_pay_contract_no', fallback: 'Договор № {number}', args: {'number': number}), showContractNumber: false),
+        headers: [
+          '№',
+          context.tr('chess_grid_pay_col_payment_date', fallback: 'Дата платежа'),
+          context.tr('chess_grid_pay_col_payment_amount', fallback: 'Сумма платежа'),
+          context.tr('chess_grid_status', fallback: 'Статус'),
+        ],
+        rows: [
           for (var i = 0; i < lines.length; i++)
             [
               '${lines[i]['position'] ?? i + 1}',
               _date(lines[i]['due_date']),
-              _money(lines[i]['planned']),
+              _money2(_num(lines[i]['planned'])),
               _contractLineStatus(lines[i]),
             ],
         ],
+        totalRow: [
+          '',
+          context.tr('chess_grid_pay_total', fallback: 'Итого'),
+          _money2(lines.fold<double>(0, (sum, l) => sum + _num(l['planned']))),
+          '',
+        ],
+        alignments: const {
+          0: pw.Alignment.center,
+          2: pw.Alignment.centerRight,
+          3: pw.Alignment.center,
+        },
       );
-      final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}/dogovor-№$number.pdf');
-      await file.writeAsBytes(bytes, flush: true);
-      await OpenFile.open(file.path);
-    } catch (e) {
-      if (mounted) {
-        showCustomSnackBar(context: context, message: chessErrorText(context, e), isSuccess: false);
-      }
     } finally {
       if (mounted) setState(() => _openingInstallmentContract = false);
-    }
-  }
-
-  Future<Map<String, dynamic>?> _installmentTemplate() async {
-    try {
-      final organizationId = await _api.resolveSelectedOrganizationId();
-      final templates = await _api.getContractTemplates(organizationId);
-      final installment = templates.where((item) => item['document_type']?.toString() == 'installment').toList();
-      if (installment.isEmpty) return null;
-      installment.sort((a, b) {
-        final aSchedule = '${a['body']}'.contains('График_платежей') ? 1 : 0;
-        final bSchedule = '${b['body']}'.contains('График_платежей') ? 1 : 0;
-        final bySchedule = bSchedule.compareTo(aSchedule);
-        if (bySchedule != 0) return bySchedule;
-        final aCount = a['variables'] is List ? (a['variables'] as List).length : 0;
-        final bCount = b['variables'] is List ? (b['variables'] as List).length : 0;
-        return bCount.compareTo(aCount);
-      });
-      return installment.first;
-    } catch (_) {
-      return null;
     }
   }
 
   String _contractLineStatus(Map<String, dynamic> line) {
     switch (line['status']?.toString()) {
       case 'paid':
-        return 'Оплачено';
+        return context.tr('chess_grid_pay_paid', fallback: 'Оплачено');
       case 'partial':
-        return 'Частично';
+        return context.tr('chess_grid_pay_partial', fallback: 'Частично');
       case 'overdue':
-        return 'Просрочено';
+        return context.tr('chess_grid_pay_overdue', fallback: 'Просрочено');
       case 'overpaid':
-        return 'Переплата';
+        return context.tr('chess_grid_pay_overpaid', fallback: 'Переплата');
       default:
-        return 'Ожидается';
+        return context.tr('chess_grid_pay_expected', fallback: 'Ожидается');
     }
   }
 
@@ -1234,7 +1329,8 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       final ext = _fileExt(scan ? item['scan_url'] : item['file_url'], fallback: scan ? 'jpg' : 'pdf');
       final file = File('${directory.path}/contract-$id${scan ? '-scan' : ''}.$ext');
       await file.writeAsBytes(bytes, flush: true);
-      await OpenFile.open(file.path);
+      if (!mounted) return;
+      await DocumentViewer.openFile(context, path: file.path);
     } catch (e) {
       if (!mounted) return;
       showCustomSnackBar(context: context, message: chessErrorText(context, e), isSuccess: false);
@@ -1268,7 +1364,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
         notices.add(_PaymentNotice(
           date: dStr,
           channel: 'CRM',
-          text: 'Просрочен платёж №$pos от $dStr: $sumStr',
+          text: context.trArgs('chess_grid_pay_notice_overdue', fallback: 'Просрочен платёж №{pos} от {date}: {amount}', args: {'pos': pos, 'date': dStr, 'amount': sumStr}),
           isOverdue: true,
         ));
       }
@@ -1286,7 +1382,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
         notices.add(_PaymentNotice(
           date: dStr,
           channel: 'CRM',
-          text: 'Ожидается платёж №$pos от $dStr: $sumStr',
+          text: context.trArgs('chess_grid_pay_notice_expected', fallback: 'Ожидается платёж №{pos} от {date}: {amount}', args: {'pos': pos, 'date': dStr, 'amount': sumStr}),
           isOverdue: false,
         ));
         break;
@@ -1302,7 +1398,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
         notices.add(_PaymentNotice(
           date: dStr,
           channel: 'CRM',
-          text: 'Ожидается платёж от $dStr: ${_money(amount)}',
+          text: context.trArgs('chess_grid_pay_notice_expected_date', fallback: 'Ожидается платёж от {date}: {amount}', args: {'date': dStr, 'amount': _money(amount)}),
           isOverdue: false,
         ));
       }
@@ -1315,7 +1411,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       notices.add(_PaymentNotice(
         date: dStr == '—' ? _date(DateTime.now().toIso8601String()) : dStr,
         channel: 'CRM',
-        text: 'Ожидается первоначальный взнос: $sumStr',
+        text: context.trArgs('chess_grid_pay_notice_down_expected', fallback: 'Ожидается первоначальный взнос: {amount}', args: {'amount': sumStr}),
         isOverdue: false,
       ));
     }
@@ -1330,24 +1426,24 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Уведомления', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary)),
+          Text(context.tr('chess_grid_pay_notices', fallback: 'Уведомления'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary)),
           const SizedBox(height: 10),
           if (notices.isEmpty)
-            Text('Уведомлений пока нет', style: TextStyle(fontFamily: 'Gilroy', fontSize: 12.5, color: colors.textSecondary))
+            Text(context.tr('chess_grid_pay_no_notices', fallback: 'Уведомлений пока нет'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 12.5, color: colors.textSecondary))
           else ...[
             Row(
               children: [
                 SizedBox(
                   width: 85,
-                  child: Text('Дата', style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary)),
+                  child: Text(context.tr('chess_grid_pay_date', fallback: 'Дата'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary)),
                 ),
                 SizedBox(
                   width: 50,
-                  child: Text('Канал', style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary)),
+                  child: Text(context.tr('chess_grid_pay_channel', fallback: 'Канал'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('Текст', style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary)),
+                  child: Text(context.tr('chess_grid_pay_text', fallback: 'Текст'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w600, color: colors.textSecondary)),
                 ),
               ],
             ),
@@ -1400,11 +1496,11 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
       runSpacing: 8,
       children: [
         if (ChessGridController.instance.access.canCreatePayment)
-          _actionButton(colors, 'Добавить платёж', filled: true, onTap: _add),
+          _actionButton(colors, context.tr('chess_grid_pay_add_payment', fallback: 'Добавить платёж'), filled: true, onTap: _add),
         if (_isInstallment(data, lines))
           _actionButton(
             colors,
-            _downloading == 'client' ? 'Готовим…' : 'Скачать график',
+            _downloading == 'client' ? context.tr('chess_grid_pay_preparing', fallback: 'Готовим…') : context.tr('chess_grid_pay_download_schedule', fallback: 'Скачать график'),
             onTap: _downloading != null ? null : () => _downloadClient(lines),
           ),
       ],
@@ -1435,7 +1531,7 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
 
   Widget _historyList(dynamic colors, List<Map<String, dynamic>> payments, List<Map<String, dynamic>> lines) {
     if (payments.isEmpty) {
-      return Text('Операций пока нет', style: TextStyle(fontFamily: 'Gilroy', fontSize: 13, color: colors.textSecondary));
+      return Text(context.tr('chess_grid_pay_no_operations', fallback: 'Операций пока нет'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 13, color: colors.textSecondary));
     }
     final sorted = [...payments]..sort((a, b) => (b['paid_at']?.toString() ?? '').compareTo(a['paid_at']?.toString() ?? ''));
     return Column(
@@ -1466,18 +1562,18 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Expanded(child: Text(refund ? 'Возврат' : 'Платёж', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary))),
+                  Expanded(child: Text(refund ? context.tr('chess_grid_pay_refund', fallback: 'Возврат') : context.tr('chess_grid_pay_payment', fallback: 'Платёж'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14, color: colors.textPrimary))),
                   Text('${refund ? '−' : ''}${_money(payment['amount'])}', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w800, fontSize: 15, color: colors.textPrimary)),
                 ],
               ),
               const SizedBox(height: 8),
-              _historyField(colors, 'Способ', _method(payment['method']?.toString())),
-              _historyField(colors, 'Документ', _label(payment['document_number'], '—')),
-              _historyField(colors, 'Распределение', _allocationText(payment, lines)),
-              _historyField(colors, 'Сотрудники', 'Внёс: $entered${confirmed == '—' ? '' : '\nПодтвердил: $confirmed'}'),
+              _historyField(colors, context.tr('chess_grid_pay_method', fallback: 'Способ'), _method(payment['method']?.toString())),
+              _historyField(colors, context.tr('chess_grid_pay_document', fallback: 'Документ'), _label(payment['document_number'], '—')),
+              _historyField(colors, context.tr('chess_grid_pay_allocation', fallback: 'Распределение'), _allocationText(payment, lines)),
+              _historyField(colors, context.tr('chess_grid_pay_employees', fallback: 'Сотрудники'), '${context.trArgs('chess_grid_pay_entered_by', fallback: 'Внёс: {name}', args: {'name': entered})}${confirmed == '—' ? '' : '\n${context.trArgs('chess_grid_pay_confirmed_by', fallback: 'Подтвердил: {name}', args: {'name': confirmed})}'}'),
               if (status == 'draft' && ChessGridController.instance.access.canConfirmPayment) ...[
                 const SizedBox(height: 8),
-                _historyAction(colors, 'Подтвердить', () => _confirm(payment)),
+                _historyAction(colors, context.tr('chess_grid_pay_confirm', fallback: 'Подтвердить'), () => _confirm(payment)),
               ],
             ],
           ),
@@ -1561,13 +1657,6 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
     return sum;
   }
 
-  double _firstNum(Map data, List<String> keys) {
-    for (final key in keys) {
-      if (data[key] != null) return _num(data[key]);
-    }
-    return 0;
-  }
-
   Future<Map<int, String>> _loadStaff() async {
     try {
       final response = await _api.getAllManager(perPage: 200);
@@ -1602,21 +1691,21 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
   String _allocationText(Map payment, List<Map<String, dynamic>> lines) {
     if (payment['source_payment_id'] != null) {
       final reason = _label(payment['reversal_reason'] ?? payment['comment'], '');
-      return 'К платежу №${payment['source_payment_id']}${reason.isEmpty ? '' : ': $reason'}';
+      return '${context.trArgs('chess_grid_pay_refund_to', fallback: 'К платежу №{number}', args: {'number': payment['source_payment_id']})}${reason.isEmpty ? '' : ': $reason'}';
     }
     final allocs = payment['allocations'];
-    if (allocs is! List || allocs.isEmpty) return 'Ещё не подтверждён';
+    if (allocs is! List || allocs.isEmpty) return context.tr('chess_grid_pay_not_confirmed_yet', fallback: 'Ещё не подтверждён');
     final parts = <String>[];
     for (final raw in allocs) {
       if (raw is! Map) continue;
       final type = raw['type']?.toString();
       final amount = _money(raw['amount']);
       if (type == 'down_payment') {
-        parts.add('Взнос $amount');
+        parts.add(context.trArgs('chess_grid_pay_alloc_down', fallback: 'Взнос {amount}', args: {'amount': amount}));
       } else if (type == 'early_repayment') {
-        parts.add('Досрочное погашение $amount');
+        parts.add(context.trArgs('chess_grid_pay_alloc_early', fallback: 'Досрочное погашение {amount}', args: {'amount': amount}));
       } else if (type == 'unallocated') {
-        parts.add('Другой $amount');
+        parts.add(context.trArgs('chess_grid_pay_alloc_other', fallback: 'Другой {amount}', args: {'amount': amount}));
       } else if (raw['schedule_line_id'] != null) {
         Map<String, dynamic>? line;
         for (final item in lines) {
@@ -1626,7 +1715,9 @@ class _PaymentDetailSheetState extends State<_PaymentDetailSheet> {
           }
         }
         final position = line?['position'];
-        parts.add(position == null ? 'Платёж $amount' : 'Платёж №$position $amount');
+        parts.add(position == null
+            ? context.trArgs('chess_grid_pay_alloc_payment', fallback: 'Платёж {amount}', args: {'amount': amount})
+            : context.trArgs('chess_grid_pay_alloc_payment_no', fallback: 'Платёж №{pos} {amount}', args: {'pos': position, 'amount': amount}));
       } else {
         parts.add(amount);
       }
@@ -1706,10 +1797,10 @@ class _CreatePaymentPickerState extends State<_CreatePaymentPicker> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Создание платежа', style: TextStyle(fontFamily: 'Gilroy', fontSize: 18, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+                      Text(context.tr('chess_grid_pay_create_title', fallback: 'Создание платежа'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 18, fontWeight: FontWeight.w700, color: colors.textPrimary)),
                       const SizedBox(height: 2),
                       Text(
-                        'Выберите клиента и сделку',
+                        context.tr('chess_grid_pay_select_client_deal', fallback: 'Выберите клиента и сделку'),
                         style: TextStyle(fontFamily: 'Gilroy', fontSize: 12.5, fontWeight: FontWeight.w500, color: colors.textSecondary),
                       ),
                     ],
@@ -1729,10 +1820,10 @@ class _CreatePaymentPickerState extends State<_CreatePaymentPicker> {
                   onSelectLead: _onLeadSelected,
                 ),
                 const SizedBox(height: 8),
-                _fieldLabel(colors, 'Сделка'),
+                _fieldLabel(colors, context.tr('chess_grid_pay_deal', fallback: 'Сделка')),
                 const SizedBox(height: 6),
                 if (_lead == null)
-                  _closedHint(colors, 'Сначала выберите клиента')
+                  _closedHint(colors, context.tr('chess_grid_pay_select_client_first', fallback: 'Сначала выберите клиента'))
                 else if (_dealsLoading)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
@@ -1741,14 +1832,14 @@ class _CreatePaymentPickerState extends State<_CreatePaymentPicker> {
                 else if (_dealsError != null)
                   Text(_dealsError!, style: TextStyle(fontFamily: 'Gilroy', fontSize: 12.5, color: colors.textSecondary))
                 else if (_deals.isEmpty)
-                  _closedHint(colors, 'У клиента нет сделок')
+                  _closedHint(colors, context.tr('chess_grid_pay_client_no_deals', fallback: 'У клиента нет сделок'))
                 else
                   CustomDropdown<_DealOption>.search(
                     key: ValueKey('payment_deal_${_lead!.id}_$_dealListVersion'),
                     items: _deals,
                     initialItem: _deal,
-                    hintText: 'Выберите сделку',
-                    searchHintText: 'Поиск',
+                    hintText: context.tr('chess_grid_pay_select_deal', fallback: 'Выберите сделку'),
+                    searchHintText: context.tr('chess_grid_search', fallback: 'Поиск'),
                     overlayHeight: 280,
                     excludeSelected: false,
                     decoration: AppFieldStyle.dropdownDecoration(context),
@@ -1769,7 +1860,7 @@ class _CreatePaymentPickerState extends State<_CreatePaymentPicker> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: Text('Отмена', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, color: colors.textSecondary)),
+                  child: Text(context.tr('chess_grid_cancel', fallback: 'Отмена'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, color: colors.textSecondary)),
                 ),
                 const Spacer(),
                 SizedBox(
@@ -1785,7 +1876,7 @@ class _CreatePaymentPickerState extends State<_CreatePaymentPicker> {
                               'object': _deal!.order.goods.isEmpty ? null : _deal!.order.goods.first.goodName,
                             }),
                     icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                    label: const Text('Продолжить', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14)),
+                    label: Text(context.tr('chess_grid_pay_continue', fallback: 'Продолжить'), style: const TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, fontSize: 14)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: colors.buttonPrimaryBg,
                       foregroundColor: colors.buttonPrimaryFg,
@@ -1834,7 +1925,8 @@ class _CreatePaymentPickerState extends State<_CreatePaymentPicker> {
   String _orderTitle(Order order) {
     final number = order.orderNumber.trim().isEmpty ? order.id.toString() : order.orderNumber;
     final sum = order.sum;
-    return sum == null ? 'Сделка №$number' : 'Сделка №$number · ${_money(sum)}';
+    final title = context.trArgs('chess_grid_pay_deal_no', fallback: 'Сделка №{number}', args: {'number': number});
+    return sum == null ? title : '$title · ${_money(sum)}';
   }
 
   Widget _closedHint(dynamic colors, String text) {
@@ -2000,18 +2092,18 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
   Future<void> _save() async {
     final amount = double.tryParse(_amount.text.replaceAll(' ', '').replaceAll(',', '.')) ?? 0;
     if (amount <= 0) {
-      showCustomSnackBar(context: context, message: 'Укажите сумму', isSuccess: false);
+      showCustomSnackBar(context: context, message: context.tr('chess_grid_specify_amount', fallback: 'Укажите сумму'), isSuccess: false);
       return;
     }
     if (_type == 'down_payment' && _obligationId == null) {
-      showCustomSnackBar(context: context, message: 'Первоначальный взнос не найден', isSuccess: false);
+      showCustomSnackBar(context: context, message: context.tr('chess_grid_pay_down_not_found', fallback: 'Первоначальный взнос не найден'), isSuccess: false);
       return;
     }
     if (_type == 'schedule_line') {
       final open = _openLines(_scheduleLines(widget.installment));
       final selected = open.where((line) => int.tryParse(line['id']?.toString() ?? '') == _lineId);
       if (selected.isEmpty) {
-        showCustomSnackBar(context: context, message: 'Выберите неоплаченный месяц', isSuccess: false);
+        showCustomSnackBar(context: context, message: context.tr('chess_grid_pay_select_unpaid_month', fallback: 'Выберите неоплаченный месяц'), isSuccess: false);
         return;
       }
     }
@@ -2189,12 +2281,12 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
       allowMultiple: true,
       maxSizeMB: 50,
       currentTotalSizeMB: totalSize,
-      fileLabel: 'Файл',
-      galleryLabel: 'Галерея',
-      cameraLabel: 'Камера',
-      cancelLabel: 'Отмена',
-      fileSizeTooLargeMessage: 'Файл слишком большой',
-      errorPickingFileMessage: 'Не удалось выбрать файл',
+      fileLabel: context.tr('chess_grid_pay_file', fallback: 'Файл'),
+      galleryLabel: context.tr('chess_grid_pay_gallery', fallback: 'Галерея'),
+      cameraLabel: context.tr('chess_grid_pay_camera', fallback: 'Камера'),
+      cancelLabel: context.tr('chess_grid_cancel', fallback: 'Отмена'),
+      fileSizeTooLargeMessage: context.tr('chess_grid_pay_file_too_large', fallback: 'Файл слишком большой'),
+      errorPickingFileMessage: context.tr('chess_grid_pay_file_pick_error', fallback: 'Не удалось выбрать файл'),
     );
     if (picked == null || picked.isEmpty || !mounted) return;
     setState(() {
@@ -2205,85 +2297,13 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
   }
 
   Widget _paymentFiles(dynamic colors) {
-    final addIcon = ThemeData.estimateBrightnessForColor(colors.fieldBg) == Brightness.dark
-        ? 'assets/icons/files/add_for_dark.png'
-        : 'assets/icons/files/add.png';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Подтверждающий документ', style: _fieldLabel(colors)),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 112,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: _files.length + 1,
-            itemBuilder: (context, index) {
-              if (index == _files.length) {
-                return GestureDetector(
-                  onTap: _busy ? null : _pickPaymentFile,
-                  child: Container(
-                    width: 96,
-                    margin: const EdgeInsets.only(right: 10),
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: colors.fieldBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: colors.borderSubtle),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Image.asset(addIcon, width: 42, height: 42),
-                        const SizedBox(height: 6),
-                        Text('Добавить файл', textAlign: TextAlign.center, style: _fieldValue(colors).copyWith(fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                );
-              }
-              final file = _files[index];
-              final extension = file.name.split('.').last.toLowerCase();
-              return Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: Stack(
-                  children: [
-                    Container(
-                      width: 96,
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: colors.fieldBg,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: colors.borderSubtle),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Flexible(child: buildFileIcon(_files, file.name, extension)),
-                          const SizedBox(height: 4),
-                          Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: _fieldValue(colors).copyWith(fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      child: GestureDetector(
-                        onTap: _busy ? null : () => setState(() => _files.removeAt(index)),
-                        child: Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(color: colors.surfacePrimary, shape: BoxShape.circle),
-                          child: Icon(Icons.close, size: 14, color: colors.textPrimary),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
+    // Единый вид прикрепления файлов (как в «Новой задаче»)
+    return AttachFilesField(
+      label: context.tr('chess_grid_pay_supporting_document', fallback: 'Подтверждающий документ'),
+      files: _files,
+      enabled: !_busy,
+      onAdd: _pickPaymentFile,
+      onRemove: (index) => setState(() => _files.removeAt(index)),
     );
   }
 
@@ -2312,8 +2332,8 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
         return _num(a['position']).compareTo(_num(b['position']));
       });
     return [
-      if (_obligationId != null) const DropdownMenuItem(value: 'down_payment', child: Text('Первоначальный взнос')),
-      const DropdownMenuItem(value: 'early_repayment', child: Text('Досрочное погашение')),
+      if (_obligationId != null) DropdownMenuItem(value: 'down_payment', child: Text(context.tr('chess_grid_down_payment', fallback: 'Первоначальный взнос'))),
+      DropdownMenuItem(value: 'early_repayment', child: Text(context.tr('chess_grid_pay_early_repayment', fallback: 'Досрочное погашение'))),
       ...sorted.map((line) {
         final id = int.tryParse(line['id']?.toString() ?? '') ?? 0;
         return DropdownMenuItem(
@@ -2368,8 +2388,8 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Информация о платеже', style: TextStyle(fontFamily: 'Gilroy', fontSize: 16, fontWeight: FontWeight.w700, color: colors.textPrimary)),
-            Text('Заполните информацию о новом платеже', style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w500, color: colors.textSecondary)),
+            Text(context.tr('chess_grid_pay_info_title', fallback: 'Информация о платеже'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 16, fontWeight: FontWeight.w700, color: colors.textPrimary)),
+            Text(context.tr('chess_grid_pay_info_subtitle', fallback: 'Заполните информацию о новом платеже'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w500, color: colors.textSecondary)),
           ],
         ),
       ),
@@ -2378,20 +2398,20 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
         children: [
               _section(
                 colors,
-                'Сделка',
+                context.tr('chess_grid_pay_deal', fallback: 'Сделка'),
                 [
-                  _readonly(colors, 'Покупатель', _label(widget.buyer, '—')),
-                  _readonly(colors, 'Объект', _label(widget.objectName, '—')),
-                  _readonly(colors, 'Договор', _dealNumberLabel()),
-                  _readonly(colors, 'Остаток долга', _money(widget.installment['debt'])),
+                  _readonly(colors, context.tr('chess_grid_pay_buyer', fallback: 'Покупатель'), _label(widget.buyer, '—')),
+                  _readonly(colors, context.tr('chess_grid_pay_object', fallback: 'Объект'), _label(widget.objectName, '—')),
+                  _readonly(colors, context.tr('chess_grid_pay_contract', fallback: 'Договор'), _dealNumberLabel()),
+                  _readonly(colors, context.tr('chess_grid_pay_col_debt_remainder', fallback: 'Остаток долга'), _money(widget.installment['debt'])),
                 ],
               ),
               const SizedBox(height: 10),
               _section(
                 colors,
-                'Поступление',
+                context.tr('chess_grid_pay_receipt', fallback: 'Поступление'),
                 [
-                  Text('Дата поступления *', style: _fieldLabel(colors)),
+                  Text(context.tr('chess_grid_pay_receipt_date_req', fallback: 'Дата поступления *'), style: _fieldLabel(colors)),
                   const SizedBox(height: 4),
                   InkWell(
                     borderRadius: BorderRadius.circular(12),
@@ -2408,15 +2428,15 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  CustomTextField(controller: _amount, label: 'Сумма *', hintText: 'Введите сумму', keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+                  CustomTextField(controller: _amount, label: context.tr('chess_grid_pay_amount_req', fallback: 'Сумма *'), hintText: context.tr('chess_grid_enter_amount', fallback: 'Введите сумму'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
                   const SizedBox(height: 10),
                   _choice<String>(
-                    label: 'Способ оплаты *',
+                    label: context.tr('chess_grid_pay_method_req', fallback: 'Способ оплаты *'),
                     value: _method,
-                    items: const [
-                      DropdownMenuItem(value: 'cash', child: Text('Наличные')),
-                      DropdownMenuItem(value: 'transfer', child: Text('Банковский перевод')),
-                      DropdownMenuItem(value: 'terminal', child: Text('Терминал')),
+                    items: [
+                      DropdownMenuItem(value: 'cash', child: Text(context.tr('chess_grid_pay_method_cash', fallback: 'Наличные'))),
+                      DropdownMenuItem(value: 'transfer', child: Text(context.tr('chess_grid_pay_method_transfer', fallback: 'Банковский перевод'))),
+                      DropdownMenuItem(value: 'terminal', child: Text(context.tr('chess_grid_pay_method_terminal', fallback: 'Терминал'))),
                     ],
                     onChanged: (value) {
                       if (value != null) setState(() => _method = value);
@@ -2426,16 +2446,16 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                   // CustomTextField(controller: _document, label: 'Номер квитанции или поручения', hintText: 'Введите номер документа'),
                   _paymentFiles(colors),
                   const SizedBox(height: 10),
-                  CustomTextField(controller: _comment, label: 'Комментарий', hintText: 'Комментарий'),
+                  CustomTextField(controller: _comment, label: context.tr('chess_grid_pay_comment', fallback: 'Комментарий'), hintText: context.tr('chess_grid_pay_comment', fallback: 'Комментарий')),
                 ],
               ),
               const SizedBox(height: 10),
               _section(
                 colors,
-                'Распределение платежа',
+                context.tr('chess_grid_pay_allocation_title', fallback: 'Распределение платежа'),
                 [
                   _choice<String>(
-                    label: 'К чему относится *',
+                    label: context.tr('chess_grid_pay_applies_to_req', fallback: 'К чему относится *'),
                     value: _allocationValue(scheduleLines),
                     items: _allocationItems(scheduleLines),
                     onChanged: (value) {
@@ -2471,7 +2491,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
               ),
               child: _busy
                   ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: colors.buttonPrimaryFg))
-                  : const Text('Сохранить платёж', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700)),
+                  : Text(context.tr('chess_grid_pay_save_payment', fallback: 'Сохранить платёж'), style: const TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700)),
             ),
           ),
         ),
@@ -2506,7 +2526,7 @@ String _buyerName(Map item) => _label(item['buyer'], '—');
 String _dealCaption(Map item) {
   final number = '№${item['order_number'] ?? item['order_id'] ?? '—'}';
   final object = _label(item['object'], '');
-  if (object.isEmpty) return 'Сделка $number';
+  if (object.isEmpty) return chessTr('chess_grid_pay_deal_caption', 'Сделка {number}', {'number': number});
   return '$number · $object';
 }
 
@@ -2551,6 +2571,13 @@ String _plain(double value) {
   return value.toStringAsFixed(2);
 }
 
+/// Сумма с копейками для графика по договору: 1 250,00
+String _money2(double value) {
+  final fixed = value.toStringAsFixed(2).split('.');
+  final whole = fixed[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => ' ');
+  return '$whole,${fixed[1]}';
+}
+
 String _money(dynamic value) {
   final text = _plain(_num(value));
   return text.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => ' ');
@@ -2567,19 +2594,19 @@ String _date(dynamic value) {
 String _dealStatus(String? value) {
   switch (value) {
     case 'not_started':
-      return 'Не начато';
+      return chessTr('chess_grid_pay_st_not_started', 'Не начато');
     case 'on_schedule':
-      return 'По графику';
+      return chessTr('chess_grid_pay_col_by_schedule', 'По графику');
     case 'partial':
-      return 'Частично';
+      return chessTr('chess_grid_pay_partial', 'Частично');
     case 'overdue':
-      return 'Просрочка';
+      return chessTr('chess_grid_pay_col_overdue', 'Просрочка');
     case 'paid':
-      return 'Оплачено';
+      return chessTr('chess_grid_pay_paid', 'Оплачено');
     case 'cash':
-      return 'Наличные';
+      return chessTr('chess_grid_pay_method_cash', 'Наличные');
     default:
-      return value?.isNotEmpty == true ? value! : 'Оплачено';
+      return value?.isNotEmpty == true ? value! : chessTr('chess_grid_pay_paid', 'Оплачено');
   }
 }
 
@@ -2617,19 +2644,19 @@ Map<String, dynamic> _buildFallbackInstallment({
 }
 
 String _pdfLineStatus(Map<String, dynamic> line) {
-  if (_num(line['overdue_days']).round() > 0) return 'Просрочен';
+  if (_num(line['overdue_days']).round() > 0) return chessTr('chess_grid_pay_line_overdue', 'Просрочен');
   switch (line['status']?.toString()) {
     case 'waiting':
     case 'open':
-      return 'Ожидает оплаты';
+      return chessTr('chess_grid_pay_line_awaiting', 'Ожидает оплаты');
     case 'partial':
-      return 'Частично';
+      return chessTr('chess_grid_pay_partial', 'Частично');
     case 'paid':
-      return 'Оплачен';
+      return chessTr('chess_grid_pay_line_paid', 'Оплачен');
     case 'overdue':
-      return 'Просрочен';
+      return chessTr('chess_grid_pay_line_overdue', 'Просрочен');
     case 'overpaid':
-      return 'Переплата';
+      return chessTr('chess_grid_pay_overpaid', 'Переплата');
     default:
       return '—';
   }
@@ -2638,21 +2665,21 @@ String _pdfLineStatus(Map<String, dynamic> line) {
 String _overdueLabel(dynamic days) {
   final count = _num(days).round();
   if (count <= 0) return '—';
-  return '$count дн.';
+  return chessTr('chess_grid_pay_days_short', '{count} дн.', {'count': count});
 }
 
 String _lineStatus(String? value) {
   switch (value) {
     case 'waiting':
-      return 'Ожидает';
+      return chessTr('chess_grid_pay_line_waiting', 'Ожидает');
     case 'partial':
-      return 'Частично';
+      return chessTr('chess_grid_pay_partial', 'Частично');
     case 'paid':
-      return 'Оплачен';
+      return chessTr('chess_grid_pay_line_paid', 'Оплачен');
     case 'overdue':
-      return 'Просрочен';
+      return chessTr('chess_grid_pay_line_overdue', 'Просрочен');
     case 'overpaid':
-      return 'Переплата';
+      return chessTr('chess_grid_pay_overpaid', 'Переплата');
     default:
       return '—';
   }
@@ -2661,11 +2688,11 @@ String _lineStatus(String? value) {
 String _payStatus(String? value) {
   switch (value) {
     case 'draft':
-      return 'Ждёт подтверждения';
+      return chessTr('chess_grid_pay_st_draft', 'Ждёт подтверждения');
     case 'confirmed':
-      return 'Подтверждён';
+      return chessTr('chess_grid_pay_st_confirmed', 'Подтверждён');
     case 'reversed':
-      return 'Отменён';
+      return chessTr('chess_grid_pay_st_reversed', 'Отменён');
     default:
       return '—';
   }
@@ -2674,11 +2701,11 @@ String _payStatus(String? value) {
 String _method(String? value) {
   switch (value) {
     case 'cash':
-      return 'Наличные';
+      return chessTr('chess_grid_pay_method_cash', 'Наличные');
     case 'transfer':
-      return 'Банковский перевод';
+      return chessTr('chess_grid_pay_method_transfer', 'Банковский перевод');
     case 'terminal':
-      return 'Терминал';
+      return chessTr('chess_grid_pay_method_terminal', 'Терминал');
     default:
       return value?.isNotEmpty == true ? value! : '—';
   }

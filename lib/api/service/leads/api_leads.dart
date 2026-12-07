@@ -248,7 +248,7 @@ extension ApiLeadsX on ApiService {
     }
 
     if (search != null && search.isNotEmpty) {
-      path += '&search=$search';
+      path += '&search=${Uri.encodeQueryComponent(search)}';
     }
 
     if (managers != null && managers.isNotEmpty) {
@@ -2281,11 +2281,10 @@ extension ApiLeadsX on ApiService {
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
-      if (data['data'] != null) {
+      if (data is Map<String, dynamic>) {
         return DirectoryLinkResponse.fromJson(data);
-      } else {
-        throw Exception('Данные отсутствуют в ответе');
       }
+      return DirectoryLinkResponse(data: []);
     } else if (response.statusCode == 404) {
       throw Exception('Ресурс не найден');
     } else if (response.statusCode == 500) {

@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'dart:io';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -304,10 +305,6 @@ class _NoticeEditScreenState extends State<NoticeEditScreen> {
     final fileCardColor = _screenFieldBackground(context);
     final fileTextColor = _screenPrimaryText(context);
     final fileBorderColor = _screenBorder(context);
-    final addFileIconAsset =
-        ThemeData.estimateBrightnessForColor(fileCardColor) == Brightness.dark
-            ? 'assets/icons/files/add_for_dark.png'
-            : 'assets/icons/files/add.png';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,39 +331,7 @@ class _NoticeEditScreenState extends State<NoticeEditScreen> {
                   padding: EdgeInsets.only(right: 16),
                   child: GestureDetector(
                     onTap: _pickFile,
-                    child: Container(
-                      width: 100,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: fileCardColor,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: fileBorderColor,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(addFileIconAsset, width: 54, height: 54),
-                          SizedBox(height: 6),
-                          Flexible(
-                            child: Text(
-                              AppLocalizations.of(context)!
-                                  .translate('add_file'),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontFamily: 'Gilroy',
-                                color: fileTextColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }

@@ -12,6 +12,7 @@ import 'package:crm_task_manager/page_2/order/order_details/deal_installment_sec
 import 'package:crm_task_manager/page_2/order/order_details/new_chess_deal_screen.dart';
 import 'package:crm_task_manager/page_2/order/order_details/residential_deal_store.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details_screen.dart';
+import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -40,12 +41,16 @@ class ChessDealDetailsScreen extends StatefulWidget {
   final int? organizationId;
   final Function(int oldStatusId, int newStatusId)? onStatusUpdated;
 
+  /// false — только просмотр (нет order.update): без редактирования и смены статуса.
+  final bool canEdit;
+
   const ChessDealDetailsScreen({
     super.key,
     required this.orderId,
     required this.order,
     this.organizationId,
     this.onStatusUpdated,
+    this.canEdit = true,
   });
 
   @override
@@ -53,6 +58,8 @@ class ChessDealDetailsScreen extends StatefulWidget {
 }
 
 class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
+  String _t(String key) => AppLocalizations.of(context)!.translate(key);
+
   final ApiService _api = ApiService();
   late Order _order;
   ResidentialDealData? _dealData;
@@ -62,11 +69,16 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
   bool _wasEdited = false;
   final bool _isDownloading = false;
   final Map<int, double> _downloadProgress = {};
+  // tojsokhtmontj: показываем «Срок брони» (booking_days: 3 / 10).
+  bool _isTojsokhtmontjTenant = false;
 
   @override
   void initState() {
     super.initState();
     _order = widget.order;
+    _api.isTojsokhtmontjTenant().then((value) {
+      if (mounted && value) setState(() => _isTojsokhtmontjTenant = true);
+    });
     _loadInitialData();
   }
 
@@ -103,10 +115,10 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
         organizationId: widget.organizationId,
       );
       if (!success) {
-        throw Exception('Сервер отклонил смену статуса');
+        throw Exception(_t('deal_details_status_rejected'));
       }
 
-      String statusName = 'Статус #$newStatusId';
+      String statusName = _t('deal_details_status_n').replaceAll('{id}', '$newStatusId');
       for (final s in _statuses) {
         if (s.id == newStatusId) {
           statusName = s.name;
@@ -126,13 +138,13 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
 
       showCustomSnackBar(
         context: context,
-        message: 'Статус успешно обновлен',
+        message: _t('deal_details_status_updated'),
         isSuccess: true,
       );
     } catch (e) {
       showCustomSnackBar(
         context: context,
-        message: 'Ошибка смены статуса: $e',
+        message: _t('deal_details_status_change_error').replaceAll('{error}', '$e'),
         isSuccess: false,
       );
     } finally {
@@ -161,7 +173,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
       if (mounted) {
         showCustomSnackBar(
           context: context,
-          message: 'Сделка успешно обновлена',
+          message: _t('deal_details_deal_updated'),
           isSuccess: true,
         );
       }
@@ -170,7 +182,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
 
   void _openLead() {
     if (_order.lead.id == 0) {
-      showCustomSnackBar(context: context, message: 'Лид не найден', isSuccess: false);
+      showCustomSnackBar(context: context, message: _t('lead_not_found'), isSuccess: false);
       return;
     }
     Navigator.of(context).push(
@@ -225,14 +237,27 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
     return t;
   }
 
+  /// booking_days с сервера → «3 дня» / «10 дней»; null, если срока нет.
+  String? _bookingTermLabel() {
+    final days = int.tryParse(_order.rawJson?['booking_days']?.toString().trim() ?? '');
+    if (days == null || days <= 0) return null;
+    switch (days) {
+      case 3:
+        return _t('chess_grid_booking_term_3_days');
+      case 10:
+        return _t('chess_grid_booking_term_10_days');
+    }
+    return '$days';
+  }
+
   String _dealTypeLabel(String type) {
     switch (type.toLowerCase()) {
       case 'cash':
-        return 'Наличными';
+        return _t('chess_grid_order_deal_type_cash');
       case 'installment':
-        return 'Рассрочка';
+        return _t('chess_grid_order_deal_type_installment');
       case 'mixed':
-        return 'Смешанные';
+        return _t('chess_grid_order_deal_type_mixed');
       default:
         return type;
     }
@@ -260,7 +285,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
             onPressed: () => Navigator.pop(context, {'success': _wasEdited}),
           ),
           title: Text(
-            'Сделка №${_order.orderNumber}',
+            _t('chess_grid_res_deal_no').replaceAll('{number}', _order.orderNumber),
             style: TextStyle(
               fontFamily: 'Gilroy',
               fontWeight: FontWeight.w700,
@@ -269,11 +294,12 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
             ),
           ),
           actions: [
-            IconButton(
-              icon: Icon(Icons.edit_rounded, color: colors.buttonPrimaryBg),
-              tooltip: 'Редактировать',
-              onPressed: _openEdit,
-            ),
+            if (widget.canEdit)
+              IconButton(
+                icon: Icon(Icons.edit_rounded, color: colors.buttonPrimaryBg),
+                tooltip: _t('sp_edit'),
+                onPressed: _openEdit,
+              ),
             const SizedBox(width: 4),
           ],
         ),
@@ -394,7 +420,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Статус сделки',
+                _t('deal_status'),
                 style: TextStyle(
                   fontFamily: 'Gilroy',
                   fontSize: 13,
@@ -403,7 +429,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
                 ),
               ),
               Text(
-                'Создан: $createdDateStr',
+                _t('deal_details_created_at').replaceAll('{date}', createdDateStr),
                 style: TextStyle(
                   fontFamily: 'Golos',
                   fontSize: 11.5,
@@ -418,12 +444,12 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
               key: ValueKey('status-drop-${_order.orderStatus.id}-${statusList.length}'),
               items: statusList,
               initialItem: selectedStatus,
-              enabled: !_isUpdatingStatus,
+              enabled: widget.canEdit && !_isUpdatingStatus,
               excludeSelected: false,
               canClear: false,
               overlayHeight: 280,
-              searchHintText: 'Поиск статуса...',
-              noResultFoundText: 'Ничего не найдено',
+              searchHintText: _t('deal_details_search_status'),
+              noResultFoundText: _t('chess_grid_nothing_found'),
               decoration: AppFieldStyle.dropdownDecoration(context),
               listItemPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               closedHeaderPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -482,7 +508,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
 
   Widget _buildPropertyCard(dynamic colors, ResidentialDealData? d) {
     final rawTitle = d?.goodName ??
-        (_order.goods.isNotEmpty ? _order.goods.first.getCorrectGoodName() : 'Помещение не выбрано');
+        (_order.goods.isNotEmpty ? _order.goods.first.getCorrectGoodName() : _t('deal_details_unit_not_selected'));
     final goodTitle = _withoutStudio(rawTitle);
     final area = d?.totalArea ?? 0;
     final pricePerM2 = d?.pricePerM2 ?? 0;
@@ -542,16 +568,16 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(height: 1),
           ),
-          _buildInfoRow('Общая площадь', area > 0 ? '$area м²' : '—', colors),
+          _buildInfoRow(_t('chess_grid_total_area'), area > 0 ? '$area м²' : '—', colors),
           const SizedBox(height: 8),
           _buildInfoRow(
-            'Цена за квадрат',
+            _t('chess_grid_res_price_per_square'),
             pricePerM2 > 0 ? '${_formatPrice(pricePerM2)}' : '—',
             colors,
           ),
           const SizedBox(height: 8),
           _buildInfoRow(
-            'Общая сумма',
+            _t('total_sum'),
             '${_formatPrice(total)}',
             colors,
             isHighlight: true,
@@ -574,7 +600,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
             if (_order.manager!.lastname != null && _order.manager!.lastname!.trim().isNotEmpty)
               _order.manager!.lastname!.trim(),
           ].join(' ')
-        : 'Не назначен';
+        : _t('deal_details_not_assigned');
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -593,7 +619,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Телефон:',
+                _t('phone_use'),
                 style: TextStyle(
                   fontFamily: 'Golos',
                   fontSize: 13,
@@ -632,13 +658,13 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
           ),
           const SizedBox(height: 8),
           _buildInfoRow(
-            'Менеджер',
-            managerName.isNotEmpty ? managerName : 'Не назначен',
+            _t('manager'),
+            managerName.isNotEmpty ? managerName : _t('deal_details_not_assigned'),
             colors,
           ),
           const SizedBox(height: 8),
           _buildInfoRow(
-            'Автор',
+            _t('author'),
             (_order.authorName ?? '').trim().isEmpty ? '—' : _order.authorName!.trim(),
             colors,
           ),
@@ -656,7 +682,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Клиент (Лид):',
+            _t('deal_details_client_lead'),
             style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.textSecondary),
           ),
           const SizedBox(width: 8),
@@ -694,7 +720,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Файлы',
+            _t('deal_details_files'),
             style: TextStyle(
               fontFamily: 'Gilroy',
               fontSize: 15,
@@ -705,7 +731,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
           const SizedBox(height: 10),
           if (files.isEmpty)
             Text(
-              'Файл не прикреплён',
+              _t('deal_details_no_file'),
               style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.textSecondary),
             )
           else
@@ -744,7 +770,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              file.name.trim().isEmpty ? 'Файл' : file.name.trim(),
+                              file.name.trim().isEmpty ? _t('file') : file.name.trim(),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
@@ -765,7 +791,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
 
   Widget _buildOwnerCard(dynamic colors, ResidentialDealData? d) {
     final owner = d?.ownerName ?? '';
-    final gender = d?.gender == 'f' ? 'Женский' : 'Мужской';
+    final gender = d?.gender == 'f' ? _t('deal_details_gender_female') : _t('deal_details_gender_male');
     final passport = d?.passport ?? '';
     final issuedBy = d?.passportIssuedBy ?? '';
     final issuedAt = _formatDate(d?.passportIssuedAt);
@@ -786,7 +812,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Данные собственника',
+            _t('deal_details_owner_data'),
             style: TextStyle(
               fontFamily: 'Gilroy',
               fontSize: 15,
@@ -795,23 +821,23 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          _buildInfoRow('ФИО собственника', owner.isNotEmpty ? owner : '—', colors),
+          _buildInfoRow(_t('chess_grid_res_owner_name'), owner.isNotEmpty ? owner : '—', colors),
           const SizedBox(height: 8),
-          _buildInfoRow('Пол', gender, colors),
+          _buildInfoRow(_t('chess_grid_res_gender'), gender, colors),
           const SizedBox(height: 8),
-          _buildInfoRow('Паспорт (серия и номер)', passport.isNotEmpty ? passport : '—', colors),
+          _buildInfoRow(_t('chess_grid_res_passport_series_number'), passport.isNotEmpty ? passport : '—', colors),
           const SizedBox(height: 8),
-          _buildInfoRow('Кем выдан', issuedBy.isNotEmpty ? issuedBy : '—', colors),
+          _buildInfoRow(_t('deal_details_issued_by'), issuedBy.isNotEmpty ? issuedBy : '—', colors),
           const SizedBox(height: 8),
-          _buildInfoRow('Дата выдачи', issuedAt, colors),
+          _buildInfoRow(_t('chess_grid_res_issue_date'), issuedAt, colors),
           const SizedBox(height: 8),
-          _buildInfoRow('Срок действия', expiresAt, colors),
+          _buildInfoRow(_t('chess_grid_res_expiry_date'), expiresAt, colors),
           const SizedBox(height: 8),
-          _buildInfoRow('ИНН', inn, colors),
+          _buildInfoRow(_t('inn'), inn, colors),
           const SizedBox(height: 8),
-          _buildInfoRow('Адрес проживания', address.isNotEmpty ? address : '—', colors),
+          _buildInfoRow(_t('chess_grid_res_address'), address.isNotEmpty ? address : '—', colors),
           const SizedBox(height: 8),
-          _buildInfoRow('Дата рождения', birthDate, colors),
+          _buildInfoRow(_t('birth_date'), birthDate, colors),
         ],
       ),
     );
@@ -828,6 +854,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
     final firstPayment = _formatDate(d?.firstPaymentDate);
     final barter = d?.barterAmount ?? 0;
     final barterNote = d?.barterNote ?? '';
+    final bookingTerm = _bookingTermLabel();
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -844,7 +871,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Параметры сделки',
+                _t('deal_details_deal_params'),
                 style: TextStyle(
                   fontFamily: 'Gilroy',
                   fontSize: 15,
@@ -871,10 +898,14 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          _buildInfoRow('Тип сделки', _dealTypeLabel(dealType), colors),
+          _buildInfoRow(_t('chess_grid_res_deal_type'), _dealTypeLabel(dealType), colors),
           const SizedBox(height: 8),
+          if (_isTojsokhtmontjTenant && bookingTerm != null) ...[
+            _buildInfoRow(_t('chess_grid_booking_term'), bookingTerm, colors),
+            const SizedBox(height: 8),
+          ],
           _buildInfoRow(
-            'Общая стоимость',
+            _t('chess_grid_order_total_cost'),
             '${_formatPrice(total)}',
             colors,
             isHighlight: true,
@@ -885,22 +916,22 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
               padding: EdgeInsets.symmetric(vertical: 10),
               child: Divider(height: 1),
             ),
-            _buildInfoRow('Первоначальный взнос', '${_formatPrice(down)}', colors),
+            _buildInfoRow(_t('chess_grid_order_down_payment'), '${_formatPrice(down)}', colors),
             const SizedBox(height: 8),
-            _buildInfoRow('Срок рассрочки', '$months мес.', colors),
+            _buildInfoRow(_t('chess_grid_pay_pdf_installment_term'), _t('chess_grid_pay_months_short').replaceAll('{months}', '$months'), colors),
             const SizedBox(height: 8),
-            _buildInfoRow('Сумма рассрочки', '${_formatPrice(installment)}', colors),
+            _buildInfoRow(_t('chess_grid_res_installment_sum'), '${_formatPrice(installment)}', colors),
             const SizedBox(height: 8),
-            _buildInfoRow('Ежемесячная оплата', '${_formatPrice(monthly)}', colors),
+            _buildInfoRow(_t('chess_grid_res_monthly_payment'), '${_formatPrice(monthly)}', colors),
             const SizedBox(height: 8),
-            _buildInfoRow('Дата первого платежа', firstPayment, colors),
+            _buildInfoRow(_t('chess_grid_res_first_payment_date'), firstPayment, colors),
 
             if (dealType == 'mixed') ...[
               const SizedBox(height: 8),
-              _buildInfoRow('Оценка бартера', '${_formatPrice(barter)}', colors),
+              _buildInfoRow(_t('chess_grid_res_barter_value'), '${_formatPrice(barter)}', colors),
               if (barterNote.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                _buildInfoRow('Примечание к бартеру', barterNote, colors),
+                _buildInfoRow(_t('deal_details_barter_note'), barterNote, colors),
               ],
             ],
           ],

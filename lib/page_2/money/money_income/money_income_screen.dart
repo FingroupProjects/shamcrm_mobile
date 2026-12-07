@@ -53,6 +53,7 @@ class _MoneyIncomeScreenState extends State<MoneyIncomeScreen> {
   bool _hasCreatePermission = false;
   bool _hasUpdatePermission = false;
   bool _hasDeletePermission = false;
+  bool _hasApprovePermission = false;
   final ApiService _apiService = ApiService();
 
   @override
@@ -69,12 +70,14 @@ class _MoneyIncomeScreenState extends State<MoneyIncomeScreen> {
       final create = await _apiService.hasPermission('checking_account_pko.create');
       final update = await _apiService.hasPermission('checking_account_pko.update');
       final delete = await _apiService.hasPermission('checking_account_pko.delete');
+      final approve = await _apiService.hasPermission('checking_account_pko.approve');
 
       if (mounted) {
         setState(() {
           _hasCreatePermission = create;
           _hasUpdatePermission = update;
           _hasDeletePermission = delete;
+          _hasApprovePermission = approve;
         });
       }
     } catch (e) {
@@ -216,8 +219,8 @@ class _MoneyIncomeScreenState extends State<MoneyIncomeScreen> {
                 ? BlocBuilder<MoneyIncomeBloc, MoneyIncomeState>(
                     builder: (context, state) {
                       if (state is MoneyIncomeLoaded) {
-                        bool showApprove = state.selectedData!.any((doc) => doc.approved == false && doc.deletedAt == null);
-                        bool showDisapprove = state.selectedData!.any((doc) => doc.approved == true && doc.deletedAt == null);
+                        bool showApprove = _hasApprovePermission && state.selectedData!.any((doc) => doc.approved == false && doc.deletedAt == null);
+                        bool showDisapprove = _hasApprovePermission && state.selectedData!.any((doc) => doc.approved == true && doc.deletedAt == null);
                         // ИЗМЕНЕНО: Показываем кнопку удаления только если есть право
                         bool showDelete = _hasDeletePermission && state.selectedData!.any((doc) => doc.deletedAt == null);
                         bool showRestore = state.selectedData!.any((doc) => doc.deletedAt != null);

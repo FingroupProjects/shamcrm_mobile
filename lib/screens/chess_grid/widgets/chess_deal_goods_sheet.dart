@@ -2,6 +2,7 @@ import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 
@@ -73,7 +74,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
       setState(() => _loading = false);
       showCustomSnackBar(
         context: context,
-        message: error.toString().replaceFirst('Exception: ', ''),
+        message: chessErrorText(context, error),
         isSuccess: false,
       );
     }
@@ -105,7 +106,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
       setState(() => _loading = false);
       showCustomSnackBar(
         context: context,
-        message: 'Не удалось загрузить корпуса',
+        message: context.tr('chess_grid_order_buildings_load_failed', fallback: 'Не удалось загрузить корпуса'),
         isSuccess: false,
       );
     }
@@ -116,7 +117,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
     if (buildingId == null) {
       showCustomSnackBar(
         context: context,
-        message: 'У корпуса нет идентификатора',
+        message: context.tr('chess_grid_order_building_no_id', fallback: 'У корпуса нет идентификатора'),
         isSuccess: false,
       );
       return;
@@ -135,11 +136,18 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
         residentialComplexId: _complex?.id,
         buildingKey: building.key,
         buildingName: building.name,
+        // В сделку можно взять только свободную квартиру
+        status: ApartmentStatus.available.labelRu,
       );
       if (!mounted) return;
-      final entrances = goods.apartments.map((item) => item.entrance).toSet();
+      // Подстраховка, если сервер не применит фильтр: проданные,
+      // забронированные и в резерве в выбор не попадают.
+      final freeApartments = goods.apartments
+          .where((item) => item.status == ApartmentStatus.available)
+          .toList();
+      final entrances = freeApartments.map((item) => item.entrance).toSet();
       setState(() {
-        _apartments = goods.apartments;
+        _apartments = freeApartments;
         _level = entrances.length > 1 ? _PickerLevel.entrance : _PickerLevel.goods;
         if (entrances.length == 1) _entrance = entrances.first;
         _loading = false;
@@ -149,7 +157,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
       setState(() => _loading = false);
       showCustomSnackBar(
         context: context,
-        message: 'Не удалось загрузить квартиры',
+        message: context.tr('chess_grid_order_apartments_load_failed', fallback: 'Не удалось загрузить квартиры'),
         isSuccess: false,
       );
     }
@@ -185,7 +193,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
     final source = _entrance == null
         ? _apartments
         : _apartments.where((item) => item.entrance == _entrance);
-    return source.where((item) => _matches('Квартира ${item.number} ${item.type}')).toList()
+    return source.where((item) => _matches(context.trArgs('chess_grid_order_search_apartment', fallback: 'Квартира {number} {type}', args: {'number': item.number, 'type': item.type}))).toList()
       ..sort((a, b) {
         final left = int.tryParse(a.number) ?? 0;
         final right = int.tryParse(b.number) ?? 0;
@@ -197,7 +205,8 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
     final parts = <String>[
       if (_complex != null) _complex!.name,
       if (_building != null) _building!.name,
-      if (_entrance != null && _level == _PickerLevel.goods) 'Подъезд $_entrance',
+      if (_entrance != null && _level == _PickerLevel.goods)
+        context.trArgs('chess_grid_order_entrance_n', fallback: 'Подъезд {n}', args: {'n': _entrance}),
     ];
     return parts.join(' · ');
   }
@@ -259,7 +268,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
                   ),
                 ),
                 Text(
-                  'Добавление',
+                  context.tr('chess_grid_order_adding', fallback: 'Добавление'),
                   style: TextStyle(
                     fontSize: 18,
                     fontFamily: 'Gilroy',
@@ -312,7 +321,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
         controller: _searchController,
         onChanged: (value) => setState(() => _query = value),
         decoration: InputDecoration(
-          hintText: 'Поиск',
+          hintText: context.tr('chess_grid_search', fallback: 'Поиск'),
           hintStyle: TextStyle(
             fontFamily: 'Gilroy',
             fontSize: 15,
@@ -359,7 +368,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
     switch (_level) {
       case _PickerLevel.complex:
         final items = _complexes.where((item) => _matches(item.name)).toList();
-        if (items.isEmpty) return _empty(colors, 'ЖК не найдены');
+        if (items.isEmpty) return _empty(colors, context.tr('chess_grid_order_complexes_not_found', fallback: 'ЖК не найдены'));
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -367,14 +376,14 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
           itemBuilder: (context, index) => _folderCard(
             colors,
             title: items[index].name,
-            subtitle: 'ЖК',
+            subtitle: context.tr('chess_grid_complex_label', fallback: 'ЖК'),
             level: 0,
             onTap: () => _openComplex(items[index]),
           ),
         );
       case _PickerLevel.building:
         final items = _buildings.where((item) => _matches(item.name)).toList();
-        if (items.isEmpty) return _empty(colors, 'В этом ЖК нет корпусов');
+        if (items.isEmpty) return _empty(colors, context.tr('chess_grid_order_no_buildings_in_complex', fallback: 'В этом ЖК нет корпусов'));
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -382,23 +391,23 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
           itemBuilder: (context, index) => _folderCard(
             colors,
             title: items[index].name,
-            subtitle: 'Корпус',
+            subtitle: context.tr('chess_grid_building', fallback: 'Корпус'),
             level: 1,
             onTap: () => _openBuilding(items[index]),
           ),
         );
       case _PickerLevel.entrance:
         final numbers = _apartments.map((item) => item.entrance).toSet().toList()..sort();
-        final items = numbers.where((item) => _matches('Подъезд $item')).toList();
-        if (items.isEmpty) return _empty(colors, 'Подъезды не найдены');
+        final items = numbers.where((item) => _matches(context.trArgs('chess_grid_order_entrance_n', fallback: 'Подъезд {n}', args: {'n': item}))).toList();
+        if (items.isEmpty) return _empty(colors, context.tr('chess_grid_order_entrances_not_found', fallback: 'Подъезды не найдены'));
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           itemCount: items.length,
           itemBuilder: (context, index) => _folderCard(
             colors,
-            title: 'Подъезд ${items[index]}',
-            subtitle: 'Подъезд',
+            title: context.trArgs('chess_grid_order_entrance_n', fallback: 'Подъезд {n}', args: {'n': items[index]}),
+            subtitle: context.tr('chess_grid_entrance', fallback: 'Подъезд'),
             level: 1,
             onTap: () => setState(() {
               _entrance = items[index];
@@ -410,7 +419,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
         );
       case _PickerLevel.goods:
         final items = _visibleApartments;
-        if (items.isEmpty) return _empty(colors, 'В этом подъезде нет квартир');
+        if (items.isEmpty) return _empty(colors, context.tr('chess_grid_order_no_free_apartments', fallback: 'Нет свободных квартир'));
         return ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -535,7 +544,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Квартира № ${apartment.displayNumber}',
+                      context.trArgs('chess_grid_apartment_no', fallback: 'Квартира № {number}', args: {'number': apartment.displayNumber}),
                       style: TextStyle(
                         fontSize: 15,
                         fontFamily: 'Gilroy',
@@ -545,7 +554,15 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${apartment.rooms} комн. · ${apartment.totalArea.toStringAsFixed(1)} м² · ${apartment.status.labelRu}',
+                      context.trArgs(
+                        'chess_grid_order_apartment_summary',
+                        fallback: '{rooms} комн. · {area} м² · {status}',
+                        args: {
+                          'rooms': apartment.rooms,
+                          'area': apartment.totalArea.toStringAsFixed(1),
+                          'status': ChessGridL10n.statusLabel(context, apartment.status),
+                        },
+                      ),
                       style: TextStyle(
                         fontSize: 12,
                         fontFamily: 'Gilroy',
@@ -613,7 +630,7 @@ class _ChessDealGoodsSheetState extends State<ChessDealGoodsSheet> {
             padding: const EdgeInsets.symmetric(vertical: 16),
           ),
           child: Text(
-            'Добавить',
+            context.tr('chess_grid_action_add', fallback: 'Добавить'),
             style: TextStyle(
               fontSize: 16,
               fontFamily: 'Gilroy',

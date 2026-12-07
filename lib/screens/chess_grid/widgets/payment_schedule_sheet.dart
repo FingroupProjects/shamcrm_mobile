@@ -2,6 +2,7 @@ import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/services/payment_schedule_pdf_service.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -67,7 +68,7 @@ class PaymentScheduleSheet extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'График платежей по рассрочке',
+                  context.tr('chess_grid_pay_sheet_title', fallback: 'График платежей по рассрочке'),
                   style: TextStyle(
                     fontFamily: 'Gilroy',
                     fontWeight: FontWeight.w700,
@@ -127,7 +128,7 @@ class PaymentScheduleSheet extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${req.address}\nТелефон: ${req.phone}\nEmail: ${req.email}\n${req.inn}',
+                                '${req.address}\n${context.trArgs('chess_grid_pay_pdf_phone', fallback: 'Телефон: {phone}', args: {'phone': req.phone})}\nEmail: ${req.email}\n${req.inn}',
                                 style: TextStyle(
                                   fontFamily: 'Golos',
                                   fontSize: 11,
@@ -147,7 +148,7 @@ class PaymentScheduleSheet extends StatelessWidget {
                       child: Column(
                         children: [
                           Text(
-                            'ГРАФИК ПЛАТЕЖЕЙ ПО РАССРОЧКЕ',
+                            context.tr('chess_grid_pay_pdf_installment_title', fallback: 'ГРАФИК ПЛАТЕЖЕЙ ПО РАССРОЧКЕ'),
                             style: TextStyle(
                               fontFamily: 'Gilroy',
                               fontWeight: FontWeight.w800,
@@ -158,7 +159,7 @@ class PaymentScheduleSheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Номер графика: ${order.id} · Дата: $today\nОснование: договор № ${order.id.replaceAll('З', 'ДП')} от $today',
+                            context.trArgs('chess_grid_pay_sheet_meta', fallback: 'Номер графика: {id} · Дата: {date}\nОснование: договор № {contract} от {date}', args: {'id': order.id, 'date': today, 'contract': order.id.replaceAll('З', 'ДП')}),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Golos',
@@ -172,39 +173,39 @@ class PaymentScheduleSheet extends StatelessWidget {
                     const SizedBox(height: 18),
 
                     // Section 1: Buyer & Object Info
-                    _buildSectionHeader(context, '1. Сведения о покупателе и объекте'),
+                    _buildSectionHeader(context, context.tr('chess_grid_pay_pdf_section_buyer', fallback: '1. Сведения о покупателе и объекте')),
                     const SizedBox(height: 8),
                     _buildDocTable(context, [
-                      ['Покупатель', order.buyerName],
-                      ['Жилой комплекс', controller.complex.name],
+                      [context.tr('chess_grid_pay_buyer', fallback: 'Покупатель'), order.buyerName],
+                      [context.tr('chess_grid_pay_pdf_complex', fallback: 'Жилой комплекс'), controller.complex.name],
                       if (apt != null) ...[
-                        ['Корпус', apt.buildingName],
-                        ['Подъезд', '${apt.entrance}'],
-                        ['Этаж', '${apt.floor}'],
-                        ['Квартира', '№ ${apt.displayNumber}'],
-                        ['Общая площадь', '${apt.totalArea} м²'],
+                        [context.tr('chess_grid_pay_pdf_building', fallback: 'Корпус'), apt.buildingName],
+                        [context.tr('chess_grid_pay_pdf_entrance', fallback: 'Подъезд'), '${apt.entrance}'],
+                        [context.tr('chess_grid_pay_pdf_floor', fallback: 'Этаж'), '${apt.floor}'],
+                        [context.tr('chess_grid_pay_pdf_apartment', fallback: 'Квартира'), '№ ${apt.displayNumber}'],
+                        [context.tr('chess_grid_pay_pdf_total_area', fallback: 'Общая площадь'), '${apt.totalArea} м²'],
                       ] else if (park != null) ...[
-                        ['Парковочное место', park.number],
-                        ['Тип парковки', park.type],
-                        ['Площадь', '${park.area} м²'],
+                        [context.tr('chess_grid_pay_pdf_parking_spot', fallback: 'Парковочное место'), park.number],
+                        [context.tr('chess_grid_pay_pdf_parking_type', fallback: 'Тип парковки'), park.type],
+                        [context.tr('chess_grid_pay_area', fallback: 'Площадь'), '${park.area} м²'],
                       ],
                     ]),
                     const SizedBox(height: 16),
 
                     // Section 2: Terms of Payment
-                    _buildSectionHeader(context, '2. Условия оплаты'),
+                    _buildSectionHeader(context, context.tr('chess_grid_pay_pdf_section_terms', fallback: '2. Условия оплаты')),
                     const SizedBox(height: 8),
                     _buildDocTable(context, [
-                      ['Общая стоимость объекта', '${order.price.toStringAsFixed(2)}'],
-                      ['Первоначальный взнос', '${(pay?.downPayment ?? 0).toStringAsFixed(2)}'],
+                      [context.tr('chess_grid_pay_pdf_object_price', fallback: 'Общая стоимость объекта'), '${order.price.toStringAsFixed(2)}'],
+                      [context.tr('chess_grid_down_payment', fallback: 'Первоначальный взнос'), '${(pay?.downPayment ?? 0).toStringAsFixed(2)}'],
                       if (pay?.barterSubject != null && (pay?.barterAmount ?? 0) > 0)
-                        ['Бартер (${pay!.barterSubject})', '${pay.barterAmount.toStringAsFixed(2)}'],
-                      ['Остаток в рассрочку', '${(pay?.installmentSum ?? 0).toStringAsFixed(2)}'],
-                      ['Срок рассрочки', '${pay?.months ?? 12} мес.'],
+                        [context.trArgs('chess_grid_pay_sheet_barter', fallback: 'Бартер ({subject})', args: {'subject': pay!.barterSubject}), '${pay.barterAmount.toStringAsFixed(2)}'],
+                      [context.tr('chess_grid_pay_sheet_installment_remainder', fallback: 'Остаток в рассрочку'), '${(pay?.installmentSum ?? 0).toStringAsFixed(2)}'],
+                      [context.tr('chess_grid_pay_pdf_installment_term', fallback: 'Срок рассрочки'), context.trArgs('chess_grid_pay_months_short', fallback: '{months} мес.', args: {'months': pay?.months ?? 12})],
                       if (schedule.isNotEmpty) ...[
-                        ['Дата первого платежа', dateFormat.format(schedule.first.date)],
-                        ['Дата последнего платежа', dateFormat.format(schedule.last.date)],
-                        ['Плановый ежемесячный платёж', '${schedule.first.paymentAmount.toStringAsFixed(2)}'],
+                        [context.tr('chess_grid_pay_pdf_first_payment_date', fallback: 'Дата первого платежа'), dateFormat.format(schedule.first.date)],
+                        [context.tr('chess_grid_pay_pdf_last_payment_date', fallback: 'Дата последнего платежа'), dateFormat.format(schedule.last.date)],
+                        [context.tr('chess_grid_pay_pdf_planned_monthly', fallback: 'Плановый ежемесячный платёж'), '${schedule.first.paymentAmount.toStringAsFixed(2)}'],
                       ],
                       // Поле валюты в шахматке пока не показываем.
                       // ['Валюта платежей', 'USD (\$)'],
@@ -213,13 +214,13 @@ class PaymentScheduleSheet extends StatelessWidget {
                     const SizedBox(height: 16),
 
                     // Section 3: Payment Schedule Table
-                    _buildSectionHeader(context, '3. График платежей'),
+                    _buildSectionHeader(context, context.tr('chess_grid_pay_pdf_section_schedule', fallback: '3. График платежей')),
                     const SizedBox(height: 8),
                     if (schedule.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(8.0),
                         child: Text(
-                          'Сделка без рассрочки (наличный расчёт)',
+                          context.tr('chess_grid_pay_sheet_no_installment', fallback: 'Сделка без рассрочки (наличный расчёт)'),
                           style: TextStyle(fontFamily: 'Golos', fontSize: 12, color: colors.textSecondary),
                         ),
                       )
@@ -247,9 +248,9 @@ class PaymentScheduleSheet extends StatelessWidget {
                                 decoration: BoxDecoration(color: colors.surfaceElevated),
                                 children: [
                                   _buildTh(context, '№'),
-                                  _buildTh(context, 'Дата'),
-                                  _buildTh(context, 'Платёж'),
-                                  _buildTh(context, 'Остаток'),
+                                  _buildTh(context, context.tr('chess_grid_pay_date', fallback: 'Дата')),
+                                  _buildTh(context, context.tr('chess_grid_pay_payment', fallback: 'Платёж')),
+                                  _buildTh(context, context.tr('chess_grid_pay_col_remainder', fallback: 'Остаток')),
                                 ],
                               ),
                               // Table Rows
@@ -269,13 +270,15 @@ class PaymentScheduleSheet extends StatelessWidget {
                     const SizedBox(height: 16),
 
                     // Section 4: Terms
-                    _buildSectionHeader(context, '4. Порядок оплаты'),
+                    _buildSectionHeader(context, context.tr('chess_grid_pay_pdf_section_rules', fallback: '4. Порядок оплаты')),
                     const SizedBox(height: 6),
                     Text(
-                      '• Покупатель осуществляет платежи в размерах и сроки, указанные в настоящем графике, с учётом условий договора.\n'
-                      '• Первоначальный взнос учитывается отдельно и не включается повторно в сумму платежей по рассрочке.\n'
-                      '• Последний платёж может незначительно отличаться в связи с округлением сумм.\n'
-                      '• Фактическое исполнение определяется по поступившим платежам. Наличие графика не подтверждает факт оплаты.',
+                      [
+                        context.tr('chess_grid_pay_pdf_rule_1', fallback: 'Покупатель осуществляет платежи в размерах и сроки, указанные в настоящем графике, с учётом условий договора.'),
+                        context.tr('chess_grid_pay_pdf_rule_2', fallback: 'Первоначальный взнос учитывается отдельно и не включается повторно в сумму платежей по рассрочке.'),
+                        context.tr('chess_grid_pay_sheet_rule_3', fallback: 'Последний платёж может незначительно отличаться в связи с округлением сумм.'),
+                        context.tr('chess_grid_pay_sheet_rule_4', fallback: 'Фактическое исполнение определяется по поступившим платежам. Наличие графика не подтверждает факт оплаты.'),
+                      ].map((rule) => '• $rule').join('\n'),
                       style: TextStyle(
                         fontFamily: 'Golos',
                         fontSize: 11,
@@ -286,7 +289,7 @@ class PaymentScheduleSheet extends StatelessWidget {
                     const SizedBox(height: 18),
 
                     // Section 5: Signatures
-                    _buildSectionHeader(context, '5. Подтверждение и подписи сторон'),
+                    _buildSectionHeader(context, context.tr('chess_grid_pay_pdf_section_signatures', fallback: '5. Подтверждение и подписи сторон')),
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -295,7 +298,7 @@ class PaymentScheduleSheet extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Продавец:\n${req.name}\n\nПодпись: _____________\nДата: $today',
+                                '${context.tr('chess_grid_pay_pdf_seller_colon', fallback: 'Продавец:')}\n${req.name}\n\n${context.tr('chess_grid_pay_sheet_signature', fallback: 'Подпись: _____________')}\n${context.trArgs('chess_grid_pay_sheet_date', fallback: 'Дата: {date}', args: {'date': today})}',
                                 style: TextStyle(
                                   fontFamily: 'Golos',
                                   fontSize: 11,
@@ -311,7 +314,7 @@ class PaymentScheduleSheet extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Покупатель:\n${order.buyerName}\n\nПодпись: _____________\nДата: $today',
+                                '${context.tr('chess_grid_pay_buyer_colon', fallback: 'Покупатель:')}\n${order.buyerName}\n\n${context.tr('chess_grid_pay_sheet_signature', fallback: 'Подпись: _____________')}\n${context.trArgs('chess_grid_pay_sheet_date', fallback: 'Дата: {date}', args: {'date': today})}',
                                 style: TextStyle(
                                   fontFamily: 'Golos',
                                   fontSize: 11,
@@ -350,7 +353,7 @@ class PaymentScheduleSheet extends StatelessWidget {
                       );
                     },
                     icon: const Icon(Icons.print_rounded, size: 18),
-                    label: const Text('Печать'),
+                    label: Text(context.tr('chess_grid_pay_print', fallback: 'Печать')),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: colors.buttonPrimaryBg,
                       side: BorderSide(color: colors.buttonPrimaryBg, width: 1.2),
@@ -377,7 +380,7 @@ class PaymentScheduleSheet extends StatelessWidget {
                       );
                     },
                     icon: const Icon(Icons.send_rounded, size: 18),
-                    label: const Text('Отправить'),
+                    label: Text(context.tr('chess_grid_pay_send', fallback: 'Отправить')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: colors.buttonPrimaryBg,
                       foregroundColor: colors.buttonPrimaryFg,
@@ -393,7 +396,7 @@ class PaymentScheduleSheet extends StatelessWidget {
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close_rounded),
                   color: colors.iconSecondary,
-                  tooltip: 'Закрыть',
+                  tooltip: context.tr('chess_grid_pay_close', fallback: 'Закрыть'),
                 ),
               ],
             ),

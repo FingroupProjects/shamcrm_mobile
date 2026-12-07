@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'dart:async';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -520,6 +521,21 @@ class _LeadAddScreenState extends State<LeadAddScreen> {
               _selectedStatuses = selectedStatusData.id;
             });
           },
+        );
+
+      case 'description':
+        return CustomTextField(
+          controller: descriptionController,
+          hintText: AppLocalizations.of(context)!.translate('enter_description'),
+          label: AppLocalizations.of(context)!.translate('description_list'),
+          keyboardType: TextInputType.multiline,
+          maxLines: 5,
+          backgroundColor: fieldBackground,
+          labelColor: fieldText,
+          hintColor: fieldHint,
+          textColor: fieldText,
+          borderColor: fieldBorder,
+          focusedBorderColor: focusedBorder,
         );
 
       default:
@@ -1062,8 +1078,8 @@ class _LeadAddScreenState extends State<LeadAddScreen> {
         return localizations!.translate('oblast');
       case 'lead_status_id':
         return localizations!.translate('lead_status');
-      case 'description': // <-- ДОБАВЛЯЕМ ЭТУ СТРОКУ
-        return localizations!.translate('additional_client_info'); // <-- И ЭТУ
+      case 'description':
+        return localizations!.translate('additional_client_info');
       default:
         return config.fieldName;
     }
@@ -1310,7 +1326,7 @@ class _LeadAddScreenState extends State<LeadAddScreen> {
                                         child: Icon(
                                           Icons.check_rounded,
                                           size: 16,
-                                          color: context.appColors.textInverse,
+                                          color: context.appColors.buttonPrimaryFg,
                                         ),
                                       ),
                                     ),
@@ -1449,10 +1465,6 @@ class _LeadAddScreenState extends State<LeadAddScreen> {
     final fileCardColor = _screenFieldBackground(context);
     final fileTextColor = _screenPrimaryText(context);
     final fileBorderColor = _screenBorder(context);
-    final addFileIconAsset =
-        ThemeData.estimateBrightnessForColor(fileCardColor) == Brightness.dark
-            ? 'assets/icons/files/add_for_dark.png'
-            : 'assets/icons/files/add.png';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1479,39 +1491,7 @@ class _LeadAddScreenState extends State<LeadAddScreen> {
                   padding: EdgeInsets.only(right: 16),
                   child: GestureDetector(
                     onTap: _pickFile,
-                    child: Container(
-                      width: 100,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: fileCardColor,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: fileBorderColor,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(addFileIconAsset, width: 54, height: 54),
-                          SizedBox(height: 6),
-                          Flexible(
-                            child: Text(
-                              AppLocalizations.of(context)!
-                                  .translate('add_file'),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontFamily: 'Gilroy',
-                                color: fileTextColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }
@@ -2170,6 +2150,8 @@ class _LeadAddScreenState extends State<LeadAddScreen> {
         return selectedDialCode.replaceAll(RegExp(r'\D'), '').length < 8;
       case 'email':
         return emailController.text.trim().isEmpty;
+      case 'description':
+        return descriptionController.text.trim().isEmpty;
       case 'manager_id':
         return selectedManager == null || selectedManager!.isEmpty;
       case 'city_id':

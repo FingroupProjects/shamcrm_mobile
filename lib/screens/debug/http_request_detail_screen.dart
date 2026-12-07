@@ -33,11 +33,16 @@ class _HttpRequestDetailScreenState extends State<HttpRequestDetailScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
-    _themeController.addListener(() => setState(() {}));
+    _themeController.addListener(_handleThemeChanged);
+  }
+
+  void _handleThemeChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _themeController.removeListener(_handleThemeChanged);
     _tabController.dispose();
     _contentSearchController.dispose();
     super.dispose();

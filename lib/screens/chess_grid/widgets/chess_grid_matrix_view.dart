@@ -4,6 +4,7 @@ import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dar
 import 'package:crm_task_manager/screens/chess_grid/widgets/apartment_form_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_grid_cell.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/order_create_dialog.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 
 class ChessGridMatrixView extends StatelessWidget {
@@ -26,7 +27,7 @@ class ChessGridMatrixView extends StatelessWidget {
     if (building == null) {
       return Center(
         child: Text(
-          'Корпуса не найдены',
+          context.tr('chess_grid_misc_buildings_not_found', fallback: 'Корпуса не найдены'),
           style: TextStyle(
             fontFamily: 'Gilroy',
             fontSize: 15,
@@ -94,7 +95,7 @@ class ChessGridMatrixView extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              'Подъезд $e',
+                              '${context.tr('chess_grid_entrance', fallback: 'Подъезд')} $e',
                               style: TextStyle(
                                 fontFamily: 'Gilroy',
                                 fontWeight: FontWeight.w700,
@@ -119,7 +120,7 @@ class ChessGridMatrixView extends StatelessWidget {
                       SizedBox(
                         width: 44,
                         child: Text(
-                          '$fl эт.',
+                          '$fl ${context.tr('chess_grid_floor_badge', fallback: 'эт')}.',
                           textAlign: TextAlign.right,
                           style: TextStyle(
                             fontFamily: 'Gilroy',
@@ -195,7 +196,7 @@ class ChessGridMatrixView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '-1 эт.',
+                '-1 ${context.tr('chess_grid_floor_badge', fallback: 'эт')}.',
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontFamily: 'Gilroy',
@@ -205,7 +206,7 @@ class ChessGridMatrixView extends StatelessWidget {
                 ),
               ),
               Text(
-                'Паркинг',
+                context.tr('chess_grid_misc_parking_short', fallback: 'Паркинг'),
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontFamily: 'Golos',
@@ -346,7 +347,7 @@ class ChessGridMatrixView extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${spot.area.toStringAsFixed(0)} м²',
+                  '${spot.area.toStringAsFixed(0)} ${context.tr('chess_grid_sqm', fallback: 'м²')}',
                   style: TextStyle(
                     fontFamily: 'Golos',
                     fontSize: 9,

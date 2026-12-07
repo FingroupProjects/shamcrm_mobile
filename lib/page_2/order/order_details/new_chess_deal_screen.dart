@@ -1,9 +1,13 @@
 import 'dart:convert';
 
+import 'package:crm_task_manager/models/common/file_helper.dart';
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'package:animated_custom_dropdown/custom_dropdown.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/app_field_style.dart';
+import 'package:crm_task_manager/custom_widget/custom_textfield_deadline.dart';
+import 'package:intl/intl.dart';
 import 'package:crm_task_manager/custom_widget/country_data_list.dart';
 import 'package:crm_task_manager/custom_widget/custom_button.dart';
 import 'package:crm_task_manager/custom_widget/custom_create_field_widget.dart';
@@ -32,6 +36,7 @@ import 'package:crm_task_manager/screens/lead/tabBar/lead_details/main_field_dro
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/required_field_slot.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/booking_term_select.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -108,10 +113,14 @@ class NewChessDealScreen extends StatefulWidget {
   final Order? existingOrder;
   final ResidentialDealData? existingData;
 
+  /// Статус по умолчанию для новой сделки — открытая вкладка статуса.
+  final int? initialStatusId;
+
   const NewChessDealScreen({
     super.key,
     this.existingOrder,
     this.existingData,
+    this.initialStatusId,
   });
 
   bool get isEdit => existingOrder != null;
@@ -123,7 +132,11 @@ class NewChessDealScreen extends StatefulWidget {
 class _NewChessDealScreenState extends State<NewChessDealScreen> {
   final _residentialKey = GlobalKey<ResidentialDealFieldsState>();
   final _phoneController = TextEditingController();
+  final _bookingUntilController = TextEditingController();
   final _api = ApiService();
+  // tojsokhtmontj: срок брони выбирают из «3 / 10 дней» (как на вебе).
+  bool _isTojsokhtmontjTenant = false;
+  int? _bookingTermDays;
 
   String? _leadId;
   String? _managerId;
@@ -178,6 +191,33 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
     ('installment', 'Рассрочка'),
   ];
 
+  static const _builtinFieldL10nKeys = <String, String>{
+    'client': 'client_label',
+    'manager': 'manager',
+    'status': 'chess_grid_status',
+    'owner': 'chess_grid_res_owner_name',
+    'phone': 'chess_grid_phone',
+    'gender': 'chess_grid_res_gender',
+    'passport': 'chess_grid_passport',
+    'issue_place': 'chess_grid_res_issue_place',
+    'inn': 'inn',
+    'address': 'chess_grid_res_address',
+    'passport_dates': 'chess_grid_res_passport_dates',
+    'birth': 'birth_date',
+    'price_area': 'chess_grid_res_price_and_area',
+    'deal_type': 'chess_grid_res_deal_type',
+    'sum': 'chess_grid_sum',
+    'barter': 'chess_grid_res_barter',
+    'installment': 'chess_grid_deal_installment',
+  };
+
+  /// Название встроенного поля на языке интерфейса (русское — fallback).
+  String _builtinFieldTitle(_DealFormSlot slot) {
+    final key = _builtinFieldL10nKeys[slot.key];
+    if (key == null) return slot.title;
+    return context.tr(key, fallback: slot.title);
+  }
+
   final GlobalKey _addFieldButtonKey = GlobalKey();
   final List<crm_fields.CustomField> _crmFields = [];
   List<FieldConfiguration> _fieldConfigurations = [];
@@ -192,6 +232,9 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
   @override
   void initState() {
     super.initState();
+    _api.isTojsokhtmontjTenant().then((value) {
+      if (mounted && value) setState(() => _isTojsokhtmontjTenant = true);
+    });
     _initFromExisting();
     _loadStatuses();
     _hydrateApartment();
@@ -201,10 +244,53 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
   @override
   void dispose() {
     _phoneController.dispose();
+    _bookingUntilController.dispose();
     for (final field in _crmFields) {
       field.dispose();
     }
     super.dispose();
+  }
+
+  /// Срок бронирования лежит в блоке цены и площади:
+  /// отправляем, только если блок включён и поле заполнено.
+  String? get _bookingUntilValue {
+    final enabled =
+        _fieldSlots.any((slot) => slot.key == 'price_area' && slot.active);
+    if (!enabled) return null;
+    // tojsokhtmontj шлёт booking_days вместо даты.
+    if (_isTojsokhtmontjTenant) return null;
+    final text = _bookingUntilController.text.trim();
+    if (text.isEmpty) return null;
+    try {
+      final date = DateFormat('dd/MM/yyyy').parseStrict(text);
+      return DateFormat('yyyy-MM-dd').format(date);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// tojsokhtmontj: срок брони числом дней (3 / 10), если блок включён и срок выбран.
+  int? get _bookingDaysValue {
+    if (!_isTojsokhtmontjTenant) return null;
+    final enabled =
+        _fieldSlots.any((slot) => slot.key == 'price_area' && slot.active);
+    return enabled ? _bookingTermDays : null;
+  }
+
+  /// booking_days с сервера (3 / 10) → выбранный срок в селекте.
+  static int? _bookingDaysFrom(dynamic raw) {
+    final days = int.tryParse(raw?.toString().trim() ?? '');
+    return (days != null && days > 0) ? days : null;
+  }
+
+  /// Дата с сервера (yyyy-MM-dd или ISO) → dd/MM/yyyy для поля даты.
+  String _bookingDateForUi(dynamic raw) {
+    final text = raw?.toString().trim() ?? '';
+    if (text.isEmpty || text == 'null') return '';
+    final parsed = DateTime.tryParse(text);
+    if (parsed == null) return '';
+    final local = parsed.isUtc ? parsed.toLocal() : parsed;
+    return DateFormat('dd/MM/yyyy').format(local);
   }
 
   String? _nonEmpty(String? value) {
@@ -218,6 +304,9 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
     if (order == null && data == null) return;
 
     if (order != null) {
+      _bookingUntilController.text =
+          _bookingDateForUi(order.rawJson?['booking_until']);
+      _bookingTermDays = _bookingDaysFrom(order.rawJson?['booking_days']);
       _leadId = order.lead.id.toString();
       _statusId = order.orderStatus.id;
       if (order.manager != null) {
@@ -337,7 +426,11 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
       setState(() {
         _statuses = statuses;
         if (_statusId == null && statuses.isNotEmpty) {
-          _statusId = statuses.first.id;
+          // Создаём из вкладки «Успешно» — сразу «Успешно», а не первый статус
+          final initial = widget.initialStatusId;
+          _statusId = initial != null && statuses.any((s) => s.id == initial)
+              ? initial
+              : statuses.first.id;
         }
         _loadingStatuses = false;
       });
@@ -467,7 +560,8 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
       if (integrationId == null) {
         showCustomSnackBar(
           context: context,
-          message: 'Не найдена интеграция. Без неё сервер сделку не примет.',
+          message: context.tr('chess_grid_res_no_integration',
+              fallback: 'Не найдена интеграция. Без неё сервер сделку не примет.'),
           isSuccess: false,
         );
         return;
@@ -544,6 +638,8 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
           firstPaymentDate: firstPaymentDate,
           barterAmount: barterAmount,
           barterNote: barterNote,
+          bookingUntil: _bookingUntilValue,
+          bookingDays: _bookingDaysValue,
           filePaths: _newFiles.map((file) => file.path).toList(),
           orderCustomFields: customFieldMap,
           directoryValues: directoryValues,
@@ -552,7 +648,8 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
         if (result['success'] != true) {
           showCustomSnackBar(
             context: context,
-            message: result['error']?.toString() ?? 'Не удалось сохранить сделку',
+            message: result['error']?.toString() ??
+                context.tr('chess_grid_res_deal_save_failed', fallback: 'Не удалось сохранить сделку'),
             isSuccess: false,
           );
           return;
@@ -624,6 +721,8 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
           firstPaymentDate: firstPaymentDate,
           barterAmount: barterAmount,
           barterNote: barterNote,
+          bookingUntil: _bookingUntilValue,
+          bookingDays: _bookingDaysValue,
           filePaths: _newFiles.map((file) => file.path).toList(),
           orderCustomFields: customFieldMap,
           directoryValues: directoryValues,
@@ -632,7 +731,8 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
         if (result['success'] != true) {
           showCustomSnackBar(
             context: context,
-            message: result['error']?.toString() ?? 'Не удалось создать сделку',
+            message: result['error']?.toString() ??
+                context.tr('chess_grid_res_deal_create_failed', fallback: 'Не удалось создать сделку'),
             isSuccess: false,
           );
           return;
@@ -679,7 +779,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
       if (!mounted) return;
       showCustomSnackBar(
         context: context,
-        message: error.toString().replaceFirst('Exception: ', ''),
+        message: chessErrorText(context, error),
         isSuccess: false,
       );
     } finally {
@@ -718,8 +818,11 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
         ? ''
         : [
             if (apartment.buildingName.trim().isNotEmpty) apartment.buildingName,
-            'подъезд ${apartment.entrance}',
-            if (apartment.floor > 0) 'этаж ${apartment.floor}',
+            context.trArgs('chess_grid_res_entrance_n',
+                fallback: 'подъезд {n}', args: {'n': apartment.entrance}),
+            if (apartment.floor > 0)
+              context.trArgs('chess_grid_res_floor_n',
+                  fallback: 'этаж {n}', args: {'n': apartment.floor}),
           ].join(' · ');
 
     final existingGoodName = _loadedGoodName ??
@@ -771,7 +874,9 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Квартира № ${apartment.number}',
+                              context.trArgs('chess_grid_apartment_no',
+                                  fallback: 'Квартира № {number}',
+                                  args: {'number': apartment.number}),
                               style: TextStyle(
                                 fontFamily: 'Gilroy',
                                 fontSize: 18,
@@ -794,13 +899,14 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                               spacing: 6,
                               runSpacing: 6,
                               children: [
-                                _apartmentChip(colors, '${apartment.rooms} комн.'),
+                                _apartmentChip(colors,
+                                    '${apartment.rooms} ${context.tr('chess_grid_rooms_count_short', fallback: 'комн.')}'),
                                 if (apartment.totalArea > 0)
                                   _apartmentChip(
                                     colors,
                                     '${apartment.totalArea.toStringAsFixed(1)} м²',
                                   ),
-                                _apartmentChip(colors, apartment.status.labelRu),
+                                _apartmentChip(colors, ChessGridL10n.statusLabel(context, apartment.status)),
                                 if (price > 0)
                                   _apartmentChip(colors, price.toStringAsFixed(0), accent: true),
                               ],
@@ -812,7 +918,8 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  existingGoodName ?? 'Квартира',
+                                  existingGoodName ??
+                                      context.tr('chess_grid_apartment', fallback: 'Квартира'),
                                   style: TextStyle(
                                     fontFamily: 'Gilroy',
                                     fontSize: 18,
@@ -853,7 +960,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Квартира',
+                                  context.tr('chess_grid_apartment', fallback: 'Квартира'),
                                   style: TextStyle(
                                     fontFamily: 'Gilroy',
                                     fontSize: 18,
@@ -863,7 +970,8 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'ЖК, корпус, подъезд и квартира',
+                                  context.tr('chess_grid_res_pick_apartment_hint',
+                                      fallback: 'ЖК, корпус, подъезд и квартира'),
                                   style: TextStyle(
                                     fontFamily: 'Gilroy',
                                     fontSize: 13,
@@ -879,7 +987,9 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                   children: [
                     Icon(Icons.chevron_right_rounded, color: colors.buttonPrimaryBg, size: 28),
                     Text(
-                      hasSelected ? 'Изменить' : 'Выбрать',
+                      hasSelected
+                          ? context.tr('edit', fallback: 'Изменить')
+                          : context.tr('chess_grid_res_select', fallback: 'Выбрать'),
                       style: TextStyle(
                         fontFamily: 'Gilroy',
                         fontSize: 12,
@@ -923,12 +1033,14 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
       context: context,
       allowMultiple: true,
       maxSizeMB: 50,
-      fileLabel: 'Файл',
-      galleryLabel: 'Галерея',
-      cameraLabel: 'Камера',
-      cancelLabel: 'Отмена',
-      fileSizeTooLargeMessage: 'Файл слишком большой',
-      errorPickingFileMessage: 'Не удалось выбрать файл',
+      fileLabel: context.tr('file', fallback: 'Файл'),
+      galleryLabel: context.tr('gallery', fallback: 'Галерея'),
+      cameraLabel: context.tr('camera', fallback: 'Камера'),
+      cancelLabel: context.tr('chess_grid_cancel', fallback: 'Отмена'),
+      fileSizeTooLargeMessage:
+          context.tr('chess_grid_res_file_too_large', fallback: 'Файл слишком большой'),
+      errorPickingFileMessage:
+          context.tr('chess_grid_res_file_pick_failed', fallback: 'Не удалось выбрать файл'),
     );
     if (picked == null || picked.isEmpty || !mounted) return;
     setState(() => _newFiles.addAll(picked));
@@ -948,117 +1060,35 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
   }
 
   Widget _buildFilesField(dynamic colors) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Файлы',
-          style: context.appTextStyles.bodyMd.copyWith(
-            fontWeight: FontWeight.w500,
-            color: colors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (_existingFiles.isEmpty && _newFiles.isEmpty)
-          Text(
-            'Файл не прикреплён',
-            style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.textSecondary),
-          ),
-        ..._existingFiles.map((file) => _editFileTile(
-              colors,
-              title: file.name.trim().isEmpty ? 'Файл' : file.name.trim(),
-              caption: 'Уже прикреплён · нажмите, чтобы открыть',
-              onTap: file.path.trim().isEmpty ? null : () => _openExistingFile(file),
-            )),
-        ..._newFiles.asMap().entries.map((entry) => _editFileTile(
-              colors,
-              title: entry.value.name,
-              caption: 'Будет прикреплён при сохранении',
-              onTap: null,
-              onRemove: () => setState(() => _newFiles.removeAt(entry.key)),
-            )),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: _saving ? null : _pickFiles,
-            icon: Icon(Icons.attach_file_rounded, color: colors.buttonPrimaryBg, size: 18),
-            label: Text(
-              'Прикрепить файл',
-              style: TextStyle(
-                fontFamily: 'Gilroy',
-                fontWeight: FontWeight.w600,
-                color: colors.buttonPrimaryBg,
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: colors.buttonPrimaryBg,
-              side: BorderSide(color: colors.buttonPrimaryBg, width: 1.2),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _editFileTile(
-    dynamic colors, {
-    required String title,
-    required String caption,
-    VoidCallback? onTap,
-    VoidCallback? onRemove,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: colors.fieldBg,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                Icon(Icons.insert_drive_file_outlined, color: colors.buttonPrimaryBg, size: 22),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Gilroy',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        caption,
-                        style: TextStyle(fontFamily: 'Golos', fontSize: 12, color: colors.textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-                if (onRemove != null)
-                  IconButton(
-                    onPressed: onRemove,
-                    icon: Icon(Icons.close_rounded, color: colors.textSecondary, size: 18),
-                  )
-                else if (onTap != null)
-                  Icon(Icons.visibility_outlined, size: 20, color: colors.buttonPrimaryBg),
-              ],
-            ),
-          ),
-        ),
+    // Единый вид прикрепления файлов (как в «Новой задаче»).
+    // Сначала уже прикреплённые (открываются нажатием), затем новые.
+    final existing = _existingFiles
+        .map((file) => FileHelper(
+              id: file.id,
+              name: file.name.trim().isEmpty
+                  ? context.tr('file', fallback: 'Файл')
+                  : file.name.trim(),
+              path: file.path,
+            ))
+        .toList();
+    final files = [
+      ...existing,
+      ..._newFiles.map(
+        (file) => FileHelper(id: 0, name: file.name, path: file.path),
       ),
+    ];
+    return AttachFilesField(
+      files: files,
+      enabled: !_saving,
+      onAdd: _pickFiles,
+      canRemove: (index) => index >= existing.length,
+      onRemove: (index) =>
+          setState(() => _newFiles.removeAt(index - existing.length)),
+      onTapFile: (index) {
+        if (index >= existing.length) return;
+        final file = _existingFiles[index];
+        if (file.path.trim().isNotEmpty) _openExistingFile(file);
+      },
     );
   }
 
@@ -1271,7 +1301,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
         await _reloadFieldsKeepingOrder();
       } catch (error) {
         if (!mounted) return;
-        showCustomSnackBar(context: context, message: error.toString(), isSuccess: false);
+        showCustomSnackBar(context: context, message: chessErrorText(context, error), isSuccess: false);
       }
       return;
     }
@@ -1464,7 +1494,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            slot.title,
+                            slot.custom ? slot.title : _builtinFieldTitle(slot),
                             style: TextStyle(
                               fontFamily: 'Gilroy',
                               fontSize: 16,
@@ -1579,8 +1609,10 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
           _isSettingsMode
               ? context.tr('field_settings', fallback: 'Настройка полей')
               : widget.isEdit
-                  ? 'Сделка №${widget.existingOrder!.orderNumber}'
-                  : 'Новая сделка',
+                  ? context.trArgs('chess_grid_res_deal_no',
+                      fallback: 'Сделка №{number}',
+                      args: {'number': widget.existingOrder!.orderNumber})
+                  : context.tr('new_deal', fallback: 'Новая сделка'),
           style: TextStyle(
             fontSize: 20,
             fontFamily: 'Gilroy',
@@ -1624,6 +1656,19 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                         .where((slot) => slot.active)
                         .map((slot) => slot.key)
                         .toList(),
+                    priceAreaExtra: _isTojsokhtmontjTenant
+                        ? BookingTermSelect(
+                            selectedDays: _bookingTermDays,
+                            onChanged: (days) =>
+                                setState(() => _bookingTermDays = days),
+                          )
+                        : CustomTextFieldDate(
+                            controller: _bookingUntilController,
+                            label: context.tr('chess_grid_res_booking_until',
+                                fallback: 'Срок бронирования'),
+                            // Прошедшие дни выбрать нельзя
+                            firstDate: DateTime.now(),
+                          ),
                     externalFields: {
                       'client': _slot(
                         'lead',
@@ -1658,15 +1703,16 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Статус',
+                              context.tr('chess_grid_status', fallback: 'Статус'),
                               style: context.appTextStyles.bodyMd.copyWith(
+                                fontSize: 16,
                                 fontWeight: FontWeight.w500,
                                 color: colors.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 4),
                             if (_loadingStatuses)
-                              _closedHint(colors, 'Загрузка...')
+                              _closedHint(colors, context.tr('loading', fallback: 'Загрузка...'))
                             else
                               CustomDropdown<_StatusOption>.search(
                                 key: ValueKey('deal-status-$_statusId-${statuses.length}'),
@@ -1676,8 +1722,9 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                                 excludeSelected: false,
                                 canClear: false,
                                 overlayHeight: 280,
-                                searchHintText: 'Поиск',
-                                noResultFoundText: 'Ничего не найдено',
+                                searchHintText: context.tr('chess_grid_search', fallback: 'Поиск'),
+                                noResultFoundText:
+                                    context.tr('chess_grid_nothing_found', fallback: 'Ничего не найдено'),
                                 listItemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 closedHeaderPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                                 decoration: AppFieldStyle.dropdownDecoration(
@@ -1688,7 +1735,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                                   item.title,
                                   style: TextStyle(
                                     color: colors.textPrimary,
-                                    fontSize: 14,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w500,
                                     fontFamily: 'Gilroy',
                                   ),
@@ -1696,16 +1743,16 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                                 headerBuilder: (context, selectedItem, enabled) => Text(
                                   selectedItem.title,
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w500,
                                     fontFamily: 'Gilroy',
                                     color: colors.textPrimary,
                                   ),
                                 ),
                                 hintBuilder: (context, hint, enabled) => Text(
-                                  'Выберите статус',
+                                  context.tr('chess_grid_select_status', fallback: 'Выберите статус'),
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w500,
                                     fontFamily: 'Gilroy',
                                     color: colors.textSecondary,
@@ -1725,7 +1772,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                         CustomPhoneNumberInput(
                           key: ValueKey('deal-phone-$_phoneRevision-${_phoneCountry?.dialCode ?? ''}'),
                           controller: _phoneController,
-                          label: 'Телефон',
+                          label: context.tr('chess_grid_phone', fallback: 'Телефон'),
                           initialCountry: _phoneCountry,
                           hasError: _missingFields.contains('phone'),
                           onInputChanged: (value) {
@@ -1809,7 +1856,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     child: Text(
-                      'Отмена',
+                      context.tr('chess_grid_cancel', fallback: 'Отмена'),
                       style: TextStyle(
                         fontSize: 16,
                         fontFamily: 'Gilroy',
@@ -1833,8 +1880,12 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
                     ),
                     child: Text(
                       widget.isEdit
-                          ? (_saving ? 'Сохранение...' : 'Сохранить')
-                          : (_saving ? 'Создание...' : 'Создать'),
+                          ? (_saving
+                              ? context.tr('saving', fallback: 'Сохранение...')
+                              : context.tr('chess_grid_save', fallback: 'Сохранить'))
+                          : (_saving
+                              ? context.tr('chess_grid_res_creating', fallback: 'Создание...')
+                              : context.tr('create', fallback: 'Создать')),
                       style: TextStyle(
                         fontSize: 16,
                         fontFamily: 'Gilroy',
@@ -1867,7 +1918,7 @@ class _NewChessDealScreenState extends State<NewChessDealScreen> {
         text,
         style: TextStyle(
           fontFamily: 'Gilroy',
-          fontSize: 14,
+          fontSize: 16,
           fontWeight: FontWeight.w500,
           color: colors.textSecondary,
         ),

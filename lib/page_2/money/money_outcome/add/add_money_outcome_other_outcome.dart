@@ -18,6 +18,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../money_outcome_operation_type.dart';
 import '../money_outcome_screen.dart';
+import 'package:crm_task_manager/page_2/money/widgets/money_document_create_actions.dart';
 
 class AddMoneyOutcomeOtherOutcome extends StatefulWidget {
   const AddMoneyOutcomeOtherOutcome({super.key});
@@ -230,7 +231,12 @@ class _AddMoneyOutcomeOtherOutcomeState
                     ),
                   ),
                 ),
-                _buildActionButtons(localizations),
+                MoneyDocumentCreateActions(
+                  approvePermission: 'checking_account_rko.approve',
+                  isLoading: _isLoading,
+                  onApprove: () => _createDocument(approve: true),
+                  onSave: () => _createDocument(approve: false),
+                ),
               ],
             ),
           ),
@@ -442,143 +448,6 @@ class _AddMoneyOutcomeOtherOutcomeState
 
           return null;
         });
-  }
-
-  // Новый метод для сохранения и проведения
-  void _createAndApproveDocument() {
-    _createDocument(approve: true);
-  }
-
-  // Обновленный метод для обычного сохранения
-  void _saveDocument() {
-    _createDocument(approve: false);
-  }
-
-  // Обновленный виджет кнопок действий (+ "Сохранить и провести")
-  Widget _buildActionButtons(AppLocalizations localizations) {
-    final colors = context.appColors;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: colors.surfacePrimary,
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow.withOpacity(0.08),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, -1),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            height: 48,
-            decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xff4CAF50), width: 1.5),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: _isLoading ? null : _createAndApproveDocument,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline,
-                        size: 20,
-                        color: _isLoading
-                            ? colors.textSecondary
-                            : const Color(0xff4CAF50),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        localizations.translate('save_and_approve') ??
-                            'Сохранить и провести',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontFamily: 'Gilroy',
-                          fontWeight: FontWeight.w600,
-                          color: _isLoading
-                              ? colors.textSecondary
-                              : const Color(0xff4CAF50),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.fieldBg,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    elevation: 0,
-                  ),
-                  child: Text(
-                    localizations.translate('close') ?? 'Отмена',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontFamily: 'Gilroy',
-                      fontWeight: FontWeight.w500,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _saveDocument,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.buttonPrimaryBg,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    elevation: 0,
-                  ),
-                  child: _isLoading
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                                colors.surfacePrimary),
-                          ),
-                        )
-                      : Text(
-                          localizations.translate('save') ?? 'Сохранить',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontFamily: 'Gilroy',
-                            fontWeight: FontWeight.w500,
-                            color: colors.surfacePrimary,
-                          ),
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 
   @override

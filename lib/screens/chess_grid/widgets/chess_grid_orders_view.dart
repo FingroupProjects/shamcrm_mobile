@@ -1,6 +1,7 @@
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/payment_schedule_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -40,14 +41,14 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
           child: Row(
             children: [
               _buildFilterTab(
-                label: 'Все',
+                label: context.tr('chess_grid_all', fallback: 'Все'),
                 count: allOrders.length,
                 isSelected: _selectedStatusFilter == null,
                 onTap: () => setState(() => _selectedStatusFilter = null),
               ),
               const SizedBox(width: 8),
               _buildFilterTab(
-                label: 'В работе',
+                label: ChessGridL10n.orderStatusLabel(context, OrderStatus.inProgress),
                 count: inProgressCount,
                 color: OrderStatus.inProgress.color,
                 isSelected: _selectedStatusFilter == OrderStatus.inProgress,
@@ -55,7 +56,7 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
               ),
               const SizedBox(width: 8),
               _buildFilterTab(
-                label: 'Успешно',
+                label: ChessGridL10n.orderStatusLabel(context, OrderStatus.success),
                 count: successCount,
                 color: OrderStatus.success.color,
                 isSelected: _selectedStatusFilter == OrderStatus.success,
@@ -63,7 +64,7 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
               ),
               const SizedBox(width: 8),
               _buildFilterTab(
-                label: 'Неуспешно',
+                label: ChessGridL10n.orderStatusLabel(context, OrderStatus.rejected),
                 count: rejectedCount,
                 color: OrderStatus.rejected.color,
                 isSelected: _selectedStatusFilter == OrderStatus.rejected,
@@ -83,7 +84,7 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
                       Icon(Icons.inbox_rounded, size: 48, color: colors.iconSecondary),
                       const SizedBox(height: 12),
                       Text(
-                        'Нет сделок в этой категории',
+                        context.tr('chess_grid_order_no_orders_in_category', fallback: 'Нет сделок в этой категории'),
                         style: TextStyle(
                           fontFamily: 'Gilroy',
                           fontSize: 15,
@@ -173,8 +174,10 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
     final park = controller.findParkingById(order.parkingId);
 
     final itemTitle = apt != null
-        ? 'Кв. № ${apt.displayNumber}'
-        : (park != null ? 'Парк. ${park.number}' : 'Объект');
+        ? context.trArgs('chess_grid_order_unit_apartment_short', fallback: 'Кв. № {number}', args: {'number': apt.displayNumber})
+        : (park != null
+            ? context.trArgs('chess_grid_order_unit_parking_short', fallback: 'Парк. {number}', args: {'number': park.number})
+            : context.tr('chess_grid_order_unit_object', fallback: 'Объект'));
 
     final statusColor = order.status.color;
 
@@ -261,7 +264,7 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
                   ),
                 ),
                 Text(
-                  'Менеджер: ${order.manager}',
+                  context.trArgs('chess_grid_order_manager_value', fallback: 'Менеджер: {name}', args: {'name': order.manager}),
                   style: TextStyle(
                     fontFamily: 'Golos',
                     fontSize: 11.5,
@@ -300,7 +303,7 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
-                    order.dealType.labelRu,
+                    ChessGridL10n.dealTypeLabel(context, order.dealType),
                     style: TextStyle(
                       fontFamily: 'Golos',
                       fontWeight: FontWeight.w600,
@@ -313,7 +316,16 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
                 if (apt != null)
                   Expanded(
                     child: Text(
-                      '${apt.buildingName}, ${apt.floor} эт., ${apt.rooms}к, ${apt.totalArea} м²',
+                      context.trArgs(
+                        'chess_grid_admin_apartment_summary',
+                        fallback: '{building}, {floor} эт., {rooms}к, {area}',
+                        args: {
+                          'building': apt.buildingName,
+                          'floor': apt.floor,
+                          'rooms': apt.rooms,
+                          'area': '${apt.totalArea} ${context.tr('chess_grid_sqm', fallback: 'м²')}',
+                        },
+                      ),
                       style: TextStyle(
                         fontFamily: 'Golos',
                         fontSize: 11.5,
@@ -356,7 +368,7 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
                         return DropdownMenuItem(
                           value: s,
                           child: Text(
-                            s.labelRu,
+                            ChessGridL10n.orderStatusLabel(context, s),
                             style: TextStyle(
                               fontFamily: 'Gilroy',
                               fontWeight: FontWeight.w700,
@@ -382,7 +394,7 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
                       PaymentScheduleSheet.show(context: context, order: order);
                     },
                     icon: const Icon(Icons.receipt_long_rounded, size: 16),
-                    label: const Text('График платежей'),
+                    label: Text(context.tr('chess_grid_payment_schedule', fallback: 'График платежей')),
                     style: TextButton.styleFrom(
                       foregroundColor: colors.buttonPrimaryBg,
                       textStyle: const TextStyle(
@@ -410,11 +422,19 @@ class _ChessGridOrdersViewState extends State<ChessGridOrdersView> {
 
     String text;
     if (isExpired) {
-      text = 'Срок бронирования истёк';
+      text = context.tr('chess_grid_order_booking_expired', fallback: 'Срок бронирования истёк');
     } else if (diff.inDays >= 1) {
-      text = 'Бронь до ${DateFormat('dd.MM.yyyy').format(until)} (осталось ${diff.inDays} дн.)';
+      text = context.trArgs(
+        'chess_grid_order_booking_until_days',
+        fallback: 'Бронь до {date} (осталось {days} дн.)',
+        args: {'date': DateFormat('dd.MM.yyyy').format(until), 'days': diff.inDays},
+      );
     } else {
-      text = 'Бронь до ${DateFormat('dd.MM HH:mm').format(until)} (осталось ${diff.inHours} ч.)';
+      text = context.trArgs(
+        'chess_grid_order_booking_until_hours',
+        fallback: 'Бронь до {date} (осталось {hours} ч.)',
+        args: {'date': DateFormat('dd.MM HH:mm').format(until), 'hours': diff.inHours},
+      );
     }
 
     final chipColor = isExpired

@@ -3,6 +3,7 @@ import 'package:crm_task_manager/custom_widget/custom_phone_number_input.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/order_create_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/payment_schedule_sheet.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/source_lead_list.dart';
@@ -112,14 +113,14 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
         : 0;
     final role = controller.roleSettings.isNotEmpty
         ? controller.roleSettings[safeRoleIndex]
-        : const RoleBookingSetting(roleName: 'Менеджер', durationDays: 3);
+        : RoleBookingSetting(roleName: context.tr('chess_grid_order_field_manager', fallback: 'Менеджер'), durationDays: 3);
     final reservedUntil = DateTime.now().add(Duration(days: role.durationDays));
     final dateFormat = DateFormat('dd.MM.yyyy');
 
     final isApartment = widget.apartment != null;
     final itemName = isApartment
-        ? 'квартира № ${widget.apartment!.number}'
-        : 'парковочное место ${widget.parking!.number}';
+        ? context.trArgs('chess_grid_order_item_apartment', fallback: 'квартира № {number}', args: {'number': widget.apartment!.number})
+        : context.trArgs('chess_grid_order_item_parking', fallback: 'парковочное место {number}', args: {'number': widget.parking!.number});
 
     return Container(
       constraints: BoxConstraints(
@@ -154,7 +155,7 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Новая сделка',
+                        context.tr('new_deal', fallback: 'Новая сделка'),
                         style: TextStyle(
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w700,
@@ -192,23 +193,28 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                 children: [
                   // Item Info Card
                   _buildSectionCard(
-                    title: isApartment ? 'Данные квартиры' : 'Данные парковки',
+                    title: isApartment
+                        ? context.tr('chess_grid_order_apartment_data', fallback: 'Данные квартиры')
+                        : context.tr('chess_grid_order_parking_data', fallback: 'Данные парковки'),
                     child: Column(
                       children: [
-                        _buildInfoRow('Комплекс', controller.complex.name),
+                        _buildInfoRow(context.tr('chess_grid_order_complex', fallback: 'Комплекс'), controller.complex.name),
                         if (isApartment) ...[
-                          _buildInfoRow('Корпус', widget.apartment!.buildingName),
-                          _buildInfoRow('Подъезд, этаж', 'Подъезд ${widget.apartment!.entrance}, ${widget.apartment!.floor} этаж'),
-                          _buildInfoRow('Комнат', '${widget.apartment!.rooms} (${widget.apartment!.type})'),
-                          _buildInfoRow('Площадь', '${widget.apartment!.totalArea} м²'),
-                          _buildInfoRow('Цена за м²', '${widget.apartment!.pricePerSqm.toStringAsFixed(0)}'),
+                          _buildInfoRow(context.tr('chess_grid_building', fallback: 'Корпус'), widget.apartment!.buildingName),
+                          _buildInfoRow(
+                            context.tr('chess_grid_order_entrance_floor', fallback: 'Подъезд, этаж'),
+                            context.trArgs('chess_grid_order_entrance_floor_value', fallback: 'Подъезд {entrance}, {floor} этаж', args: {'entrance': widget.apartment!.entrance, 'floor': widget.apartment!.floor}),
+                          ),
+                          _buildInfoRow(context.tr('chess_grid_order_rooms', fallback: 'Комнат'), '${widget.apartment!.rooms} (${widget.apartment!.type})'),
+                          _buildInfoRow(context.tr('chess_grid_area', fallback: 'Площадь'), '${widget.apartment!.totalArea} ${context.tr('chess_grid_sqm', fallback: 'м²')}'),
+                          _buildInfoRow(context.tr('chess_grid_price_per_sqm', fallback: 'Цена за м²'), '${widget.apartment!.pricePerSqm.toStringAsFixed(0)}'),
                         ] else ...[
-                          _buildInfoRow('Тип парковки', widget.parking!.type),
-                          _buildInfoRow('Площадь', '${widget.parking!.area} м²'),
+                          _buildInfoRow(context.tr('chess_grid_parking_type', fallback: 'Тип парковки'), widget.parking!.type),
+                          _buildInfoRow(context.tr('chess_grid_area', fallback: 'Площадь'), '${widget.parking!.area} ${context.tr('chess_grid_sqm', fallback: 'м²')}'),
                         ],
                         const Divider(height: 16),
                         _buildInfoRow(
-                          'Общая стоимость',
+                          context.tr('chess_grid_order_total_cost', fallback: 'Общая стоимость'),
                           '${_totalPrice.toStringAsFixed(0)}',
                           isBold: true,
                         ),
@@ -219,7 +225,7 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
 
                   // Buyer & Booking Info
                   _buildSectionCard(
-                    title: 'Покупатель и бронь',
+                    title: context.tr('chess_grid_order_buyer_booking', fallback: 'Покупатель и бронь'),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -227,11 +233,11 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                           invalid: _missingFields.contains('buyerName'),
                           focus: _firstMissingField == 'buyerName',
                           pulse: _fieldErrorPulse,
-                          message: 'Укажите ФИО покупателя',
+                          message: context.tr('chess_grid_order_buyer_name_required', fallback: 'Укажите ФИО покупателя'),
                           child: CustomTextField(
                             controller: _buyerNameController,
-                            label: 'ФИО покупателя *',
-                            hintText: 'Введите ФИО покупателя',
+                            label: context.tr('chess_grid_order_buyer_name_label', fallback: 'ФИО покупателя *'),
+                            hintText: context.tr('chess_grid_order_buyer_name_hint', fallback: 'Введите ФИО покупателя'),
                             hasError: _missingFields.contains('buyerName'),
                             onChanged: (val) {
                               if (val.trim().isNotEmpty && _missingFields.contains('buyerName')) {
@@ -248,10 +254,10 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                           invalid: _missingFields.contains('buyerPhone'),
                           focus: _firstMissingField == 'buyerPhone',
                           pulse: _fieldErrorPulse,
-                          message: 'Укажите номер телефона',
+                          message: context.tr('chess_grid_order_phone_required', fallback: 'Укажите номер телефона'),
                           child: CustomPhoneNumberInput(
                             controller: _buyerPhoneController,
-                            label: 'Телефон *',
+                            label: context.tr('chess_grid_order_phone_label', fallback: 'Телефон *'),
                             onInputChanged: (val) {
                               _formattedBuyerPhone = val;
                               if (val.trim().isNotEmpty && _missingFields.contains('buyerPhone')) {
@@ -266,15 +272,15 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                         const SizedBox(height: 12),
                         CustomTextField(
                           controller: _buyerEmailController,
-                          label: 'Почта',
-                          hintText: 'Введите email',
+                          label: context.tr('chess_grid_order_email_label', fallback: 'Почта'),
+                          hintText: context.tr('chess_grid_enter_email', fallback: 'Введите email'),
                           keyboardType: TextInputType.emailAddress,
                         ),
                         const SizedBox(height: 12),
                         CustomTextField(
                           controller: _commentController,
-                          label: 'Комментарий',
-                          hintText: 'Введите комментарий',
+                          label: context.tr('chess_grid_order_comment_label', fallback: 'Комментарий'),
+                          hintText: context.tr('chess_grid_order_comment_hint', fallback: 'Введите комментарий'),
                         ),
                         const SizedBox(height: 12),
                         SourceLeadWidget(
@@ -292,11 +298,11 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                               invalid: _missingFields.contains('custom_${cf.id}'),
                               focus: _firstMissingField == 'custom_${cf.id}',
                               pulse: _fieldErrorPulse,
-                              message: 'Поле «${cf.name}» обязательно',
+                              message: context.trArgs('chess_grid_order_custom_field_required', fallback: 'Поле «{name}» обязательно', args: {'name': cf.name}),
                               child: CustomTextField(
                                 controller: _customFieldControllers[cf.id]!,
                                 label: '${cf.name} *',
-                                hintText: 'Введите ${cf.name.toLowerCase()}',
+                                hintText: context.trArgs('chess_grid_enter_value', fallback: 'Введите {field}', args: {'field': cf.name.toLowerCase()}),
                                 keyboardType: cf.type == 'number' ? TextInputType.number : TextInputType.text,
                                 hasError: _missingFields.contains('custom_${cf.id}'),
                                 onChanged: (val) {
@@ -313,7 +319,7 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                             CustomTextField(
                               controller: _customFieldControllers[cf.id]!,
                               label: cf.name,
-                              hintText: 'Введите ${cf.name.toLowerCase()}',
+                              hintText: context.trArgs('chess_grid_enter_value', fallback: 'Введите {field}', args: {'field': cf.name.toLowerCase()}),
                               keyboardType: cf.type == 'number' ? TextInputType.number : TextInputType.text,
                             ),
                         ],
@@ -321,7 +327,7 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
 
                         // Role & Reservation Duration Selector
                         Text(
-                          'Роль и срок бронирования',
+                          context.tr('chess_grid_order_role_booking_period', fallback: 'Роль и срок бронирования'),
                           style: TextStyle(
                             fontFamily: 'Gilroy',
                             fontWeight: FontWeight.w600,
@@ -346,7 +352,7 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                                 (i) => DropdownMenuItem(
                                   value: i,
                                   child: Text(
-                                    '${controller.roleSettings[i].roleName}: бронь ${controller.roleSettings[i].durationDays} дн.',
+                                    context.trArgs('chess_grid_order_role_booking_item', fallback: '{role}: бронь {days} дн.', args: {'role': controller.roleSettings[i].roleName, 'days': controller.roleSettings[i].durationDays}),
                                     style: TextStyle(
                                       fontFamily: 'Gilroy',
                                       fontSize: 13,
@@ -372,7 +378,7 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Бронь будет действовать до:',
+                                context.tr('chess_grid_order_booking_valid_until', fallback: 'Бронь будет действовать до:'),
                                 style: TextStyle(
                                   fontFamily: 'Golos',
                                   fontSize: 12,
@@ -398,12 +404,12 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
 
                   // Payment & Deal Type
                   _buildSectionCard(
-                    title: 'Оплата и условия сделки',
+                    title: context.tr('chess_grid_order_payment_terms', fallback: 'Оплата и условия сделки'),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Тип сделки',
+                          context.tr('chess_grid_order_deal_type_label', fallback: 'Тип сделки'),
                           style: TextStyle(
                             fontFamily: 'Gilroy',
                             fontWeight: FontWeight.w600,
@@ -427,7 +433,7 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                                 return DropdownMenuItem(
                                   value: d,
                                   child: Text(
-                                    d.labelRu,
+                                    ChessGridL10n.dealTypeLabel(context, d),
                                     style: TextStyle(
                                       fontFamily: 'Golos',
                                       fontSize: 13,
@@ -448,14 +454,14 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                           const SizedBox(height: 12),
                           CustomTextField(
                             controller: _barterSubjectController,
-                            label: 'Предмет бартера',
-                            hintText: 'Введите предмет бартера',
+                            label: context.tr('chess_grid_order_barter_subject_label', fallback: 'Предмет бартера'),
+                            hintText: context.tr('chess_grid_order_barter_subject_hint', fallback: 'Введите предмет бартера'),
                           ),
                           const SizedBox(height: 10),
                           CustomTextField(
                             controller: _barterAmountController,
-                            label: 'Сумма бартера',
-                            hintText: 'Введите сумму',
+                            label: context.tr('chess_grid_order_barter_amount_label', fallback: 'Сумма бартера'),
+                            hintText: context.tr('chess_grid_enter_amount', fallback: 'Введите сумму'),
                             keyboardType: TextInputType.number,
                             onChanged: (_) => setState(() {}),
                           ),
@@ -470,8 +476,8 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                               Expanded(
                                 child: CustomTextField(
                                   controller: _downPaymentController,
-                                  label: 'Первый взнос',
-                                  hintText: 'Введите сумму',
+                                  label: context.tr('chess_grid_order_first_installment', fallback: 'Первый взнос'),
+                                  hintText: context.tr('chess_grid_enter_amount', fallback: 'Введите сумму'),
                                   keyboardType: TextInputType.number,
                                   onChanged: (_) => setState(() {}),
                                 ),
@@ -482,11 +488,11 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                                   invalid: _missingFields.contains('months'),
                                   focus: _firstMissingField == 'months',
                                   pulse: _fieldErrorPulse,
-                                  message: 'Укажите срок',
+                                  message: context.tr('chess_grid_order_term_required', fallback: 'Укажите срок'),
                                   child: CustomTextField(
                                     controller: _monthsController,
-                                    label: 'Срок рассрочки, мес. *',
-                                    hintText: 'Введите кол-во',
+                                    label: context.tr('chess_grid_order_months_label_short', fallback: 'Срок рассрочки, мес. *'),
+                                    hintText: context.tr('chess_grid_enter_count', fallback: 'Введите кол-во'),
                                     keyboardType: TextInputType.number,
                                     hasError: _missingFields.contains('months'),
                                     onChanged: (val) {
@@ -513,10 +519,10 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                             ),
                             child: Column(
                               children: [
-                                _buildInfoRow('Сумма в рассрочку', '${_installmentSum.toStringAsFixed(0)}'),
+                                _buildInfoRow(context.tr('chess_grid_order_installment_amount', fallback: 'Сумма в рассрочку'), '${_installmentSum.toStringAsFixed(0)}'),
                                 const SizedBox(height: 4),
                                 _buildInfoRow(
-                                  'Ежемесячный платёж',
+                                  context.tr('chess_grid_monthly_payment', fallback: 'Ежемесячный платёж'),
                                   '${_monthlyPayment.toStringAsFixed(2)}',
                                   isBold: true,
                                 ),
@@ -529,12 +535,12 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                           OutlinedButton.icon(
                             onPressed: () {
                               final previewOrder = Order(
-                                id: 'Предпросмотр',
+                                id: context.tr('chess_grid_order_preview', fallback: 'Предпросмотр'),
                                 apartmentId: widget.apartment?.id,
                                 parkingId: widget.parking?.id,
                                 buyerName: _buyerNameController.text.trim().isNotEmpty
                                     ? _buyerNameController.text.trim()
-                                    : 'Покупатель (ФИО)',
+                                    : context.tr('chess_grid_order_buyer_placeholder', fallback: 'Покупатель (ФИО)'),
                                 buyerPhone: _buyerPhoneController.text,
                                 buyerEmail: _buyerEmailController.text,
                                 manager: role.roleName,
@@ -554,9 +560,9 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                               PaymentScheduleSheet.show(context: context, order: previewOrder);
                             },
                             icon: const Icon(Icons.table_chart_outlined, size: 16),
-                            label: const Text(
-                              'Открыть график платежей',
-                              style: TextStyle(fontFamily: 'Gilroy', fontSize: 13),
+                            label: Text(
+                              context.tr('chess_grid_order_open_schedule', fallback: 'Открыть график платежей'),
+                              style: const TextStyle(fontFamily: 'Gilroy', fontSize: 13),
                             ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: colors.buttonPrimaryBg,
@@ -584,9 +590,9 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
                         ),
                         elevation: 2,
                       ),
-                      child: const Text(
-                        'Подтвердить и создать сделку',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('chess_grid_order_confirm_create', fallback: 'Подтвердить и создать сделку'),
+                        style: const TextStyle(
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
@@ -634,7 +640,7 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
       });
       showCustomSnackBar(
         context: context,
-        message: 'Заполните обязательные поля',
+        message: context.tr('chess_grid_fill_required', fallback: 'Заполните обязательные поля'),
         isSuccess: false,
       );
       return;
@@ -695,7 +701,7 @@ class _OrderCreateDialogState extends State<OrderCreateDialog> {
 
     showCustomSnackBar(
       context: context,
-      message: 'Сделка успешно создана! Статус обновлён на «Бронь».',
+      message: context.tr('chess_grid_order_created_booked', fallback: 'Сделка успешно создана! Статус обновлён на «Бронь».'),
       isSuccess: true,
     );
   }

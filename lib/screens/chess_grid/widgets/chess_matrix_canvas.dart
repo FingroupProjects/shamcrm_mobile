@@ -190,6 +190,55 @@ class ChessMatrixScene {
   }
 }
 
+/// Шахматка одного корпуса с подписью. Несколько секций рисуются одна под
+/// другой на одном холсте (общие прокрутка и масштаб).
+class ChessMatrixSection {
+  final String title;
+  final ChessMatrixScene scene;
+
+  const ChessMatrixSection(this.title, this.scene);
+}
+
+/// Вертикальная раскладка секций. Одна секция — без заголовка, геометрия
+/// совпадает с прежней шахматкой одного корпуса.
+class ChessMatrixLayout {
+  static const double titleH = 40;
+  static const double sectionGap = 10;
+
+  final List<ChessMatrixSection> sections;
+  final bool showTitles;
+
+  /// Y, с которого начинается сцена секции (под её заголовком).
+  late final List<double> tops;
+  late final Size size;
+
+  ChessMatrixLayout(this.sections) : showTitles = sections.length > 1 {
+    var y = 0.0;
+    var width = 0.0;
+    final result = <double>[];
+    for (int i = 0; i < sections.length; i++) {
+      if (showTitles) y += titleH;
+      result.add(y);
+      y += sections[i].scene.size.height;
+      if (showTitles && i < sections.length - 1) y += sectionGap;
+      width = math.max(width, sections[i].scene.size.width);
+    }
+    tops = result;
+    size = Size(math.max(width, 1), math.max(y, 1));
+  }
+
+  /// Ячейка под точкой (в координатах всего холста) или null.
+  ChessMatrixSlot? hitTest(Offset p) {
+    for (int i = 0; i < sections.length; i++) {
+      final scene = sections[i].scene;
+      final top = tops[i];
+      if (p.dy < top || p.dy >= top + scene.size.height) continue;
+      return scene.hitTest(p - Offset(0, top));
+    }
+    return null;
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
@@ -211,7 +260,11 @@ String chessFormatPrice(double price, [ChessUnits units = ChessUnits.ru]) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class ChessMatrixCanvas extends StatefulWidget {
-  final ChessMatrixScene scene;
+  /// Один корпус. Либо [scene], либо [sections].
+  final ChessMatrixScene? scene;
+
+  /// Несколько корпусов один под другим.
+  final List<ChessMatrixSection>? sections;
   final TransformationController transformationController;
   final AppThemeColors colors;
   final ValueChanged<Apartment> onApartmentTap;
@@ -222,7 +275,8 @@ class ChessMatrixCanvas extends StatefulWidget {
 
   const ChessMatrixCanvas({
     super.key,
-    required this.scene,
+    this.scene,
+    this.sections,
     required this.transformationController,
     required this.colors,
     required this.onApartmentTap,
@@ -230,7 +284,10 @@ class ChessMatrixCanvas extends StatefulWidget {
     required this.onParkingTap,
     this.minScale = 0.35,
     this.maxScale = 2.5,
-  });
+  }) : assert(scene != null || sections != null);
+
+  ChessMatrixLayout get layout =>
+      ChessMatrixLayout(sections ?? [ChessMatrixSection('', scene!)]);
 
   @override
   State<ChessMatrixCanvas> createState() => _ChessMatrixCanvasState();
@@ -238,12 +295,17 @@ class ChessMatrixCanvas extends StatefulWidget {
 
 class _ChessMatrixCanvasState extends State<ChessMatrixCanvas> {
   final _ChessTextCache _textCache = _ChessTextCache();
+  late ChessMatrixLayout _layout = widget.layout;
+
+  static ChessZoomLevel? _zoomOf(ChessMatrixCanvas w) =>
+      w.scene?.zoom ?? (w.sections?.isNotEmpty == true ? w.sections!.first.scene.zoom : null);
 
   @override
   void didUpdateWidget(covariant ChessMatrixCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _layout = widget.layout;
     if (oldWidget.colors != widget.colors ||
-        oldWidget.scene.zoom != widget.scene.zoom) {
+        _zoomOf(oldWidget) != _zoomOf(widget)) {
       _textCache.clear();
     }
   }
@@ -255,7 +317,7 @@ class _ChessMatrixCanvasState extends State<ChessMatrixCanvas> {
   }
 
   void _handleTap(TapUpDetails d) {
-    final slot = widget.scene.hitTest(d.localPosition);
+    final slot = _layout.hitTest(d.localPosition);
     if (slot == null) return;
     switch (slot.kind) {
       case ChessSlotKind.apartment:
@@ -272,7 +334,7 @@ class _ChessMatrixCanvasState extends State<ChessMatrixCanvas> {
   }
 
   void _handleLongPress(LongPressStartDetails d) {
-    final slot = widget.scene.hitTest(d.localPosition);
+    final slot = _layout.hitTest(d.localPosition);
     if (slot?.kind != ChessSlotKind.apartment) return;
     HapticFeedback.mediumImpact();
     widget.onApartmentLongPress(slot!.apartment!);
@@ -297,11 +359,11 @@ class _ChessMatrixCanvasState extends State<ChessMatrixCanvas> {
             onLongPressStart: _handleLongPress,
             child: RepaintBoundary(
               child: CustomPaint(
-                size: widget.scene.size,
+                size: _layout.size,
                 isComplex: true,
                 willChange: true,
                 painter: _ChessMatrixPainter(
-                  scene: widget.scene,
+                  layout: _layout,
                   colors: widget.colors,
                   transform: widget.transformationController,
                   viewport: viewport,
@@ -362,14 +424,17 @@ class _ChessTextCache {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _ChessMatrixPainter extends CustomPainter {
-  final ChessMatrixScene scene;
+  final ChessMatrixLayout layout;
+
+  /// Секция, которая рисуется сейчас (paint проходит по секциям по очереди).
+  late ChessMatrixScene scene;
   final AppThemeColors colors;
   final TransformationController transform;
   final Size viewport;
   final _ChessTextCache text;
 
   _ChessMatrixPainter({
-    required this.scene,
+    required this.layout,
     required this.colors,
     required this.transform,
     required this.viewport,
@@ -389,12 +454,44 @@ class _ChessMatrixPainter extends CustomPainter {
     final visible = (inverse == null
             ? Offset.zero & size
             : MatrixUtils.transformRect(inverse, Offset.zero & viewport))
-        .inflate(scene.pitchX);
+        .inflate(120);
 
     // Level of detail: при сильном отдалении мелкий текст всё равно
     // нечитаем — не тратим на него кадр.
     final lod = scale < 0.42 ? 0 : (scale < 0.65 ? 1 : 2);
 
+    for (int i = 0; i < layout.sections.length; i++) {
+      final section = layout.sections[i];
+      final top = layout.tops[i];
+      final height = section.scene.size.height;
+      final titleTop = layout.showTitles ? top - ChessMatrixLayout.titleH : top;
+      if (titleTop > visible.bottom || top + height < visible.top) continue;
+      if (layout.showTitles && visible.top < top) {
+        _paintSectionTitle(canvas, section.title, titleTop);
+      }
+      scene = section.scene;
+      canvas.save();
+      canvas.translate(0, top);
+      _paintScene(canvas, visible.shift(Offset(0, -top)), lod);
+      canvas.restore();
+    }
+  }
+
+  void _paintSectionTitle(Canvas canvas, String title, double top) {
+    final tp = text.get(title, 'sectionTitle',
+        _style('Gilroy', FontWeight.w800, 15, colors.textPrimary, null), 600);
+    final pill = Rect.fromLTWH(
+      ChessMatrixScene.padH,
+      top + (ChessMatrixLayout.titleH - tp.height - 10) / 2 + 4,
+      tp.width + 28,
+      tp.height + 10,
+    );
+    _box(canvas, pill, 10, colors.buttonPrimaryBg.withValues(alpha: 0.12),
+        border: colors.buttonPrimaryBg.withValues(alpha: 0.4));
+    tp.paint(canvas, pill.center - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  void _paintScene(Canvas canvas, Rect visible, int lod) {
     final s = scene;
     final firstRow = math.max(0, ((visible.top - s.gridTop) / s.pitchY).floor());
     final lastRow = math.min(s.rows - 1, ((visible.bottom - s.gridTop) / s.pitchY).ceil());
@@ -637,7 +734,7 @@ class _ChessMatrixPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ChessMatrixPainter old) =>
-      old.scene != scene ||
+      old.layout != layout ||
       old.colors != colors ||
       old.viewport != viewport ||
       old.transform != transform;

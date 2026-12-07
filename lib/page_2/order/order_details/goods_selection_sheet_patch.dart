@@ -472,7 +472,7 @@ class _ProductSelectionSheetAddState extends State<ProductSelectionSheetAdd> {
     }
     return variant.fullName?.isNotEmpty == true
         ? variant.fullName!
-        : variant.good?.name ?? 'Без названия';
+        : variant.good?.name ?? AppLocalizations.of(context)!.translate('no_name_chat');
   }
 
   @override
@@ -736,7 +736,9 @@ class _ProductSelectionSheetAddState extends State<ProductSelectionSheetAdd> {
                   color: colors.buttonPrimaryBg,
                   size: 24,
                 ),
-                tooltip: _showAllMode ? 'По категориям' : 'Все товары',
+                tooltip: _showAllMode
+                    ? AppLocalizations.of(context)!.translate('order_form_by_categories')
+                    : AppLocalizations.of(context)!.translate('order_form_all_products'),
                 onPressed: _toggleDisplayMode,
               ),
             ),

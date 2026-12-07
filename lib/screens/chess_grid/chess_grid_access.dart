@@ -31,6 +31,9 @@ class ChessGridAccess {
     this.canUpdatePayment = false,
     this.canDeletePayment = false,
     this.canConfirmPayment = false,
+    this.canAccessOrders = false,
+    this.canCreateOrder = false,
+    this.canUpdateOrder = false,
   });
 
   final bool canReadApartment;
@@ -70,6 +73,15 @@ class ChessGridAccess {
 
   /// payment.confirm — подтверждение (проведение) платежа.
   final bool canConfirmPayment;
+
+  /// Вкладка «Сделки» — как раздел «Заказы»: любой доступ order.*.
+  final bool canAccessOrders;
+
+  /// order.create — создание сделки.
+  final bool canCreateOrder;
+
+  /// order.update — редактирование сделки (без него — только просмотр).
+  final bool canUpdateOrder;
 
   static const modulePermissionKeys = <String>[
     'residential_complex.read',
@@ -153,6 +165,7 @@ class ChessGridAccess {
   }
 
   static Future<ChessGridAccess> load(ApiService api) async {
+    final permissions = await api.getPermissions();
     return ChessGridAccess(
       canReadApartment: await _allow(api, 'apartment.read'),
       canCreateApartment: await _allow(api, 'apartment.create'),
@@ -181,6 +194,9 @@ class ChessGridAccess {
       canUpdatePayment: await _allow(api, 'payment.update'),
       canDeletePayment: await _allow(api, 'payment.delete'),
       canConfirmPayment: await _allow(api, 'payment.confirm'),
+      canAccessOrders: permissions.any((p) => p.startsWith('order.')),
+      canCreateOrder: permissions.contains('order.create'),
+      canUpdateOrder: permissions.contains('order.update'),
     );
   }
 }

@@ -208,8 +208,21 @@ extension _SipScreenContactsExtension on _SipScreenState {
       if (cached.isEmpty) return;
 
       _displayContacts = cached;
+      _indexedContacts = cached.map((item) {
+        final lowerName = item.name.toLowerCase();
+        return _SipIndexedContact(
+          name: item.name,
+          lowerName: lowerName,
+          t9Name: _nameToT9Digits(lowerName),
+          phone: item.phone,
+          normalizedPhone: item.normalizedPhone.isNotEmpty
+              ? item.normalizedPhone
+              : _digitsOnly(item.phone),
+        );
+      }).toList(growable: false);
       _contactsTotalCount = cached.length;
       _contactsLoaded = true;
+      _refreshContactSuggestions();
       if (mounted) {
         _updateView(() {});
       }
@@ -369,13 +382,18 @@ extension _SipScreenContactsExtension on _SipScreenState {
       );
     }
 
+    int phoneMatchRank(_SipContactSuggestion item) {
+      if (queryDigits.isEmpty) return 3;
+      final phone = item.normalizedPhone;
+      if (phone.endsWith(queryDigits)) return 0;
+      if (phone.startsWith(queryDigits)) return 1;
+      if (phone.contains(queryDigits)) return 2;
+      return 3;
+    }
+
     suggestions.sort((a, b) {
-      final query = queryDigits;
-      final aStarts = query.isNotEmpty && a.normalizedPhone.startsWith(query);
-      final bStarts = query.isNotEmpty && b.normalizedPhone.startsWith(query);
-      if (aStarts != bStarts) {
-        return aStarts ? -1 : 1;
-      }
+      final byPhone = phoneMatchRank(a).compareTo(phoneMatchRank(b));
+      if (byPhone != 0) return byPhone;
       return a.name.compareTo(b.name);
     });
 
@@ -407,10 +425,42 @@ extension _SipScreenContactsExtension on _SipScreenState {
           })),
     ];
 
+    final queryDigits = _digitsOnly(_sipIdController.text);
+    int phoneMatchRank(_SipInlineSuggestion item) {
+      if (queryDigits.isEmpty) return 3;
+      final phone = item.normalizedPhone;
+      if (phone.endsWith(queryDigits)) return 0;
+      if (phone.startsWith(queryDigits)) return 1;
+      if (phone.contains(queryDigits)) return 2;
+      return 3;
+    }
+
+    int sourceRank(_SipInlineSuggestion item) => switch (item.sourceLabel) {
+          'Контакт' => 0,
+          'Лид' => 1,
+          _ => 2,
+        };
+
+    final order = {
+      for (var i = 0; i < merged.length; i++) merged[i]: i,
+    };
+    merged.sort((a, b) {
+      final byPhone = phoneMatchRank(a).compareTo(phoneMatchRank(b));
+      if (byPhone != 0) return byPhone;
+      final byName = (a.name.trim().isEmpty ? 1 : 0)
+          .compareTo(b.name.trim().isEmpty ? 1 : 0);
+      if (byName != 0) return byName;
+      final bySource = sourceRank(a).compareTo(sourceRank(b));
+      if (bySource != 0) return bySource;
+      return order[a]!.compareTo(order[b]!);
+    });
+
     final unique = <String>{};
     final uniqueSuggestions = merged.where((item) {
       if (_isOwnLineNumber(item.phone)) return false;
-      final key = '${item.normalizedPhone}|${item.sourceLabel}|${item.name}';
+      final key = item.normalizedPhone.isNotEmpty
+          ? item.normalizedPhone
+          : '${item.sourceLabel}|${item.name}';
       return unique.add(key);
     }).toList(growable: false);
 

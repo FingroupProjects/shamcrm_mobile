@@ -54,6 +54,7 @@ class _MoneyOutcomeScreenState extends State<MoneyOutcomeScreen> {
   bool _hasCreatePermission = false;
   bool _hasUpdatePermission = false;
   bool _hasDeletePermission = false;
+  bool _hasApprovePermission = false;
   final ApiService _apiService = ApiService();
 
   @override
@@ -74,12 +75,15 @@ class _MoneyOutcomeScreenState extends State<MoneyOutcomeScreen> {
           await _apiService.hasPermission('checking_account_rko.update');
       final delete =
           await _apiService.hasPermission('checking_account_rko.delete');
+      final approve =
+          await _apiService.hasPermission('checking_account_rko.approve');
 
       if (mounted) {
         setState(() {
           _hasCreatePermission = create;
           _hasUpdatePermission = update;
           _hasDeletePermission = delete;
+          _hasApprovePermission = approve;
         });
       }
     } catch (e) {
@@ -224,9 +228,11 @@ class _MoneyOutcomeScreenState extends State<MoneyOutcomeScreen> {
                 ? BlocBuilder<MoneyOutcomeBloc, MoneyOutcomeState>(
                     builder: (context, state) {
                       if (state is MoneyOutcomeLoaded) {
-                        bool showApprove = state.selectedData!.any((doc) =>
+                        bool showApprove = _hasApprovePermission &&
+                            state.selectedData!.any((doc) =>
                             doc.approved == false && doc.deletedAt == null);
-                        bool showDisapprove = state.selectedData!.any((doc) =>
+                        bool showDisapprove = _hasApprovePermission &&
+                            state.selectedData!.any((doc) =>
                             doc.approved == true && doc.deletedAt == null);
                         // ИЗМЕНЕНО: Показываем кнопку удаления только если есть право
                         bool showDelete = _hasDeletePermission &&

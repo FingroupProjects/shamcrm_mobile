@@ -1,5 +1,6 @@
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -26,8 +27,10 @@ class ChessGridCell extends StatelessWidget {
     final statusColor = apartment.status.color;
     final bgColor = apartment.status.bgColor;
 
-    final roomsLabel = apartment.rooms > 0 ? '${apartment.rooms}к' : '';
-    final priceFormatted = _formatPrice(apartment.totalPrice);
+    final roomsLabel = apartment.rooms > 0
+        ? '${apartment.rooms}${context.tr('chess_grid_unit_rooms_short', fallback: 'к')}'
+        : '';
+    final priceFormatted = _formatPrice(context, apartment.totalPrice);
 
     final width = zoomLevel.cellWidth;
     final height = zoomLevel.cellHeight;
@@ -75,6 +78,7 @@ class ChessGridCell extends StatelessWidget {
           vertical: zoomLevel == ChessZoomLevel.micro50 ? 2 : 5,
         ),
         child: _buildCellContent(
+          context: context,
           colors: colors,
           statusColor: statusColor,
           roomsLabel: roomsLabel,
@@ -85,6 +89,7 @@ class ChessGridCell extends StatelessWidget {
   }
 
   Widget _buildCellContent({
+    required BuildContext context,
     required dynamic colors,
     required Color statusColor,
     required String roomsLabel,
@@ -155,8 +160,8 @@ class ChessGridCell extends StatelessWidget {
             ),
             Text(
               roomsLabel.isEmpty
-                  ? '${apartment.totalArea.toStringAsFixed(0)}м²'
-                  : '$roomsLabel · ${apartment.totalArea.toStringAsFixed(0)}м²',
+                  ? '${apartment.totalArea.toStringAsFixed(0)}${context.tr('chess_grid_unit_sqm', fallback: 'м²')}'
+                  : '$roomsLabel · ${apartment.totalArea.toStringAsFixed(0)}${context.tr('chess_grid_unit_sqm', fallback: 'м²')}',
               style: TextStyle(
                 fontFamily: 'Golos',
                 fontWeight: FontWeight.w600,
@@ -205,8 +210,8 @@ class ChessGridCell extends StatelessWidget {
             ),
             Text(
               roomsLabel.isEmpty
-                  ? '${apartment.totalArea.toStringAsFixed(0)} м²'
-                  : '$roomsLabel · ${apartment.totalArea.toStringAsFixed(0)} м²',
+                  ? '${apartment.totalArea.toStringAsFixed(0)} ${context.tr('chess_grid_unit_sqm', fallback: 'м²')}'
+                  : '$roomsLabel · ${apartment.totalArea.toStringAsFixed(0)} ${context.tr('chess_grid_unit_sqm', fallback: 'м²')}',
               style: TextStyle(
                 fontFamily: 'Golos',
                 fontWeight: FontWeight.w500,
@@ -285,7 +290,7 @@ class ChessGridCell extends StatelessWidget {
               ],
             ),
             Text(
-              '${apartment.totalArea.toStringAsFixed(1)} м²',
+              '${apartment.totalArea.toStringAsFixed(1)} ${context.tr('chess_grid_unit_sqm', fallback: 'м²')}',
               style: TextStyle(
                 fontFamily: 'Golos',
                 fontWeight: FontWeight.w600,
@@ -313,11 +318,11 @@ class ChessGridCell extends StatelessWidget {
     }
   }
 
-  static String _formatPrice(double price) {
+  static String _formatPrice(BuildContext context, double price) {
     if (price >= 1e6) {
-      return '${(price / 1e6).toStringAsFixed(1)} млн';
+      return '${(price / 1e6).toStringAsFixed(1)} ${context.tr('chess_grid_unit_million', fallback: 'млн')}';
     } else if (price >= 1e3) {
-      return '${(price / 1e3).toStringAsFixed(0)} тыс';
+      return '${(price / 1e3).toStringAsFixed(0)} ${context.tr('chess_grid_unit_thousand', fallback: 'тыс')}';
     }
     return price.toStringAsFixed(0);
   }

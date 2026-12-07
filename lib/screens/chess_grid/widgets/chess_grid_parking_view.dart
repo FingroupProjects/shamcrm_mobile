@@ -3,6 +3,7 @@ import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_contr
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/order_create_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/parking_detail_sheet.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 
 class ChessGridParkingView extends StatelessWidget {
@@ -31,7 +32,7 @@ class ChessGridParkingView extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Парковочные места (${parkingSpots.length})',
+                context.trArgs('chess_grid_misc_parking_spots_count', fallback: 'Парковочные места ({count})', args: {'count': parkingSpots.length}),
                 style: TextStyle(
                   fontFamily: 'Gilroy',
                   fontWeight: FontWeight.w700,
@@ -43,7 +44,7 @@ class ChessGridParkingView extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: onAddParking,
                 icon: const Icon(Icons.add, size: 16),
-                label: const Text('Добавить место'),
+                label: Text(context.tr('chess_grid_misc_add_spot', fallback: 'Добавить место')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: colors.buttonPrimaryBg,
                   foregroundColor: colors.buttonPrimaryFg,
@@ -65,7 +66,7 @@ class ChessGridParkingView extends StatelessWidget {
           child: parkingSpots.isEmpty
               ? Center(
                   child: Text(
-                    'Нет добавленных парковочных мест',
+                    context.tr('chess_grid_misc_no_parking_spots', fallback: 'Нет добавленных парковочных мест'),
                     style: TextStyle(
                       fontFamily: 'Gilroy',
                       fontSize: 14,
@@ -146,7 +147,7 @@ class ChessGridParkingView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Место ${spot.number}',
+                          context.trArgs('chess_grid_parking_place_no', fallback: 'Место {number}', args: {'number': spot.number}),
                           style: TextStyle(
                             fontFamily: 'Gilroy',
                             fontWeight: FontWeight.w700,
@@ -155,7 +156,7 @@ class ChessGridParkingView extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${spot.type} парковка · Корпус ${spot.buildingKey}',
+                          '${context.trArgs('chess_grid_misc_parking_of_type', fallback: '{type} парковка', args: {'type': _parkingTypeLabel(context, spot.type)})} · ${context.trArgs('chess_grid_building_n', fallback: 'Корпус {n}', args: {'n': spot.buildingKey})}',
                           style: TextStyle(
                             fontFamily: 'Golos',
                             fontSize: 11.5,
@@ -182,7 +183,7 @@ class ChessGridParkingView extends StatelessWidget {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        spot.status.labelRu,
+                        ChessGridL10n.statusLabel(context, spot.status),
                         style: TextStyle(
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w700,
@@ -201,14 +202,14 @@ class ChessGridParkingView extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'Площадь: ${spot.area} м²',
+                  context.trArgs('chess_grid_misc_area_value', fallback: 'Площадь: {area} м²', args: {'area': spot.area}),
                   style: TextStyle(fontFamily: 'Golos', fontSize: 12, color: colors.textSecondary),
                 ),
                 const SizedBox(width: 16),
                 if (linkedApt != null)
                   Expanded(
                     child: Text(
-                      'Привязано: кв. № ${linkedApt.number}',
+                      context.trArgs('chess_grid_misc_linked_apt', fallback: 'Привязано: кв. № {number}', args: {'number': linkedApt.number}),
                       style: TextStyle(
                         fontFamily: 'Gilroy',
                         fontWeight: FontWeight.w600,
@@ -220,7 +221,7 @@ class ChessGridParkingView extends StatelessWidget {
                   )
                 else
                   Text(
-                    'Без привязки',
+                    context.tr('chess_grid_no_link', fallback: 'Без привязки'),
                     style: TextStyle(fontFamily: 'Golos', fontSize: 11.5, color: colors.textMuted),
                   ),
               ],
@@ -256,9 +257,9 @@ class ChessGridParkingView extends StatelessWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     elevation: isAvailable ? 1 : 0,
                   ),
-                  child: const Text(
-                    'Создать сделку',
-                    style: TextStyle(
+                  child: Text(
+                    context.tr('chess_grid_create_order', fallback: 'Создать сделку'),
+                    style: const TextStyle(
                       fontFamily: 'Gilroy',
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
@@ -274,4 +275,17 @@ class ChessGridParkingView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Тип парковки хранится по-русски («Подземная»…) — переводим только для показа.
+String _parkingTypeLabel(BuildContext context, String type) {
+  switch (type) {
+    case 'Подземная':
+      return context.tr('chess_grid_parking_underground', fallback: type);
+    case 'Открытая':
+      return context.tr('chess_grid_parking_open', fallback: type);
+    case 'Закрытая':
+      return context.tr('chess_grid_parking_closed', fallback: type);
+  }
+  return type;
 }

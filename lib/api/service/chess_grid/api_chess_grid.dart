@@ -47,7 +47,7 @@ extension ApiChessGridX on ApiService {
     }
 
     if (response.statusCode != 200) {
-      throw Exception('Ошибка загрузки ЖК (${response.statusCode}): ${response.body}');
+      throw ChessException('chess_grid_api_complexes_load', 'Ошибка загрузки ЖК ({code}): {error}', {'code': response.statusCode, 'error': response.body});
     }
 
     final decoded = json.decode(response.body);
@@ -68,7 +68,7 @@ extension ApiChessGridX on ApiService {
 
     final response = await _getRequest(path);
     if (response.statusCode != 200) {
-      throw Exception('Ошибка загрузки ЖК #$id (${response.statusCode}): ${response.body}');
+      throw ChessException('chess_grid_api_complex_load', 'Ошибка загрузки ЖК #{id} ({code}): {error}', {'id': id, 'code': response.statusCode, 'error': response.body});
     }
 
     final decoded = json.decode(response.body);
@@ -193,7 +193,7 @@ extension ApiChessGridX on ApiService {
     final response = await _multipartPostRequest('', request);
     if (response.statusCode != 200 && response.statusCode != 201) {
       final msg = _extractErrorMessageFromResponse(response) ?? response.body;
-      throw Exception('Ошибка создания ЖК (${response.statusCode}): $msg');
+      throw ChessException('chess_grid_api_complex_create', 'Ошибка создания ЖК ({code}): {error}', {'code': response.statusCode, 'error': msg});
     }
 
     final decoded = json.decode(response.body);
@@ -255,7 +255,7 @@ extension ApiChessGridX on ApiService {
       final response = await _putRequest(path, body);
       if (response.statusCode != 200) {
         final msg = _extractErrorMessageFromResponse(response) ?? response.body;
-        throw Exception('Ошибка обновления ЖК #$id (${response.statusCode}): $msg');
+        throw ChessException('chess_grid_api_complex_update', 'Ошибка обновления ЖК #{id} ({code}): {error}', {'id': id, 'code': response.statusCode, 'error': msg});
       }
       final decoded = json.decode(response.body);
       return ResidentialComplex.fromJson(_extractMap(decoded));
@@ -333,7 +333,7 @@ extension ApiChessGridX on ApiService {
     final response = await _multipartPostRequest('', request);
     if (response.statusCode != 200) {
       final msg = _extractErrorMessageFromResponse(response) ?? response.body;
-      throw Exception('Ошибка обновления ЖК #$id (${response.statusCode}): $msg');
+      throw ChessException('chess_grid_api_complex_update', 'Ошибка обновления ЖК #{id} ({code}): {error}', {'id': id, 'code': response.statusCode, 'error': msg});
     }
 
     final decoded = json.decode(response.body);
@@ -352,7 +352,7 @@ extension ApiChessGridX on ApiService {
     final response = await _deleteRequest(path);
     if (response.statusCode != 200 && response.statusCode != 204) {
       final msg = _extractErrorMessageFromResponse(response) ?? response.body;
-      throw Exception('Ошибка удаления ЖК #$id (${response.statusCode}): $msg');
+      throw ChessException('chess_grid_api_complex_delete', 'Ошибка удаления ЖК #{id} ({code}): {error}', {'id': id, 'code': response.statusCode, 'error': msg});
     }
   }
 
@@ -368,16 +368,29 @@ extension ApiChessGridX on ApiService {
 
     final response = await _getRequest(path);
     if (response.statusCode != 200) {
-      throw Exception('Ошибка загрузки корпусов (${response.statusCode}): ${response.body}');
+      throw ChessException('chess_grid_api_buildings_load', 'Ошибка загрузки корпусов ({code}): {error}', {'code': response.statusCode, 'error': response.body});
     }
 
     final decoded = json.decode(response.body);
     final list = _extractList(decoded);
 
-    final all = list
+    final parsed = list
         .whereType<Map<String, dynamic>>()
         .map((e) => Building.fromJson(e))
         .toList();
+    // /buildings отдаёт корпуса от новых к старым, а в ЖК (и на вебе) они
+    // идут по порядку создания: Блок А_П1, А_П2 … Сортируем по id по
+    // возрастанию; корпуса без id — в конце в исходном порядке.
+    final indexed = parsed.asMap().entries.toList()
+      ..sort((a, b) {
+        final ia = a.value.id;
+        final ib = b.value.id;
+        if (ia != null && ib != null && ia != ib) return ia.compareTo(ib);
+        if (ia == null && ib != null) return 1;
+        if (ia != null && ib == null) return -1;
+        return a.key.compareTo(b.key);
+      });
+    final all = [for (final e in indexed) e.value];
 
     if (residentialComplexId != null) {
       final filtered = all
@@ -398,7 +411,7 @@ extension ApiChessGridX on ApiService {
 
     final response = await _getRequest(path);
     if (response.statusCode != 200) {
-      throw Exception('Ошибка загрузки корпуса #$id (${response.statusCode}): ${response.body}');
+      throw ChessException('chess_grid_api_building_load', 'Ошибка загрузки корпуса #{id} ({code}): {error}', {'id': id, 'code': response.statusCode, 'error': response.body});
     }
 
     final decoded = json.decode(response.body);
@@ -431,7 +444,7 @@ extension ApiChessGridX on ApiService {
 
       if (response.statusCode != 200 && response.statusCode != 201) {
         final finalMsg = _extractErrorMessageFromResponse(response) ?? response.body;
-        throw Exception('Ошибка создания корпуса (${response.statusCode}): $finalMsg');
+        throw ChessException('chess_grid_api_building_create', 'Ошибка создания корпуса ({code}): {error}', {'code': response.statusCode, 'error': finalMsg});
       }
     }
 
@@ -464,7 +477,7 @@ extension ApiChessGridX on ApiService {
 
       if (response.statusCode != 200 && response.statusCode != 201) {
         final finalMsg = _extractErrorMessageFromResponse(response) ?? response.body;
-        throw Exception('Ошибка обновления корпуса #$id (${response.statusCode}): $finalMsg');
+        throw ChessException('chess_grid_api_building_update', 'Ошибка обновления корпуса #{id} ({code}): {error}', {'id': id, 'code': response.statusCode, 'error': finalMsg});
       }
     }
 
@@ -487,7 +500,7 @@ extension ApiChessGridX on ApiService {
     final response = await _deleteRequest(path);
     if (response.statusCode != 200 && response.statusCode != 204) {
       final msg = _extractErrorMessageFromResponse(response) ?? response.body;
-      throw Exception('Ошибка удаления корпуса #$id (${response.statusCode}): $msg');
+      throw ChessException('chess_grid_api_building_delete', 'Ошибка удаления корпуса #{id} ({code}): {error}', {'id': id, 'code': response.statusCode, 'error': msg});
     }
   }
 
@@ -505,10 +518,15 @@ extension ApiChessGridX on ApiService {
     int? residentialComplexId,
     String buildingKey = '',
     String buildingName = '',
+    // Фильтр по статусу на сервере, например 'Свободно' (как хранится в good.status)
+    String? status,
   }) async {
     String path = '/good?building_id=$buildingId&per_page=500';
     if (residentialComplexId != null) {
       path += '&residential_complex_id=$residentialComplexId';
+    }
+    if (status != null && status.isNotEmpty) {
+      path += '&status=${Uri.encodeQueryComponent(status)}';
     }
     if (kDebugMode) {
       debugPrint('ApiService: getApartmentsByBuilding - path: $path');
@@ -521,7 +539,7 @@ extension ApiChessGridX on ApiService {
     }
 
     if (response.statusCode != 200) {
-      throw Exception('Ошибка загрузки квартир корпуса #$buildingId (${response.statusCode}): ${response.body}');
+      throw ChessException('chess_grid_api_apartments_load', 'Ошибка загрузки квартир корпуса #{id} ({code}): {error}', {'id': buildingId, 'code': response.statusCode, 'error': response.body});
     }
 
     final decoded = json.decode(response.body);
@@ -584,7 +602,7 @@ extension ApiChessGridX on ApiService {
     }
 
     if (response.statusCode != 200) {
-      throw Exception('Ошибка загрузки подъездов корпуса #$buildingId (${response.statusCode}): ${response.body}');
+      throw ChessException('chess_grid_api_entrances_load', 'Ошибка загрузки подъездов корпуса #{id} ({code}): {error}', {'id': buildingId, 'code': response.statusCode, 'error': response.body});
     }
 
     final decoded = json.decode(response.body);
@@ -800,7 +818,7 @@ extension ApiChessGridX on ApiService {
     final response = await _postRequest('/good', body);
     if (response.statusCode != 200 && response.statusCode != 201) {
       final msg = _extractErrorMessageFromResponse(response) ?? response.body;
-      throw Exception('Ошибка создания парковки (${response.statusCode}): $msg');
+      throw ChessException('chess_grid_api_parking_create', 'Ошибка создания парковки ({code}): {error}', {'code': response.statusCode, 'error': msg});
     }
 
     final decoded = response.body.isNotEmpty ? json.decode(response.body) : <String, dynamic>{};
@@ -851,7 +869,7 @@ extension ApiChessGridX on ApiService {
     final path = await _appendQueryParams('/good/$goodId');
     final response = await _getRequest(path);
     if (response.statusCode != 200) {
-      throw Exception('Не удалось загрузить квартиру');
+      throw const ChessException('chess_grid_api_apartment_load', 'Не удалось загрузить квартиру');
     }
     final decoded = response.body.isNotEmpty ? json.decode(response.body) : null;
     if (decoded is Map && decoded['result'] is Map) {
@@ -861,7 +879,7 @@ extension ApiChessGridX on ApiService {
       return Map<String, dynamic>.from(decoded['data'] as Map);
     }
     if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    throw Exception('Неверный ответ сервера');
+    throw const ChessException('chess_grid_api_invalid_response', 'Неверный ответ сервера');
   }
 
   /// GET /order/get-by-good-id/{goodId}
@@ -912,7 +930,8 @@ extension ApiChessGridX on ApiService {
 
     final response = await _deleteRequest(path);
     if (response.statusCode == 200 || response.statusCode == 204) return;
-    final msg = _extractErrorMessageFromResponse(response) ?? 'код ${response.statusCode}';
+    final Object msg = _extractErrorMessageFromResponse(response) ??
+        ChessException('chess_grid_api_code', 'код {code}', {'code': response.statusCode});
     throw ChessException('chess_grid_err_delete', 'Не удалось удалить: {error}', {'error': msg});
   }
 
@@ -1004,7 +1023,8 @@ extension ApiChessGridX on ApiService {
     }
     final response = await _postRequest('/good/$goodId', body);
     if (response.statusCode != 200 && response.statusCode != 201) {
-      final msg = _extractErrorMessageFromResponse(response) ?? 'код ${response.statusCode}';
+      final Object msg = _extractErrorMessageFromResponse(response) ??
+        ChessException('chess_grid_api_code', 'код {code}', {'code': response.statusCode});
       throw ChessException('chess_grid_err_parking_save', 'Не удалось сохранить парковку: {error}', {'error': msg});
     }
   }
@@ -1039,6 +1059,9 @@ extension ApiChessGridX on ApiService {
     String? firstPaymentDate,
     double? barterAmount,
     String? barterNote,
+    String? bookingUntil,
+    // tojsokhtmontj: срок брони числом дней (3 / 10) вместо даты
+    int? bookingDays,
     List<Map<String, dynamic>>? orderCustomFields,
     List<Map<String, int>>? directoryValues,
     List<String>? filePaths,
@@ -1048,7 +1071,7 @@ extension ApiChessGridX on ApiService {
     if (resolvedVariantId == null) {
       return {
         'success': false,
-        'error': 'У квартиры нет варианта. Id товара в variant_id отправлять нельзя.',
+        'error': _chessApiText('chess_grid_api_no_variant', 'У квартиры нет варианта. Id товара в variant_id отправлять нельзя.'),
       };
     }
     final body = <String, dynamic>{
@@ -1115,6 +1138,13 @@ extension ApiChessGridX on ApiService {
         }
       }
     }
+    // Срок бронирования — дата yyyy-MM-dd
+    if (bookingUntil != null && bookingUntil.isNotEmpty) {
+      body['booking_until'] = bookingUntil;
+    }
+    if (bookingDays != null) {
+      body['booking_days'] = bookingDays;
+    }
     if (orderCustomFields != null && orderCustomFields.isNotEmpty) {
       body['order_custom_fields'] = orderCustomFields;
     }
@@ -1144,7 +1174,8 @@ extension ApiChessGridX on ApiService {
 
     return {
       'success': false,
-      'error': _orderErrorText(decoded) ?? 'Не удалось создать заказ (${response.statusCode})',
+      'error': _orderErrorText(decoded) ??
+          _chessApiText('chess_grid_api_order_create', 'Не удалось создать заказ ({code})', {'code': response.statusCode}),
     };
   }
 
@@ -1180,7 +1211,7 @@ extension ApiChessGridX on ApiService {
       await _initializeIfDomainExists();
     }
     if (baseUrl == null || baseUrl!.isEmpty) {
-      throw Exception('Адрес сервера не задан');
+      throw const ChessException('chess_grid_api_no_base_url', 'Адрес сервера не задан');
     }
     final token = await getToken();
     final updatedPath = await _appendQueryParams(path);
@@ -1250,6 +1281,9 @@ extension ApiChessGridX on ApiService {
     String? firstPaymentDate,
     double? barterAmount,
     String? barterNote,
+    String? bookingUntil,
+    // tojsokhtmontj: срок брони числом дней (3 / 10) вместо даты
+    int? bookingDays,
     List<Map<String, dynamic>>? orderCustomFields,
     List<Map<String, int>>? directoryValues,
     List<String>? filePaths,
@@ -1259,7 +1293,7 @@ extension ApiChessGridX on ApiService {
     if (resolvedVariantId == null) {
       return {
         'success': false,
-        'error': 'У квартиры нет варианта. Id товара в variant_id отправлять нельзя.',
+        'error': _chessApiText('chess_grid_api_no_variant', 'У квартиры нет варианта. Id товара в variant_id отправлять нельзя.'),
       };
     }
     final body = <String, dynamic>{
@@ -1327,6 +1361,13 @@ extension ApiChessGridX on ApiService {
         }
       }
     }
+    // Срок бронирования — дата yyyy-MM-dd
+    if (bookingUntil != null && bookingUntil.isNotEmpty) {
+      body['booking_until'] = bookingUntil;
+    }
+    if (bookingDays != null) {
+      body['booking_days'] = bookingDays;
+    }
     if (orderCustomFields != null && orderCustomFields.isNotEmpty) {
       body['order_custom_fields'] = orderCustomFields;
     }
@@ -1347,7 +1388,8 @@ extension ApiChessGridX on ApiService {
 
     return {
       'success': false,
-      'error': _orderErrorText(decoded) ?? 'Не удалось обновить заказ (${response.statusCode})',
+      'error': _orderErrorText(decoded) ??
+          _chessApiText('chess_grid_api_order_update', 'Не удалось обновить заказ ({code})', {'code': response.statusCode}),
     };
   }
 
@@ -1395,24 +1437,36 @@ extension ApiChessGridX on ApiService {
     return {};
   }
 
-  Never _throwApi(http.Response response, String fallback) {
+  /// Текст для пользователя без BuildContext (язык — у корневого навигатора).
+  String _chessApiText(String key, String fallback, [Map<String, Object?> args = const {}]) {
+    final context = ApiService.navigatorKey.currentContext;
+    final value = context == null ? null : AppLocalizations.of(context)?.translate(key);
+    var text = (value != null && value.isNotEmpty && value != key) ? value : fallback;
+    args.forEach((name, arg) => text = text.replaceAll('{$name}', arg?.toString() ?? ''));
+    return text;
+  }
+
+  /// [key]/[fallback] — перевод «Не удалось …»; к нему добавляется « ({code})».
+  Never _throwApi(http.Response response, String key, String fallback) {
     dynamic decoded;
     try {
       decoded = response.body.isNotEmpty ? json.decode(response.body) : null;
     } catch (_) {}
-    throw Exception(_orderErrorText(decoded) ?? '$fallback (${response.statusCode})');
+    final serverText = _orderErrorText(decoded);
+    if (serverText != null) throw Exception(serverText);
+    throw ChessException(key, '$fallback ({code})', {'code': response.statusCode});
   }
 
   Future<List<Map<String, dynamic>>> getOrderContracts(int orderId) async {
     final response = await _getRequest('/order/$orderId/contracts');
-    if (response.statusCode != 200) _throwApi(response, 'Не удалось загрузить договоры');
+    if (response.statusCode != 200) _throwApi(response, 'chess_grid_api_contracts_load', 'Не удалось загрузить договоры');
     final decoded = json.decode(response.body);
     return _apiMapList(_apiResult(decoded));
   }
 
   Future<List<Map<String, dynamic>>> getContractTemplates(int organizationId) async {
     final response = await _getRequest('/contract-templates?organization_id=$organizationId');
-    if (response.statusCode != 200) _throwApi(response, 'Не удалось загрузить шаблоны');
+    if (response.statusCode != 200) _throwApi(response, 'chess_grid_api_templates_load', 'Не удалось загрузить шаблоны');
     return _apiMapList(_apiResult(json.decode(response.body)))
         .where((item) => item['is_active'] != false && item['is_active'] != 0 && item['is_active'] != '0')
         .toList();
@@ -1429,13 +1483,13 @@ extension ApiChessGridX on ApiService {
     required int contractId,
   }) async {
     final response = await _getRequest('/order/$orderId/contracts/$contractId');
-    if (response.statusCode != 200) _throwApi(response, 'Не удалось открыть договор');
+    if (response.statusCode != 200) _throwApi(response, 'chess_grid_api_contract_open', 'Не удалось открыть договор');
     return _apiMap(_apiResult(json.decode(response.body)));
   }
 
   Future<List<Map<String, dynamic>>> getContractDocumentTypes() async {
     final response = await _getRequest('/contract-document-types');
-    if (response.statusCode != 200) _throwApi(response, 'Не удалось загрузить типы документов');
+    if (response.statusCode != 200) _throwApi(response, 'chess_grid_api_doc_types_load', 'Не удалось загрузить типы документов');
     return _apiMapList(_apiResult(json.decode(response.body)));
   }
 
@@ -1445,7 +1499,7 @@ extension ApiChessGridX on ApiService {
   }) async {
     final response = await _postRequest('/order/$orderId/contracts/preview', body);
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось построить предпросмотр');
+      _throwApi(response, 'chess_grid_api_preview', 'Не удалось построить предпросмотр');
     }
     return _apiMap(_apiResult(json.decode(response.body)));
   }
@@ -1456,7 +1510,7 @@ extension ApiChessGridX on ApiService {
   }) async {
     final response = await _postRequest('/order/$orderId/contracts', body);
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось создать договор');
+      _throwApi(response, 'chess_grid_api_contract_create', 'Не удалось создать договор');
     }
     return _apiMap(_apiResult(json.decode(response.body)));
   }
@@ -1467,7 +1521,7 @@ extension ApiChessGridX on ApiService {
   }) async {
     final response = await _postRequest('/order/$orderId/contracts/$contractId/generate', {});
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось сформировать договор');
+      _throwApi(response, 'chess_grid_api_contract_generate', 'Не удалось сформировать договор');
     }
     return _apiMap(_apiResult(json.decode(response.body)));
   }
@@ -1478,7 +1532,7 @@ extension ApiChessGridX on ApiService {
   }) async {
     final response = await _postRequest('/order/$orderId/contracts/$contractId/versions', {});
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось создать версию');
+      _throwApi(response, 'chess_grid_api_version_create', 'Не удалось создать версию');
     }
     return _apiMap(_apiResult(json.decode(response.body)));
   }
@@ -1489,7 +1543,7 @@ extension ApiChessGridX on ApiService {
   }) async {
     final response = await _deleteRequest('/order/$orderId/contracts/$contractId');
     if (response.statusCode != 200 && response.statusCode != 204) {
-      _throwApi(response, 'Не удалось удалить договор');
+      _throwApi(response, 'chess_grid_api_contract_delete', 'Не удалось удалить договор');
     }
   }
 
@@ -1519,7 +1573,7 @@ extension ApiChessGridX on ApiService {
     request.files.add(await http.MultipartFile.fromPath('file', filePath));
     final response = await _multipartPostRequest('', request);
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось загрузить договор');
+      _throwApi(response, 'chess_grid_api_contract_load', 'Не удалось загрузить договор');
     }
     final decoded = response.body.isNotEmpty ? json.decode(response.body) : <String, dynamic>{};
     return _apiMap(_apiResult(decoded));
@@ -1537,7 +1591,7 @@ extension ApiChessGridX on ApiService {
       if (signedAt != null && signedAt.isNotEmpty) body['signed_at'] = signedAt;
       final response = await _postRequest('/order/$orderId/contracts/$contractId/status', body);
       if (response.statusCode != 200 && response.statusCode != 201) {
-        _throwApi(response, 'Не удалось сменить статус');
+        _throwApi(response, 'chess_grid_api_status_change', 'Не удалось сменить статус');
       }
       return _apiMap(_apiResult(json.decode(response.body)));
     }
@@ -1550,7 +1604,7 @@ extension ApiChessGridX on ApiService {
     request.files.add(await http.MultipartFile.fromPath('file', scanPath));
     final response = await _multipartPostRequest('', request);
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось подписать договор');
+      _throwApi(response, 'chess_grid_api_contract_sign', 'Не удалось подписать договор');
     }
     final decoded = response.body.isNotEmpty ? json.decode(response.body) : <String, dynamic>{};
     return _apiMap(_apiResult(decoded));
@@ -1563,14 +1617,14 @@ extension ApiChessGridX on ApiService {
   }) async {
     final suffix = scan ? '?kind=scan' : '';
     final response = await _getRequest('/order/$orderId/contracts/$contractId/file$suffix');
-    if (response.statusCode != 200) _throwApi(response, 'Не удалось скачать файл');
+    if (response.statusCode != 200) _throwApi(response, 'chess_grid_api_file_download', 'Не удалось скачать файл');
     return response.bodyBytes;
   }
 
   Future<List<Map<String, dynamic>>> getOrderInstallments() async {
     final response = await _getRequest('/order/installments');
     if (response.statusCode != 200) {
-      _throwApi(response, 'Не удалось загрузить платежи');
+      _throwApi(response, 'chess_grid_api_payments_load', 'Не удалось загрузить платежи');
     }
     final decoded = response.body.isNotEmpty ? json.decode(response.body) : null;
     final items = _apiMapList(_apiResult(decoded));
@@ -1613,7 +1667,7 @@ extension ApiChessGridX on ApiService {
   Future<Map<String, dynamic>?> getOrderInstallment(int orderId) async {
     final response = await _getRequest('/order/$orderId/installment');
     if (response.statusCode == 404) return null;
-    if (response.statusCode != 200) _throwApi(response, 'Не удалось загрузить рассрочку');
+    if (response.statusCode != 200) _throwApi(response, 'chess_grid_api_installment_load', 'Не удалось загрузить рассрочку');
     final result = _apiResult(json.decode(response.body));
     if (result == null) return null;
     final map = _apiMap(result);
@@ -1639,14 +1693,14 @@ extension ApiChessGridX on ApiService {
       }
       final response = await _multipartPostRequest('', request);
       if (response.statusCode != 200 && response.statusCode != 201) {
-        _throwApi(response, 'Не удалось записать поступление');
+        _throwApi(response, 'chess_grid_api_receipt_record', 'Не удалось записать поступление');
       }
       final decoded = response.body.isNotEmpty ? json.decode(response.body) : <String, dynamic>{};
       return _apiMap(_apiResult(decoded));
     }
     final response = await _postRequest('/order/$orderId/installment/payments', body);
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось записать поступление');
+      _throwApi(response, 'chess_grid_api_receipt_record', 'Не удалось записать поступление');
     }
     return _apiMap(_apiResult(json.decode(response.body)));
   }
@@ -1661,7 +1715,7 @@ extension ApiChessGridX on ApiService {
       {'allocations': allocations},
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось подтвердить платёж');
+      _throwApi(response, 'chess_grid_api_payment_confirm', 'Не удалось подтвердить платёж');
     }
     return _apiMap(_apiResult(json.decode(response.body)));
   }
@@ -1676,7 +1730,7 @@ extension ApiChessGridX on ApiService {
       {'reason': reason},
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось отменить платёж');
+      _throwApi(response, 'chess_grid_api_payment_cancel', 'Не удалось отменить платёж');
     }
   }
 
@@ -1691,7 +1745,7 @@ extension ApiChessGridX on ApiService {
       {'amount': amount, 'reason': reason},
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось оформить возврат');
+      _throwApi(response, 'chess_grid_api_refund', 'Не удалось оформить возврат');
     }
   }
 
@@ -1747,7 +1801,7 @@ extension ApiChessGridX on ApiService {
     addList('author_ids', authorIds);
     final response = await _getRequest(path);
     if (response.statusCode != 200) {
-      _throwApi(response, 'Не удалось загрузить платежи');
+      _throwApi(response, 'chess_grid_api_payments_load', 'Не удалось загрузить платежи');
     }
     final decoded = json.decode(response.body);
     return OrderPaymentsResponse.fromJson(decoded is Map<String, dynamic> ? decoded : {});
@@ -1767,7 +1821,7 @@ extension ApiChessGridX on ApiService {
       response = await _deleteRequest('/order/payments/$paymentId');
     }
     if (response.statusCode != 200 && response.statusCode != 204) {
-      _throwApi(response, 'Не удалось удалить платёж');
+      _throwApi(response, 'chess_grid_api_payment_delete', 'Не удалось удалить платёж');
     }
   }
 
@@ -1790,14 +1844,14 @@ extension ApiChessGridX on ApiService {
       }
       final response = await _multipartPostRequest('', request);
       if (response.statusCode != 200 && response.statusCode != 201) {
-        _throwApi(response, 'Не удалось обновить платёж');
+        _throwApi(response, 'chess_grid_api_payment_update', 'Не удалось обновить платёж');
       }
       final decoded = response.body.isNotEmpty ? json.decode(response.body) : <String, dynamic>{};
       return _apiMap(_apiResult(decoded));
     }
     final response = await _postRequest('/order/$orderId/installment/payments/$paymentId', body);
     if (response.statusCode != 200 && response.statusCode != 201) {
-      _throwApi(response, 'Не удалось обновить платёж');
+      _throwApi(response, 'chess_grid_api_payment_update', 'Не удалось обновить платёж');
     }
     return _apiMap(_apiResult(json.decode(response.body)));
   }

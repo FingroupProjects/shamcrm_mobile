@@ -1,12 +1,12 @@
 import 'dart:io';
 
+import 'package:crm_task_manager/widgets/document_viewer_screen.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/screens/my-task/my_task_details/my_task_details_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:crm_task_manager/api/service/http/dio_client.dart';
 import 'package:flutter/material.dart';
-import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 
 class FileUtils {
@@ -24,10 +24,9 @@ class FileUtils {
 
       final cachedFilePath = await FileCacheManager().getCachedFilePath(fileId);
       if (cachedFilePath != null) {
-        final result = await OpenFile.open(cachedFilePath);
-        if (result.type == ResultType.error) {
-          _showErrorSnackBar(context, AppLocalizations.of(context)!.translate('failed_to_open_file'));
-        }
+        // Просмотр в приложении, «Поделиться/Сохранить» — оттуда
+        if (!context.mounted) return;
+        await DocumentViewer.openFile(context, path: cachedFilePath);
         return;
       }
 
@@ -64,10 +63,12 @@ class FileUtils {
         isDownloading = false;
       });
 
-      final result = await OpenFile.open(filePath);
-      if (result.type == ResultType.error) {
-        _showErrorSnackBar(context, AppLocalizations.of(context)!.translate('failed_to_open_file'));
-      }
+      if (!context.mounted) return;
+      await DocumentViewer.openFile(
+        context,
+        path: filePath,
+        fileName: fileUrl.split('/').last,
+      );
     } catch (e) {
       setState(() {
         downloadProgress.remove(fileId);

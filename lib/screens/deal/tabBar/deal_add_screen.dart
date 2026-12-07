@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'dart:async';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -1300,12 +1301,6 @@ class _DealAddScreenState extends State<DealAddScreen> {
 
   Widget _buildFileSelection() {
     final fileTextColor = _screenPrimaryText(context);
-    final fileBorderColor = _screenBorder(context);
-    final fileCardColor = _screenFieldBackground(context);
-    final addFileIconAsset =
-        ThemeData.estimateBrightnessForColor(fileCardColor) == Brightness.dark
-            ? 'assets/icons/files/add_for_dark.png'
-            : 'assets/icons/files/add.png';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1332,42 +1327,7 @@ class _DealAddScreenState extends State<DealAddScreen> {
                   padding: EdgeInsets.only(right: 16),
                   child: GestureDetector(
                     onTap: _pickFile,
-                    child: Container(
-                      width: 100,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              color: fileCardColor,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: fileBorderColor),
-                            ),
-                            alignment: Alignment.center,
-                            child: Image.asset(
-                              addFileIconAsset,
-                              width: 60,
-                              height: 60,
-                            ),
-                          ),
-                          SizedBox(height: 8),
-                          Text(
-                            AppLocalizations.of(context)!.translate('add_file'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontFamily: 'Gilroy',
-                              color: fileTextColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }

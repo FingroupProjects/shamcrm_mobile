@@ -1,11 +1,12 @@
 import 'dart:io';
 
+import 'package:crm_task_manager/widgets/document_viewer_screen.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 
 class DealContractsSection extends StatefulWidget {
@@ -89,7 +90,7 @@ class _DealContractsSectionState extends State<DealContractsSection> {
       if (id == null || id <= 0) continue;
       final title = _text(item['title']).isNotEmpty
           ? _text(item['title'])
-          : (_text(item['document_type_label']).isNotEmpty ? _text(item['document_type_label']) : 'Договор');
+          : (_text(item['document_type_label']).isNotEmpty ? _text(item['document_type_label']) : context.tr('chess_grid_res_contract', fallback: 'Договор'));
       final number = _text(item['number']);
       final date = _date(item['contract_date'] ?? item['created_at']);
       final base = [
@@ -112,7 +113,8 @@ class _DealContractsSectionState extends State<DealContractsSection> {
       if (hasScan) {
         files.add(_ContractFile(
           id: id,
-          title: '$title · скан',
+          title: context.trArgs('chess_grid_res_contract_scan',
+              fallback: '{title} · скан', args: {'title': title}),
           subtitle: base,
           url: scanUrl,
           scan: true,
@@ -168,7 +170,8 @@ class _DealContractsSectionState extends State<DealContractsSection> {
       final ext = _ext(file.url, scan: file.scan);
       final path = '${directory.path}/contract-${file.id}${file.scan ? '-scan' : ''}.$ext';
       await File(path).writeAsBytes(bytes, flush: true);
-      await OpenFile.open(path);
+      if (!mounted) return;
+      await DocumentViewer.openFile(context, path: path);
     } catch (e) {
       if (!mounted) return;
       showCustomSnackBar(
@@ -198,7 +201,7 @@ class _DealContractsSectionState extends State<DealContractsSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Договор',
+            context.tr('chess_grid_res_contract', fallback: 'Договор'),
             style: TextStyle(
               fontFamily: 'Gilroy',
               fontSize: 15,
@@ -216,7 +219,8 @@ class _DealContractsSectionState extends State<DealContractsSection> {
             Text(_error!, style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.textSecondary))
           else if (_files.isEmpty)
             Text(
-              'Файл договора не прикреплён',
+              context.tr('chess_grid_res_contract_no_file',
+                  fallback: 'Файл договора не прикреплён'),
               style: TextStyle(fontFamily: 'Golos', fontSize: 13, color: colors.textSecondary),
             )
           else

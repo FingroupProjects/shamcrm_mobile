@@ -33,6 +33,9 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
   late int _complexId;
   bool _isLoadingComplex = false;
   late String _buildingKey;
+
+  /// Мультивыбор корпусов. Пусто — «Все корпуса».
+  late Set<String> _buildingKeys;
   late int _entrance;
   late Set<int> _rooms;
   int _selectedRoom = 0;
@@ -52,6 +55,7 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
     _buildingKey = f.buildingKey.isNotEmpty
         ? f.buildingKey
         : (buildings.isNotEmpty ? buildings.first.key : '');
+    _buildingKeys = Set<String>.from(widget.controller.selectedBuildingKeys);
     _entrance = f.entrance;
     _rooms = Set<int>.from(f.rooms);
     _selectedRoom = _rooms.length == 1 ? _rooms.first : 0;
@@ -88,6 +92,7 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
       if (mounted) {
         setState(() {
           _buildingKey = buildings.isNotEmpty ? buildings.first.key : '';
+          _buildingKeys = <String>{};
           _entrance = 0;
           _rooms.clear();
           _selectedRoom = 0;
@@ -152,9 +157,18 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
 
     // Новый фильтр целиком: пустое поле = граница снята (copyWith её бы
     // сохранил, и цену/площадь было бы невозможно сбросить).
+    // controller здесь dynamic — приводим типы явно, иначе Set<dynamic>.
+    final List<Building> buildings =
+        (widget.controller.complex.buildings as Iterable).cast<Building>().toList();
+    final List<Building> picked =
+        buildings.where((b) => _buildingKeys.contains(b.key)).toList();
+    final single = picked.length == 1 || buildings.length == 1;
+    final primaryKey = picked.isNotEmpty
+        ? picked.first.key
+        : (buildings.isNotEmpty ? buildings.first.key : _buildingKey);
     widget.controller.setFilter(ChessGridFilter(
-      buildingKey: _buildingKey,
-      entrance: _entrance,
+      buildingKey: primaryKey,
+      entrance: single ? _entrance : 0,
       rooms: Set<int>.from(_rooms),
       minPrice: minP,
       maxPrice: maxP,
@@ -165,12 +179,14 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
           ? <ApartmentStatus>{}
           : Set<ApartmentStatus>.from(_statuses),
     ));
+    widget.controller.setSelectedBuildings(picked.map((b) => b.key).toSet().cast<String>());
 
     Navigator.pop(context);
   }
 
   void _resetFilters() {
     setState(() {
+      _buildingKeys = <String>{};
       _entrance = 0;
       _rooms.clear();
       _selectedRoom = 0;
@@ -195,8 +211,11 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
 
     final List<Building> buildings = (controller.complex.buildings as Iterable).cast<Building>().toList();
 
-    final Building? building = buildings.firstWhereOrNull((b) => b.key == _buildingKey) ??
-        (buildings.isNotEmpty ? buildings.first : null);
+    // Подъезд выбирается только когда выбран один корпус.
+    final pickedBuildings = buildings.where((b) => _buildingKeys.contains(b.key)).toList();
+    final Building? building = pickedBuildings.length == 1
+        ? pickedBuildings.first
+        : (buildings.length == 1 ? buildings.first : null);
 
     return Container(
       constraints: BoxConstraints(
@@ -306,23 +325,8 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
                   ],
                   const SizedBox(height: 14),
 
-                  // 1. Building Dropdown
-                  _buildDropdown<String>(
-                    key: ValueKey('bld_${_complexId}_$_buildingKey'),
-                    label: context.tr('chess_grid_building', fallback: 'Корпус'),
-                    value: _buildingKey,
-                    items: buildings.map((b) {
-                      return DropdownMenuItem(value: b.key, child: Text(b.name));
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() {
-                          _buildingKey = val;
-                          _entrance = 0;
-                        });
-                      }
-                    },
-                  ),
+                  // 1. Корпуса — мультивыбор («Все» или несколько)
+                  _buildBuildingsField(buildings),
                   const SizedBox(height: 14),
 
                   // 2. Entrance Dropdown
@@ -466,6 +470,165 @@ class _ChessGridFilterDialogState extends State<ChessGridFilterDialog> {
         ],
       ),
     );
+  }
+
+  String _buildingsSummary(List<Building> buildings) {
+    final picked = buildings.where((b) => _buildingKeys.contains(b.key)).toList();
+    if (picked.isEmpty || picked.length == buildings.length) {
+      return context.tr('chess_grid_all_buildings', fallback: 'Все корпуса');
+    }
+    return picked.map((b) => b.name).join(', ');
+  }
+
+  Widget _buildBuildingsField(List<Building> buildings) {
+    final colors = context.appColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr('chess_grid_building', fallback: 'Корпус'),
+          style: TextStyle(
+            fontSize: 13,
+            fontFamily: 'Gilroy',
+            fontWeight: FontWeight.w700,
+            color: colors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        InkWell(
+          borderRadius: AppFieldStyle.radius,
+          onTap: buildings.isEmpty ? null : () => _pickBuildings(buildings),
+          child: InputDecorator(
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: colors.fieldBg,
+              contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+              border: AppFieldStyle.outline(context),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppFieldStyle.radius,
+                borderSide: AppFieldStyle.side(context),
+              ),
+              suffixIcon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.iconSecondary),
+              suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 20),
+            ),
+            child: Text(
+              _buildingsSummary(buildings),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontFamily: 'Gilroy',
+                fontWeight: FontWeight.w500,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickBuildings(List<Building> buildings) async {
+    final colors = context.appColors;
+    var selected = Set<String>.from(_buildingKeys);
+    final result = await showModalBottomSheet<Set<String>>(
+      context: context,
+      backgroundColor: colors.surfacePrimary,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final allSelected = selected.isEmpty || selected.length == buildings.length;
+          TextStyle itemStyle(bool bold) => TextStyle(
+                fontSize: 15,
+                fontFamily: 'Gilroy',
+                fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                color: colors.textPrimary,
+              );
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(sheetContext).size.height * 0.7,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 12, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            context.tr('chess_grid_building', fallback: 'Корпус'),
+                            style: itemStyle(true).copyWith(fontSize: 17),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(sheetContext, selected),
+                          style: _buildActionButtonStyle(),
+                          child: Text(
+                            context.tr('chess_grid_apply', fallback: 'Применить'),
+                            style: context.appTextStyles.labelLg.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: colors.buttonPrimaryBg,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        CheckboxListTile(
+                          value: allSelected,
+                          activeColor: colors.buttonPrimaryBg,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: Text(
+                            context.tr('chess_grid_all_buildings', fallback: 'Все корпуса'),
+                            style: itemStyle(true),
+                          ),
+                          onChanged: (_) => setSheetState(() => selected = <String>{}),
+                        ),
+                        const Divider(height: 1),
+                        for (final b in buildings)
+                          CheckboxListTile(
+                            value: !allSelected && selected.contains(b.key),
+                            activeColor: colors.buttonPrimaryBg,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(b.name, style: itemStyle(false)),
+                            onChanged: (checked) => setSheetState(() {
+                              if (allSelected) selected = <String>{};
+                              if (checked == true) {
+                                selected.add(b.key);
+                              } else {
+                                selected.remove(b.key);
+                              }
+                              // Отмечены все — это «Все».
+                              if (selected.length == buildings.length) selected = <String>{};
+                            }),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _buildingKeys = result;
+      _entrance = 0;
+      final first = buildings.where((b) => result.contains(b.key)).firstOrNull;
+      if (first != null) _buildingKey = first.key;
+    });
   }
 
   Widget _buildDropdown<T>({

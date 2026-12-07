@@ -32,12 +32,17 @@ class _HttpInspectorScreenState extends State<HttpInspectorScreen> {
   void initState() {
     super.initState();
     _visibleLogs = _logger.logs;
-    _themeController.addListener(() => setState(() {}));
+    _themeController.addListener(_handleThemeChanged);
     _logsSubscription = _logger.logsStream.listen(_handleLogsUpdate);
+  }
+
+  void _handleThemeChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _themeController.removeListener(_handleThemeChanged);
     _logsSubscription.cancel();
     _searchController.dispose();
     super.dispose();

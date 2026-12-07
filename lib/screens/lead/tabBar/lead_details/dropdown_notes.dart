@@ -8,6 +8,7 @@ import 'package:crm_task_manager/screens/event/event_details/event_details_scree
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details/add_notes.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details/delete_notes.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/widgets/wallpaper_text_plate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -33,10 +34,10 @@ class _NotesWidgetState extends State<NotesWidget> {
   final ApiService _apiService = ApiService();
 
   BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
-        color: context.appColors.surfacePrimary.withValues(alpha: 0.84),
+        color: context.appColors.surfacePrimary,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: context.appColors.textInverse.withValues(alpha: 0.16),
+          color: context.appColors.borderSubtle,
         ),
       );
 
@@ -97,7 +98,7 @@ class _NotesWidgetState extends State<NotesWidget> {
                     fontFamily: 'Gilroy',
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    color: context.appColors.textInverse,
+                    color: context.appColors.buttonDangerFg,
                   ),
                 ),
                 behavior: SnackBarBehavior.floating,
@@ -160,7 +161,7 @@ class _NotesWidgetState extends State<NotesWidget> {
                     fontFamily: 'Gilroy',
                     fontWeight: FontWeight.w500,
                     color:
-                        context.appColors.textInverse.withValues(alpha: 0.72),
+                        context.appColors.textSecondary,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -211,8 +212,7 @@ class _NotesWidgetState extends State<NotesWidget> {
                           fontSize: 16,
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w700,
-                          color: context.appColors.textInverse
-                              .withValues(alpha: 0.96),
+                          color: context.appColors.textPrimary,
                         ),
                       ),
                       if (formattedDate != null) ...[
@@ -223,8 +223,7 @@ class _NotesWidgetState extends State<NotesWidget> {
                             fontSize: 14,
                             fontFamily: 'Gilroy',
                             fontWeight: FontWeight.w500,
-                            color: context.appColors.textInverse
-                                .withValues(alpha: 0.82),
+                            color: context.appColors.textSecondary,
                           ),
                         ),
                       ],
@@ -237,8 +236,7 @@ class _NotesWidgetState extends State<NotesWidget> {
                           fontSize: 14,
                           fontFamily: 'Gilroy',
                           fontWeight: FontWeight.w500,
-                          color: context.appColors.textInverse
-                              .withValues(alpha: 0.82),
+                          color: context.appColors.textSecondary,
                         ),
                       ),
                     ],
@@ -261,33 +259,37 @@ class _NotesWidgetState extends State<NotesWidget> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 18,
-            fontFamily: 'Gilroy',
-            fontWeight: FontWeight.w700,
-            color: context.appColors.textInverse.withValues(alpha: 0.96),
+        WallpaperTextPlate(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontFamily: 'Gilroy',
+              fontWeight: FontWeight.w700,
+              color: context.appColors.textPrimary,
+            ),
           ),
         ),
         if (_canCreateNotes)
-          TextButton(
-            onPressed: _showAddNoteDialog,
-            style: TextButton.styleFrom(
-              foregroundColor: context.appColors.buttonPrimaryFg,
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              backgroundColor: context.appColors.buttonPrimaryBg,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+          Builder(
+            builder: (buttonContext) => TextButton(
+              onPressed: () => _showAddTypeMenu(buttonContext),
+              style: TextButton.styleFrom(
+                foregroundColor: context.appColors.buttonPrimaryFg,
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                backgroundColor: context.appColors.buttonPrimaryBg,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
-            ),
-            child: Text(
-              AppLocalizations.of(context)!.translate('add'),
-              style: TextStyle(
-                fontSize: 16,
-                fontFamily: 'Gilroy',
-                fontWeight: FontWeight.w500,
-                color: context.appColors.buttonPrimaryFg,
+              child: Text(
+                AppLocalizations.of(context)!.translate('add'),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontFamily: 'Gilroy',
+                  fontWeight: FontWeight.w500,
+                  color: context.appColors.buttonPrimaryFg,
+                ),
               ),
             ),
           ),
@@ -295,7 +297,69 @@ class _NotesWidgetState extends State<NotesWidget> {
     );
   }
 
-  void _showAddNoteDialog() {
+  Future<void> _showAddTypeMenu(BuildContext buttonContext) async {
+    final button = buttonContext.findRenderObject() as RenderBox?;
+    final overlay =
+        Overlay.of(buttonContext).context.findRenderObject() as RenderBox?;
+    if (button == null || overlay == null) return;
+
+    final topLeft = button.localToGlobal(
+      Offset(0, button.size.height + 6),
+      ancestor: overlay,
+    );
+    final bottomRight = button.localToGlobal(
+      button.size.bottomRight(Offset.zero),
+      ancestor: overlay,
+    );
+    final colors = context.appColors;
+    final localizations = AppLocalizations.of(context)!;
+
+    PopupMenuItem<bool> item(bool isComment, IconData icon, String label) {
+      return PopupMenuItem<bool>(
+        value: isComment,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: colors.buttonPrimaryBg),
+            const SizedBox(width: 12),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 16,
+                fontFamily: 'Gilroy',
+                fontWeight: FontWeight.w500,
+                color: colors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final isComment = await showMenu<bool>(
+      context: context,
+      position: RelativeRect.fromRect(
+        Rect.fromPoints(topLeft, bottomRight),
+        Offset.zero & overlay.size,
+      ),
+      color: colors.surfacePrimary,
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.borderSubtle),
+      ),
+      items: [
+        item(false, Icons.event_note_outlined,
+            localizations.translate('notice_type_event')),
+        item(true, Icons.edit_outlined,
+            localizations.translate('notice_type_comment')),
+      ],
+    );
+
+    if (!mounted || isComment == null) return;
+    _showAddNoteDialog(isComment: isComment);
+  }
+
+  void _showAddNoteDialog({bool isComment = false}) {
     showModalBottomSheet(
       context: context,
       backgroundColor: context.appColors.surfacePrimary,
@@ -307,6 +371,7 @@ class _NotesWidgetState extends State<NotesWidget> {
           child: CreateNotesDialog(
             leadId: widget.leadId,
             managerId: widget.managerId, // Передаем managerId
+            isComment: isComment,
           ),
         );
       },

@@ -4,6 +4,7 @@ import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/models/page_2/order_card.dart' as deal;
 import 'package:crm_task_manager/screens/chess_grid/chess_grid_access.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/complex_photo_store.dart';
 
 class ChessGridController extends ChangeNotifier {
@@ -106,6 +107,39 @@ class ChessGridController extends ChangeNotifier {
 
   int get selectedComplexId => _selectedComplexId;
   String get selectedBuildingKey => _selectedBuildingKey;
+
+  /// Корпуса, выбранные в фильтре шахматки. Пусто — все корпуса ЖК
+  /// (так шахматка открывается: все корпуса один под другим).
+  Set<String> _selectedBuildingKeys = {};
+  Set<String> get selectedBuildingKeys => Set.unmodifiable(_selectedBuildingKeys);
+
+  /// Корпуса, которые сейчас показываются в шахматке, в порядке ЖК.
+  List<Building> get visibleBuildings {
+    final all = complex.buildings;
+    if (_selectedBuildingKeys.isEmpty) return all;
+    final picked = all.where((b) => _selectedBuildingKeys.contains(b.key)).toList();
+    return picked.isEmpty ? all : picked;
+  }
+
+  bool get showsAllBuildings => _selectedBuildingKeys.isEmpty ||
+      visibleBuildings.length == complex.buildings.length;
+
+  /// Мультивыбор корпусов. Пустой набор или все корпуса — «Все».
+  /// Подъезд имеет смысл только для одного корпуса, иначе сбрасывается.
+  void setSelectedBuildings(Set<String> keys) {
+    final valid = keys.where((k) => complex.buildings.any((b) => b.key == k)).toSet();
+    _selectedBuildingKeys =
+        valid.length >= complex.buildings.length ? <String>{} : valid;
+    final visible = visibleBuildings;
+    if (visible.isNotEmpty) {
+      _selectedBuildingKey = visible.first.key;
+      _filter = _filter.copyWith(buildingKey: visible.first.key);
+    }
+    if (visible.length != 1 && _filter.entrance != 0) {
+      _filter = _filter.copyWith(entrance: 0);
+    }
+    notifyListeners();
+  }
   ChessGridFilter get filter => _filter;
   Apartment? get selectedApartment => _selectedApartment;
 
@@ -113,13 +147,13 @@ class ChessGridController extends ChangeNotifier {
     return findComplexById(_selectedComplexId) ??
         (complexes.isNotEmpty
             ? complexes.first
-            : const ResidentialComplex(
+            : ResidentialComplex(
                 id: 0,
-                name: 'Жилой комплекс',
+                name: chessTr('chess_grid_core_default_complex_name', 'Жилой комплекс'),
                 address: '',
                 buildingCount: 0,
-                buildings: [],
-                salesOffice: SalesOfficeInfo(
+                buildings: const [],
+                salesOffice: const SalesOfficeInfo(
                   address: '',
                   email: '',
                   phone: '',
@@ -187,7 +221,9 @@ class ChessGridController extends ChangeNotifier {
       _statsLoadedComplexIds.removeWhere((id) => !complexes.any((c) => c.id == id));
       unawaited(prefetchComplexStats(force: !showLoading));
     } catch (e) {
-      errorMessage = e.toString();
+      errorMessage = e is ChessException
+          ? chessTr(e.key, e.fallback, e.args)
+          : e.toString().replaceFirst('Exception: ', '');
       debugPrint('ChessGridController.loadDataFromApi error: $e');
     } finally {
       isLoading = false;
@@ -206,6 +242,7 @@ class ChessGridController extends ChangeNotifier {
     }
     _filter = ChessGridFilter(buildingKey: _selectedBuildingKey);
     _filterComplexId = id;
+    _selectedBuildingKeys = {};
     _selectedApartment = null;
     notifyListeners();
   }
@@ -382,9 +419,13 @@ class ChessGridController extends ChangeNotifier {
       if (_filterComplexId != id) {
         _filter = ChessGridFilter(buildingKey: _selectedBuildingKey);
         _filterComplexId = id;
+        _selectedBuildingKeys = {};
       } else if (_filter.buildingKey != _selectedBuildingKey) {
         _filter = _filter.copyWith(buildingKey: _selectedBuildingKey);
       }
+
+      // Удалённые корпуса убираем из выбора.
+      _selectedBuildingKeys.removeWhere((k) => !combinedBuildings.any((b) => b.key == k));
 
       apartments.removeWhere((a) => a.complexId == id);
       parkingSpots.removeWhere((p) => p.complexId == id);
@@ -449,7 +490,7 @@ class ChessGridController extends ChangeNotifier {
         buildingId: targetBuildingId,
         residentialComplexId: _selectedComplexId,
         buildingKey: b?.key ?? bKey,
-        buildingName: b?.name ?? 'Корпус',
+        buildingName: b?.name ?? chessTr('chess_grid_building', 'Корпус'),
       );
 
       // Replace existing apartments and parking for this building with server data.
@@ -544,9 +585,11 @@ class ChessGridController extends ChangeNotifier {
   }
 
   List<Apartment> get filteredApartments {
+    final keys = visibleBuildings.map((b) => b.key).toSet();
+    if (keys.isEmpty) keys.add(_selectedBuildingKey);
     return apartments.where((a) {
       if (a.complexId != _selectedComplexId) return false;
-      if (a.buildingKey != _selectedBuildingKey) return false;
+      if (!keys.contains(a.buildingKey)) return false;
       return _filter.matches(a);
     }).toList();
   }
@@ -1229,7 +1272,7 @@ class ChessGridController extends ChangeNotifier {
       selectComplex(created.id);
       await loadDataFromApi(showLoading: false);
       if (failedBuildings.isEmpty) return null;
-      return 'ЖК создан. Не удалось добавить корпуса: ${failedBuildings.join(', ')}';
+      return chessTr('chess_grid_core_complex_created_buildings_failed', 'ЖК создан. Не удалось добавить корпуса: {buildings}', {'buildings': failedBuildings.join(', ')});
     } catch (e) {
       debugPrint('ChessGridController.addComplex API error: $e');
       rethrow;
@@ -1315,7 +1358,7 @@ class ChessGridController extends ChangeNotifier {
       notifyListeners();
       await loadDataFromApi(showLoading: false);
       if (failedBuildings.isEmpty) return null;
-      return 'ЖК сохранён. Не удалось добавить корпуса: ${failedBuildings.join(', ')}';
+      return chessTr('chess_grid_core_complex_saved_buildings_failed', 'ЖК сохранён. Не удалось добавить корпуса: {buildings}', {'buildings': failedBuildings.join(', ')});
     } catch (e) {
       debugPrint('ChessGridController.updateComplex API error: $e');
       rethrow;
@@ -1396,26 +1439,26 @@ class ChessGridController extends ChangeNotifier {
     double? monthlyPaymentOverride,
   }) {
     if (apartment == null && parking == null) {
-      return 'Выберите помещение или паркинг для создания сделки';
+      return chessTr('chess_grid_core_order_select_object', 'Выберите помещение или паркинг для создания сделки');
     }
     if (!fromServer && !access.canBookApartment) {
-      return 'Недостаточно прав для бронирования';
+      return chessTr('chess_grid_core_order_no_booking_rights', 'Недостаточно прав для бронирования');
     }
 
     // Strict TZ rule. A server-created order is already accepted.
     if (!fromServer && apartment != null) {
       if (apartment.status != ApartmentStatus.available) {
-        return 'Сделка доступна только для свободных квартир!';
+        return chessTr('chess_grid_core_order_only_free_apartments', 'Сделка доступна только для свободных квартир!');
       }
 
       if (apartment.bookingCountMonth >= monthlyBookingLimit) {
-        return 'Лимит исчерпан: одну квартиру нельзя бронировать более $monthlyBookingLimit раз в месяц';
+        return chessTr('chess_grid_core_order_booking_limit', 'Лимит исчерпан: одну квартиру нельзя бронировать более {limit} раз в месяц', {'limit': monthlyBookingLimit});
       }
     }
 
     if (!fromServer && parking != null && apartment == null) {
       if (parking.status != ApartmentStatus.available) {
-        return 'Сделка доступна только для свободных парковочных мест!';
+        return chessTr('chess_grid_core_order_only_free_parking', 'Сделка доступна только для свободных парковочных мест!');
       }
     }
 

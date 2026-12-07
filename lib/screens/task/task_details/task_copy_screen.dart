@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'dart:io';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/field_configuration/field_configuration_bloc.dart';
@@ -219,9 +220,6 @@ class _TaskCopyScreenState extends State<TaskCopyScreen> {
   Widget _buildFileSelection() {
     final colors = context.appColors;
     // Тёмная тема — белая иконка, светлая — тёмная.
-    final addFileIcon = context.isDarkTheme
-        ? 'assets/icons/files/add_for_dark.png'
-        : 'assets/icons/files/add.png';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -248,43 +246,7 @@ class _TaskCopyScreenState extends State<TaskCopyScreen> {
                   padding: EdgeInsets.only(right: 16),
                   child: GestureDetector(
                     onTap: _pickFile,
-                    child: Container(
-                      width: 100,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.fieldBackground.withOpacity(0.92),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: colors.borderPrimary),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(
-                            addFileIcon,
-                            width: 54,
-                            height: 54,
-                          ),
-                          SizedBox(height: 6),
-                          Flexible(
-                            child: Text(
-                              AppLocalizations.of(context)!
-                                  .translate('add_file'),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontFamily: 'Gilroy',
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }

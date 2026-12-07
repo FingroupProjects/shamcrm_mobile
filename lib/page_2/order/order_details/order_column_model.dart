@@ -1,6 +1,7 @@
 // models/order_model.dart
 import 'package:flutter/material.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 
 class OrderModel {
   final String id;
@@ -72,19 +73,19 @@ extension OrderStatusExtension on OrderStatus {
   String get name {
     switch (this) {
       case OrderStatus.new_:
-        return 'Новый';
+        return chessTr('new', 'Новый');
       case OrderStatus.awaitingPayment:
-        return 'Ожидает оплаты';
+        return chessTr('status_order_type_awaiting_payment', 'Ожидает оплаты');
       case OrderStatus.paid:
-        return 'Оплачен';
+        return chessTr('paid', 'Оплачен');
       case OrderStatus.processing:
-        return 'В обработке';
+        return chessTr('status_order_type_processing', 'В обработке');
       case OrderStatus.shipped:
-        return 'Отправлен';
+        return chessTr('status_order_type_shipped', 'Отправлен');
       case OrderStatus.completed:
-        return 'Завершен';
+        return chessTr('status_order_type_completed', 'Завершен');
       case OrderStatus.canceled:
-        return 'Отменен';
+        return chessTr('status_order_type_canceled', 'Отменен');
     }
   }
 

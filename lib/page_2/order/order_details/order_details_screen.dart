@@ -560,12 +560,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       final refusalComment = (order.reasonForRefusalComment ?? '').trim();
       if (refusalReason.isNotEmpty || refusalComment.isNotEmpty) {
         details.add({
-          'label': 'Причина отказа:',
+          'label': _withColon(AppLocalizations.of(context)!.translate('reason_for_refusal')),
           'value': refusalReason.isNotEmpty ? refusalReason : refusalComment,
         });
         if (refusalReason.isNotEmpty && refusalComment.isNotEmpty) {
           details.add({
-            'label': 'Комментарий отказа:',
+            'label': AppLocalizations.of(context)!.translate('deal_details_refusal_comment'),
             'value': refusalComment,
           });
         }
@@ -613,12 +613,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     final refusalComment = (order.reasonForRefusalComment ?? '').trim();
     if (refusalReason.isNotEmpty || refusalComment.isNotEmpty) {
       details.add({
-        'label': 'Причина отказа:',
+        'label': _withColon(AppLocalizations.of(context)!.translate('reason_for_refusal')),
         'value': refusalReason.isNotEmpty ? refusalReason : refusalComment,
       });
       if (refusalReason.isNotEmpty && refusalComment.isNotEmpty) {
         details.add({
-          'label': 'Комментарий отказа:',
+          'label': AppLocalizations.of(context)!.translate('deal_details_refusal_comment'),
           'value': refusalComment,
         });
       }

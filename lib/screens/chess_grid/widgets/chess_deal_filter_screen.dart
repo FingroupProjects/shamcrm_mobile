@@ -5,6 +5,7 @@ import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
 import 'package:crm_task_manager/custom_widget/filter/lead/multi_manager_list.dart';
 import 'package:crm_task_manager/models/lead/lead_list_model.dart';
 import 'package:crm_task_manager/models/lead/manager_model.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_details/lead_with_manager.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -175,9 +176,9 @@ class _ChessDealFilterScreenState extends State<ChessDealFilterScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: _rangeField(fromLabel, 'От', from)),
+        Expanded(child: _rangeField(fromLabel, context.tr('chess_grid_from', fallback: 'От'), from)),
         const SizedBox(width: 8),
-        Expanded(child: _rangeField(toLabel, 'До', to)),
+        Expanded(child: _rangeField(toLabel, context.tr('chess_grid_to', fallback: 'До'), to)),
       ],
     );
   }
@@ -277,13 +278,13 @@ class _ChessDealFilterScreenState extends State<ChessDealFilterScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _label('Количество комнат'),
+                  _label(context.tr('chess_grid_rooms_count_label', fallback: 'Количество комнат')),
                   const SizedBox(height: 4),
                   CustomDropdown<String>.search(
                     key: ValueKey('rooms-$_rooms'),
                     items: _roomOptions,
                     initialItem: _rooms,
-                    hintText: 'Выберите количество',
+                    hintText: context.tr('chess_grid_order_filter_select_count', fallback: 'Выберите количество'),
                     searchHintText: AppLocalizations.of(context)!.translate('search'),
                     overlayHeight: 280,
                     decoration: AppFieldStyle.dropdownDecoration(context),
@@ -304,10 +305,12 @@ class _ChessDealFilterScreenState extends State<ChessDealFilterScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _label('Дата создания'),
+                            _label(context.tr('chess_grid_order_filter_created_at', fallback: 'Дата создания')),
                             const SizedBox(height: 4),
                             Text(
-                              _createdAt == null ? 'Выберите дату' : _visibleDate(_createdAt!),
+                              _createdAt == null
+                                  ? context.tr('select_date', fallback: 'Выберите дату')
+                                  : _visibleDate(_createdAt!),
                               style: context.appTextStyles.bodyMd.copyWith(
                                 fontWeight: FontWeight.w500,
                                 color: _createdAt == null
@@ -331,11 +334,26 @@ class _ChessDealFilterScreenState extends State<ChessDealFilterScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            _card(_range('Цена от', 'Цена до', _priceFrom, _priceTo)),
+            _card(_range(
+              context.tr('chess_grid_price_from', fallback: 'Цена от'),
+              context.tr('chess_grid_price_to', fallback: 'Цена до'),
+              _priceFrom,
+              _priceTo,
+            )),
             const SizedBox(height: 8),
-            _card(_range('Общая площадь от м²', 'Общая площадь до м²', _areaFrom, _areaTo)),
+            _card(_range(
+              context.tr('chess_grid_order_filter_area_from', fallback: 'Общая площадь от м²'),
+              context.tr('chess_grid_order_filter_area_to', fallback: 'Общая площадь до м²'),
+              _areaFrom,
+              _areaTo,
+            )),
             const SizedBox(height: 8),
-            _card(_range('Цена за м² от', 'Цена за м² до', _priceM2From, _priceM2To)),
+            _card(_range(
+              context.tr('chess_grid_order_filter_price_sqm_from', fallback: 'Цена за м² от'),
+              context.tr('chess_grid_order_filter_price_sqm_to', fallback: 'Цена за м² до'),
+              _priceM2From,
+              _priceM2To,
+            )),
             const SizedBox(height: 8),
             _card(
               LeadWithManager(

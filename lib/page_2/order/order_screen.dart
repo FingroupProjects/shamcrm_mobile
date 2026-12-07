@@ -33,6 +33,10 @@ class OrderScreen extends StatefulWidget {
   final String? title;
   final bool hideAppBar;
   final bool residentialDeal;
+
+  /// Можно ли создавать и менять сделки. В Шахматке это право
+  /// «Бронирование квартир» (apartment.book).
+  final bool canManageDeals;
   final TextEditingController? externalSearchController;
   final ChessDealFilterHandle? dealFilterHandle;
   final ValueChanged<bool>? onDealFilterActive;
@@ -43,6 +47,7 @@ class OrderScreen extends StatefulWidget {
     this.title,
     this.hideAppBar = false,
     this.residentialDeal = false,
+    this.canManageDeals = true,
     this.externalSearchController,
     this.dealFilterHandle,
     this.onDealFilterActive,
@@ -63,6 +68,12 @@ class _OrderScreenState extends State<OrderScreen>
   List<GlobalKey> _tabKeys = [];
   bool _isSearching = false;
   int _currentTabIndex = 0;
+
+  /// Статус открытой вкладки — подставляется в новую сделку.
+  int? get _currentStatusId =>
+      _currentTabIndex >= 0 && _currentTabIndex < _statuses.length
+          ? _statuses[_currentTabIndex].id
+          : null;
   bool isClickAvatarIcon = false;
   List<OrderStatus> _statuses = [];
   bool _isInitialLoad = true;
@@ -89,7 +100,8 @@ class _OrderScreenState extends State<OrderScreen>
     _tabController = TabController(length: 0, vsync: this);
     widget.externalSearchController?.addListener(_onExternalSearch);
     SectionScrollBus.instance.tick.addListener(_onSectionScrollToTop);
-    _orderBloc = OrderBloc(ApiService())..add(FetchOrderStatuses());
+    _orderBloc = OrderBloc(ApiService(), realEstate: widget.residentialDeal)
+      ..add(FetchOrderStatuses());
     _checkPermissions();
     // integration_id обязателен при создании заказа.
     // Забираем его в фоне, пока пользователь ещё в списке.
@@ -399,7 +411,7 @@ class _OrderScreenState extends State<OrderScreen>
             child: ListTile(
               leading: Icon(Icons.edit, color: colors.iconSecondary),
               title: Text(
-                'Изменить',
+                AppLocalizations.of(context)!.translate('edit'),
                 style: TextStyle(
                   fontSize: 16,
                   fontFamily: 'Gilroy',
@@ -415,7 +427,7 @@ class _OrderScreenState extends State<OrderScreen>
             child: ListTile(
               leading: Icon(Icons.delete, color: colors.iconSecondary),
               title: Text(
-                'Удалить',
+                AppLocalizations.of(context)!.translate('delete'),
                 style: TextStyle(
                   fontSize: 16,
                   fontFamily: 'Gilroy',
@@ -758,7 +770,7 @@ class _OrderScreenState extends State<OrderScreen>
                       } else if (state is OrderStatusCreated) {
                         final snackColors = context.appColors;
                         final createdMessage = widget.residentialDeal
-                            ? 'Статус сделки создан'
+                            ? AppLocalizations.of(context)!.translate('deal_details_status_created')
                             : state.message;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -937,7 +949,9 @@ class _OrderScreenState extends State<OrderScreen>
                                             statusId: status.id,
                                             name: status.name,
                                             residentialDeal: widget.residentialDeal,
-                                            canCreateOrder: _canCreateOrderStatus,
+                                            canCreateOrder: _canCreateOrderStatus &&
+                                                widget.canManageDeals,
+                                            canManageDeals: widget.canManageDeals,
                                             searchQuery: _isSearching
                                                 ? _searchController.text
                                                 : null,
@@ -971,14 +985,16 @@ class _OrderScreenState extends State<OrderScreen>
                   ),
                 ],
               ),
-        floatingActionButton: _canCreateOrderStatus && !isClickAvatarIcon
+        floatingActionButton: _canCreateOrderStatus &&
+                widget.canManageDeals &&
+                !isClickAvatarIcon
             ? FloatingActionButton(
                 onPressed: () async {
                   final result = await Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (context) => widget.residentialDeal
-                          ? const NewChessDealScreen()
+                          ? NewChessDealScreen(initialStatusId: _currentStatusId)
                           : OrderAddScreen(
                               organizationId: widget.organizationId,
                             ),
@@ -1274,7 +1290,7 @@ class _OrderScreenState extends State<OrderScreen>
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: compact ? 130 : 140),
               child: Text(
-                title.isEmpty ? 'Статус' : title,
+                title.isEmpty ? AppLocalizations.of(context)!.translate('status') : title,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: isActive
@@ -1374,18 +1390,18 @@ class _OrderScreenState extends State<OrderScreen>
                           subtitle: l10n.translate(widget.residentialDeal
                               ? 'empty_deals_subtitle'
                               : 'empty_orders_subtitle'),
-                          actionLabel: _canCreateOrderStatus
+                          actionLabel: _canCreateOrderStatus && widget.canManageDeals
                               ? l10n.translate(widget.residentialDeal
                                   ? 'empty_deals_action'
                                   : 'empty_orders_action')
                               : null,
-                          onAction: _canCreateOrderStatus
+                          onAction: _canCreateOrderStatus && widget.canManageDeals
                               ? () {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
                                       builder: (context) => widget.residentialDeal
-                                          ? const NewChessDealScreen()
+                                          ? NewChessDealScreen(initialStatusId: _currentStatusId)
                                           : OrderAddScreen(
                                               organizationId: widget.organizationId,
                                             ),
@@ -1416,6 +1432,7 @@ class _OrderScreenState extends State<OrderScreen>
                   },
                   onTabChange: (int p1) {},
                   residentialDeal: widget.residentialDeal,
+                  canManageDeals: widget.canManageDeals,
                 );
               },
             );

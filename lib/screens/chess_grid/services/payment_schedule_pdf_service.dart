@@ -1,4 +1,5 @@
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -16,6 +17,26 @@ class PaymentSchedulePdfService {
   static Future<pw.Font> _loadBoldFont() async {
     final data = await rootBundle.load('assets/fonts/Gilroy-Bold.ttf');
     return pw.Font.ttf(data);
+  }
+
+  /// Golos — запасной шрифт: в Gilroy нет «²» (м²) и части знаков.
+  static Future<List<pw.Font>> _loadFallbackFonts() async {
+    try {
+      final data = await rootBundle.load('assets/fonts/Golos-Regular.ttf');
+      return [pw.Font.ttf(data)];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static String _statusLabel(ApartmentStatus status) {
+    final key = switch (status) {
+      ApartmentStatus.available => 'chess_grid_available',
+      ApartmentStatus.booked => 'chess_grid_booked',
+      ApartmentStatus.sold => 'chess_grid_sold',
+      ApartmentStatus.reserved => 'chess_grid_reserved',
+    };
+    return chessTr(key, status.labelRu);
   }
 
   static Future<pw.MemoryImage?> _loadLogoImage() async {
@@ -43,12 +64,13 @@ class PaymentSchedulePdfService {
     final theme = pw.ThemeData.withFont(
       base: fontRegular,
       bold: fontBold,
+      fontFallback: await _loadFallbackFonts(),
     );
 
     final dateFormat = DateFormat('dd.MM.yyyy');
     final numberFormat = NumberFormat('#,##0.00', 'ru_RU');
 
-    final orderId = order.id.isNotEmpty ? order.id : 'ГП-${DateTime.now().millisecondsSinceEpoch % 10000}';
+    final orderId = order.id.isNotEmpty ? order.id : '${chessTr('chess_grid_pay_pdf_schedule_prefix', 'ГП')}-${DateTime.now().millisecondsSinceEpoch % 10000}';
     final createdDateStr = dateFormat.format(DateTime.now());
 
     final scheduleRows = details.schedule.isNotEmpty
@@ -83,7 +105,7 @@ class PaymentSchedulePdfService {
                     pw.Text(
                       requisites.name.isNotEmpty
                           ? requisites.name.toUpperCase()
-                          : 'ООО «СТРОИТЕЛЬНАЯ КОМПАНИЯ»',
+                          : chessTr('chess_grid_pay_pdf_company_placeholder', 'ООО «СТРОИТЕЛЬНАЯ КОМПАНИЯ»'),
                       style: pw.TextStyle(
                         font: fontBold,
                         fontSize: 13,
@@ -92,16 +114,16 @@ class PaymentSchedulePdfService {
                     ),
                     pw.SizedBox(height: 4),
                     pw.Text(
-                      'Юридический адрес: ${requisites.address.isNotEmpty ? requisites.address : complex.address}',
+                      chessTr('chess_grid_pay_pdf_legal_address', 'Юридический адрес: {address}', {'address': requisites.address.isNotEmpty ? requisites.address : complex.address}),
                       style: pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
                     ),
                     pw.Text(
-                      'Телефон: ${requisites.phone.isNotEmpty ? requisites.phone : complex.salesOffice.phone}   |   Email: ${requisites.email.isNotEmpty ? requisites.email : complex.salesOffice.email}',
+                      '${chessTr('chess_grid_pay_pdf_phone', 'Телефон: {phone}', {'phone': requisites.phone.isNotEmpty ? requisites.phone : complex.salesOffice.phone})}   |   Email: ${requisites.email.isNotEmpty ? requisites.email : complex.salesOffice.email}',
                       style: pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
                     ),
                     if (requisites.inn.isNotEmpty)
                       pw.Text(
-                        'ИНН / реквизиты: ${requisites.inn}',
+                        chessTr('chess_grid_pay_pdf_inn', 'ИНН / реквизиты: {inn}', {'inn': requisites.inn}),
                         style: pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
                       ),
                   ],
@@ -116,7 +138,7 @@ class PaymentSchedulePdfService {
           // ── Title & Contract metadata ─────────────────────────────────────
           pw.Center(
             child: pw.Text(
-              'ГРАФИК ПЛАТЕЖЕЙ ПО РАССРОЧКЕ',
+              chessTr('chess_grid_pay_pdf_installment_title', 'ГРАФИК ПЛАТЕЖЕЙ ПО РАССРОЧКЕ'),
               style: pw.TextStyle(
                 font: fontBold,
                 fontSize: 15,
@@ -127,14 +149,14 @@ class PaymentSchedulePdfService {
           pw.SizedBox(height: 4),
           pw.Center(
             child: pw.Text(
-              'Номер графика: $orderId    Дата формирования: $createdDateStr    Основание: договор № $orderId от $createdDateStr',
+              chessTr('chess_grid_pay_pdf_meta', 'Номер графика: {id}    Дата формирования: {date}    Основание: договор № {id} от {date}', {'id': orderId, 'date': createdDateStr}),
               style: pw.TextStyle(fontSize: 9, color: PdfColors.grey800),
             ),
           ),
           pw.SizedBox(height: 14),
 
           // ── Section 1: Customer and Apartment info ────────────────────────
-          _buildSectionHeader('1. Сведения о покупателе и объекте', fontBold),
+          _buildSectionHeader(chessTr('chess_grid_pay_pdf_section_buyer', '1. Сведения о покупателе и объекте'), fontBold),
           pw.SizedBox(height: 6),
           pw.Table(
             border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
@@ -143,28 +165,28 @@ class PaymentSchedulePdfService {
               1: const pw.FlexColumnWidth(3.8),
             },
             children: [
-              _buildTableRow('Покупатель', order.buyerName.isNotEmpty ? order.buyerName : 'Не указан', fontBold),
-              _buildTableRow('Телефон покупателя', order.buyerPhone.isNotEmpty ? order.buyerPhone : '—', fontBold),
-              _buildTableRow('Жилой комплекс', complex.name, fontBold),
-              _buildTableRow('Корпус', apartment?.buildingName ?? parking?.buildingKey ?? 'Корпус А', fontBold),
+              _buildTableRow(chessTr('chess_grid_pay_buyer', 'Покупатель'), order.buyerName.isNotEmpty ? order.buyerName : chessTr('chess_grid_pay_pdf_not_specified', 'Не указан'), fontBold),
+              _buildTableRow(chessTr('chess_grid_pay_pdf_buyer_phone', 'Телефон покупателя'), order.buyerPhone.isNotEmpty ? order.buyerPhone : '—', fontBold),
+              _buildTableRow(chessTr('chess_grid_pay_pdf_complex', 'Жилой комплекс'), complex.name, fontBold),
+              _buildTableRow(chessTr('chess_grid_pay_pdf_building', 'Корпус'), apartment?.buildingName ?? parking?.buildingKey ?? chessTr('chess_grid_pay_pdf_building_a', 'Корпус А'), fontBold),
               if (apartment != null) ...[
-                _buildTableRow('Подъезд', '${apartment.entrance}', fontBold),
-                _buildTableRow('Этаж', '${apartment.floor}', fontBold),
-                _buildTableRow('Квартира', '№ ${apartment.displayNumber}', fontBold),
-                _buildTableRow('Общая площадь', '${apartment.totalArea.toStringAsFixed(1)} м²', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_entrance', 'Подъезд'), '${apartment.entrance}', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_floor', 'Этаж'), '${apartment.floor}', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_apartment', 'Квартира'), '№ ${apartment.displayNumber}', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_total_area', 'Общая площадь'), '${apartment.totalArea.toStringAsFixed(1)} м²', fontBold),
                 if (apartment.layoutType != null && apartment.layoutType!.isNotEmpty)
-                  _buildTableRow('Тип планировки', apartment.layoutType!, fontBold),
+                  _buildTableRow(chessTr('chess_grid_pay_pdf_layout_type', 'Тип планировки'), apartment.layoutType!, fontBold),
               ] else if (parking != null) ...[
-                _buildTableRow('Парковочное место', '№ ${parking.number}', fontBold),
-                _buildTableRow('Тип парковки', parking.type, fontBold),
-                _buildTableRow('Площадь парковки', '${parking.area.toStringAsFixed(1)} м²', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_parking_spot', 'Парковочное место'), '№ ${parking.number}', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_parking_type', 'Тип парковки'), parking.type, fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_parking_area', 'Площадь парковки'), '${parking.area.toStringAsFixed(1)} м²', fontBold),
               ],
             ],
           ),
           pw.SizedBox(height: 14),
 
           // ── Section 2: Payment conditions ─────────────────────────────────
-          _buildSectionHeader('2. Условия оплаты', fontBold),
+          _buildSectionHeader(chessTr('chess_grid_pay_pdf_section_terms', '2. Условия оплаты'), fontBold),
           pw.SizedBox(height: 6),
           pw.Table(
             border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
@@ -173,19 +195,19 @@ class PaymentSchedulePdfService {
               1: const pw.FlexColumnWidth(3.8),
             },
             children: [
-              _buildTableRow('Общая стоимость объекта', '${numberFormat.format(order.price)}', fontBold),
-              _buildTableRow('Первоначальный взнос', '${numberFormat.format(details.downPayment)}', fontBold),
+              _buildTableRow(chessTr('chess_grid_pay_pdf_object_price', 'Общая стоимость объекта'), '${numberFormat.format(order.price)}', fontBold),
+              _buildTableRow(chessTr('chess_grid_down_payment', 'Первоначальный взнос'), '${numberFormat.format(details.downPayment)}', fontBold),
               if (details.barterAmount > 0)
                 _buildTableRow(
-                  'Зачет по бартеру (${details.barterSubject ?? "Бартер"})',
+                  chessTr('chess_grid_pay_pdf_barter_offset', 'Зачет по бартеру ({subject})', {'subject': details.barterSubject ?? chessTr('chess_grid_pay_pdf_barter', 'Бартер')}),
                   '${numberFormat.format(details.barterAmount)}',
                   fontBold,
                 ),
-              _buildTableRow('Остаток к оплате в рассрочку', '${numberFormat.format(details.installmentSum)}', fontBold),
-              _buildTableRow('Срок рассрочки', '${details.months} месяцев', fontBold),
-              _buildTableRow('Дата первого платежа', firstPayDate, fontBold),
-              _buildTableRow('Дата последнего платежа', lastPayDate, fontBold),
-              _buildTableRow('Плановый ежемесячный платёж', '${numberFormat.format(details.monthlyPayment)}', fontBold),
+              _buildTableRow(chessTr('chess_grid_pay_pdf_installment_remainder', 'Остаток к оплате в рассрочку'), '${numberFormat.format(details.installmentSum)}', fontBold),
+              _buildTableRow(chessTr('chess_grid_pay_pdf_installment_term', 'Срок рассрочки'), chessTr('chess_grid_pay_pdf_months', '{months} месяцев', {'months': details.months}), fontBold),
+              _buildTableRow(chessTr('chess_grid_pay_pdf_first_payment_date', 'Дата первого платежа'), firstPayDate, fontBold),
+              _buildTableRow(chessTr('chess_grid_pay_pdf_last_payment_date', 'Дата последнего платежа'), lastPayDate, fontBold),
+              _buildTableRow(chessTr('chess_grid_pay_pdf_planned_monthly', 'Плановый ежемесячный платёж'), '${numberFormat.format(details.monthlyPayment)}', fontBold),
               // Поле валюты в шахматке пока не показываем.
               // _buildTableRow('Валюта платежей', currency, fontBold),
 
@@ -193,13 +215,13 @@ class PaymentSchedulePdfService {
           ),
           pw.SizedBox(height: 4),
           pw.Text(
-            'Все суммы, даты и валюты в настоящем графике сформированы на основе согласованных условий сделки.',
+            chessTr('chess_grid_pay_pdf_note', 'Все суммы, даты и валюты в настоящем графике сформированы на основе согласованных условий сделки.'),
             style: pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600, fontStyle: pw.FontStyle.italic),
           ),
           pw.SizedBox(height: 14),
 
           // ── Section 3: Schedule table ─────────────────────────────────────
-          _buildSectionHeader('3. График платежей', fontBold),
+          _buildSectionHeader(chessTr('chess_grid_pay_pdf_section_schedule', '3. График платежей'), fontBold),
           pw.SizedBox(height: 6),
           pw.Table(
             border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
@@ -215,9 +237,9 @@ class PaymentSchedulePdfService {
                 decoration: pw.BoxDecoration(color: PdfColors.grey200),
                 children: [
                   _buildTableCell('№', fontBold, align: pw.TextAlign.center),
-                  _buildTableCell('Дата платежа', fontBold, align: pw.TextAlign.center),
-                  _buildTableCell('Сумма платежа', fontBold, align: pw.TextAlign.right),
-                  _buildTableCell('Остаток задолженности', fontBold, align: pw.TextAlign.right),
+                  _buildTableCell(chessTr('chess_grid_pay_col_payment_date', 'Дата платежа'), fontBold, align: pw.TextAlign.center),
+                  _buildTableCell(chessTr('chess_grid_pay_col_payment_amount', 'Сумма платежа'), fontBold, align: pw.TextAlign.right),
+                  _buildTableCell(chessTr('chess_grid_pay_pdf_debt_remainder', 'Остаток задолженности'), fontBold, align: pw.TextAlign.right),
                 ],
               ),
               // Schedule items
@@ -236,7 +258,7 @@ class PaymentSchedulePdfService {
                 decoration: pw.BoxDecoration(color: PdfColors.grey100),
                 children: [
                   _buildTableCell('', fontBold),
-                  _buildTableCell('Итого:', fontBold, align: pw.TextAlign.right),
+                  _buildTableCell(chessTr('chess_grid_pay_total_colon', 'Итого:'), fontBold, align: pw.TextAlign.right),
                   _buildTableCell(numberFormat.format(details.installmentSum), fontBold, align: pw.TextAlign.right),
                   _buildTableCell('0.00', fontBold, align: pw.TextAlign.right),
                 ],
@@ -246,20 +268,20 @@ class PaymentSchedulePdfService {
           pw.SizedBox(height: 14),
 
           // ── Section 4: Rules / Terms ──────────────────────────────────────
-          _buildSectionHeader('4. Порядок оплаты', fontBold),
+          _buildSectionHeader(chessTr('chess_grid_pay_pdf_section_rules', '4. Порядок оплаты'), fontBold),
           pw.SizedBox(height: 6),
-          _buildBullet('Покупатель осуществляет платежи в размерах и сроки, указанные в настоящем графике, с учётом условий договора.'),
-          _buildBullet('Первоначальный взнос учитывается отдельно и не включается повторно в сумму платежей по рассрочке.'),
-          _buildBullet('Последний платёж может отличаться от остальных в связи с округлением сумм до двух знаков после запятой.'),
-          _buildBullet('При изменении стоимости объекта, условий рассрочки или сроков оплаты новый график оформляется в порядке, предусмотренном договором.'),
-          _buildBullet('Фактическое исполнение обязательств определяется по поступившим платежам и условиям договора. Наличие графика само по себе не подтверждает факт оплаты.'),
+          _buildBullet(chessTr('chess_grid_pay_pdf_rule_1', 'Покупатель осуществляет платежи в размерах и сроки, указанные в настоящем графике, с учётом условий договора.')),
+          _buildBullet(chessTr('chess_grid_pay_pdf_rule_2', 'Первоначальный взнос учитывается отдельно и не включается повторно в сумму платежей по рассрочке.')),
+          _buildBullet(chessTr('chess_grid_pay_pdf_rule_3', 'Последний платёж может отличаться от остальных в связи с округлением сумм до двух знаков после запятой.')),
+          _buildBullet(chessTr('chess_grid_pay_pdf_rule_4', 'При изменении стоимости объекта, условий рассрочки или сроков оплаты новый график оформляется в порядке, предусмотренном договором.')),
+          _buildBullet(chessTr('chess_grid_pay_pdf_rule_5', 'Фактическое исполнение обязательств определяется по поступившим платежам и условиям договора. Наличие графика само по себе не подтверждает факт оплаты.')),
           pw.SizedBox(height: 16),
 
           // ── Section 5: Signatures ─────────────────────────────────────────
-          _buildSectionHeader('5. Подтверждение и подписи сторон', fontBold),
+          _buildSectionHeader(chessTr('chess_grid_pay_pdf_section_signatures', '5. Подтверждение и подписи сторон'), fontBold),
           pw.SizedBox(height: 6),
           pw.Text(
-            'Настоящий график является приложением к договору № $orderId от $createdDateStr только в случае, если это предусмотрено договором и график надлежащим образом согласован сторонами.',
+            chessTr('chess_grid_pay_pdf_appendix_note', 'Настоящий график является приложением к договору № {id} от {date} только в случае, если это предусмотрено договором и график надлежащим образом согласован сторонами.', {'id': orderId, 'date': createdDateStr}),
             style: pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
           ),
           pw.SizedBox(height: 14),
@@ -272,18 +294,18 @@ class PaymentSchedulePdfService {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('Продавец:', style: pw.TextStyle(font: fontBold, fontSize: 9)),
+                    pw.Text(chessTr('chess_grid_pay_pdf_seller_colon', 'Продавец:'), style: pw.TextStyle(font: fontBold, fontSize: 9)),
                     pw.SizedBox(height: 2),
                     pw.Text(
-                      requisites.name.isNotEmpty ? requisites.name : 'Строительная компания',
+                      requisites.name.isNotEmpty ? requisites.name : chessTr('chess_grid_pay_pdf_company_default', 'Строительная компания'),
                       style: pw.TextStyle(fontSize: 8.5),
                     ),
                     pw.SizedBox(height: 6),
-                    pw.Text('Представитель: ${order.manager.isNotEmpty ? order.manager : "Менеджер"}', style: pw.TextStyle(fontSize: 8.5)),
+                    pw.Text(chessTr('chess_grid_pay_pdf_representative', 'Представитель: {name}', {'name': order.manager.isNotEmpty ? order.manager : chessTr('chess_grid_pay_pdf_manager', 'Менеджер')}), style: pw.TextStyle(fontSize: 8.5)),
                     pw.SizedBox(height: 18),
-                    pw.Text('Подпись: ______________________', style: pw.TextStyle(fontSize: 8.5)),
+                    pw.Text(chessTr('chess_grid_pay_pdf_signature_line', 'Подпись: ______________________'), style: pw.TextStyle(fontSize: 8.5)),
                     pw.SizedBox(height: 6),
-                    pw.Text('Дата: _________________________', style: pw.TextStyle(fontSize: 8.5)),
+                    pw.Text(chessTr('chess_grid_pay_pdf_date_line', 'Дата: _________________________'), style: pw.TextStyle(fontSize: 8.5)),
                   ],
                 ),
               ),
@@ -292,16 +314,16 @@ class PaymentSchedulePdfService {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('Покупатель:', style: pw.TextStyle(font: fontBold, fontSize: 9)),
+                    pw.Text(chessTr('chess_grid_pay_buyer_colon', 'Покупатель:'), style: pw.TextStyle(font: fontBold, fontSize: 9)),
                     pw.SizedBox(height: 2),
                     pw.Text(
-                      order.buyerName.isNotEmpty ? order.buyerName : 'Покупатель',
+                      order.buyerName.isNotEmpty ? order.buyerName : chessTr('chess_grid_pay_buyer', 'Покупатель'),
                       style: pw.TextStyle(fontSize: 8.5),
                     ),
                     pw.SizedBox(height: 30),
-                    pw.Text('Подпись: ______________________', style: pw.TextStyle(fontSize: 8.5)),
+                    pw.Text(chessTr('chess_grid_pay_pdf_signature_line', 'Подпись: ______________________'), style: pw.TextStyle(fontSize: 8.5)),
                     pw.SizedBox(height: 6),
-                    pw.Text('Дата: _________________________', style: pw.TextStyle(fontSize: 8.5)),
+                    pw.Text(chessTr('chess_grid_pay_pdf_date_line', 'Дата: _________________________'), style: pw.TextStyle(fontSize: 8.5)),
                   ],
                 ),
               ),
@@ -329,6 +351,7 @@ class PaymentSchedulePdfService {
     final theme = pw.ThemeData.withFont(
       base: fontRegular,
       bold: fontBold,
+      fontFallback: await _loadFallbackFonts(),
     );
 
     final numberFormat = NumberFormat('#,##0.00', 'ru_RU');
@@ -353,7 +376,7 @@ class PaymentSchedulePdfService {
                       style: pw.TextStyle(font: fontBold, fontSize: 16, color: PdfColors.blueGrey900),
                     ),
                     pw.Text(
-                      '${apartment.buildingName} · Этаж ${apartment.floor} · Подъезд ${apartment.entrance}',
+                      chessTr('chess_grid_pay_pdf_passport_subtitle', '{building} · Этаж {floor} · Подъезд {entrance}', {'building': apartment.buildingName, 'floor': apartment.floor, 'entrance': apartment.entrance}),
                       style: pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
                     ),
                   ],
@@ -380,7 +403,7 @@ class PaymentSchedulePdfService {
               crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
                 pw.Text(
-                  'КВАРТИРА № ${apartment.displayNumber}',
+                  chessTr('chess_grid_pay_pdf_apartment_no', 'КВАРТИРА № {number}', {'number': apartment.displayNumber}),
                   style: pw.TextStyle(font: fontBold, fontSize: 20, color: PdfColors.blueGrey900),
                 ),
                 pw.Container(
@@ -409,7 +432,7 @@ class PaymentSchedulePdfService {
             pw.SizedBox(height: 16),
 
             // Specifications Table
-            _buildSectionHeader('Характеристики квартиры', fontBold),
+            _buildSectionHeader(chessTr('chess_grid_pay_pdf_apartment_specs', 'Характеристики квартиры'), fontBold),
             pw.SizedBox(height: 8),
             pw.Table(
               border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
@@ -418,23 +441,23 @@ class PaymentSchedulePdfService {
                 1: const pw.FlexColumnWidth(2),
               },
               children: [
-                _buildTableRow('Площадь общая', '${apartment.totalArea.toStringAsFixed(1)} м²', fontBold),
-                _buildTableRow('Жилая площадь', '${apartment.livingArea.toStringAsFixed(1)} м²', fontBold),
-                _buildTableRow('Площадь кухни', '${apartment.kitchenArea.toStringAsFixed(1)} м²', fontBold),
-                _buildTableRow('Количество комнат', '${apartment.rooms}', fontBold),
-                _buildTableRow('Тип планировки', apartment.layoutType ?? 'A', fontBold),
-                _buildTableRow('Количество балконов / лоджий', '${apartment.balconiesCount}', fontBold),
-                _buildTableRow('Количество совмещенных санузлов', '${apartment.combinedBathroomsCount}', fontBold),
-                _buildTableRow('Этаж', '${apartment.floor}', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_area_total', 'Площадь общая'), '${apartment.totalArea.toStringAsFixed(1)} м²', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_living_area', 'Жилая площадь'), '${apartment.livingArea.toStringAsFixed(1)} м²', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_kitchen_area', 'Площадь кухни'), '${apartment.kitchenArea.toStringAsFixed(1)} м²', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_rooms', 'Количество комнат'), '${apartment.rooms}', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_layout_type', 'Тип планировки'), apartment.layoutType ?? 'A', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_balconies', 'Количество балконов / лоджий'), '${apartment.balconiesCount}', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_combined_bathrooms', 'Количество совмещенных санузлов'), '${apartment.combinedBathroomsCount}', fontBold),
+                _buildTableRow(chessTr('chess_grid_pay_pdf_floor', 'Этаж'), '${apartment.floor}', fontBold),
                 if (!Apartment.isStudioLabel(apartment.type))
-                  _buildTableRow('Тип отделки', apartment.type, fontBold),
-                _buildTableRow('Статус', apartment.status.labelRu, fontBold),
+                  _buildTableRow(chessTr('chess_grid_pay_pdf_finish_type', 'Тип отделки'), apartment.type, fontBold),
+                _buildTableRow(chessTr('chess_grid_status', 'Статус'), _statusLabel(apartment.status), fontBold),
               ],
             ),
             pw.SizedBox(height: 16),
 
             // Sales Office Info Box
-            _buildSectionHeader('Контакты отдела продаж', fontBold),
+            _buildSectionHeader(chessTr('chess_grid_pay_pdf_sales_contacts', 'Контакты отдела продаж'), fontBold),
             pw.SizedBox(height: 8),
             pw.Container(
               padding: const pw.EdgeInsets.all(12),
@@ -446,13 +469,13 @@ class PaymentSchedulePdfService {
               child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text('Адрес офиса: ${complex.salesOffice.address.isNotEmpty ? complex.salesOffice.address : complex.address}', style: pw.TextStyle(fontSize: 9)),
+                  pw.Text(chessTr('chess_grid_pay_pdf_office_address', 'Адрес офиса: {address}', {'address': complex.salesOffice.address.isNotEmpty ? complex.salesOffice.address : complex.address}), style: pw.TextStyle(fontSize: 9)),
                   pw.SizedBox(height: 3),
-                  pw.Text('Телефон: ${complex.salesOffice.phone}', style: pw.TextStyle(fontSize: 9)),
+                  pw.Text(chessTr('chess_grid_pay_pdf_phone', 'Телефон: {phone}', {'phone': complex.salesOffice.phone}), style: pw.TextStyle(fontSize: 9)),
                   pw.SizedBox(height: 3),
                   pw.Text('Email: ${complex.salesOffice.email}', style: pw.TextStyle(fontSize: 9)),
                   pw.SizedBox(height: 3),
-                  pw.Text('Режим работы: ${complex.salesOffice.workingHours}', style: pw.TextStyle(fontSize: 9)),
+                  pw.Text(chessTr('chess_grid_pay_pdf_working_hours', 'Режим работы: {hours}', {'hours': complex.salesOffice.workingHours}), style: pw.TextStyle(fontSize: 9)),
                 ],
               ),
             ),
@@ -462,7 +485,7 @@ class PaymentSchedulePdfService {
             pw.SizedBox(height: 4),
             pw.Center(
               child: pw.Text(
-                'Паспорт квартиры сформирован в системе shamCRM',
+                chessTr('chess_grid_pay_pdf_passport_footer', 'Паспорт квартиры сформирован в системе shamCRM'),
                 style: pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
               ),
             ),

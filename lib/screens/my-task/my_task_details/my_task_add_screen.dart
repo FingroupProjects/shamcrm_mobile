@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'dart:io';
 
 import 'package:crm_task_manager/bloc/manager_list/manager_bloc.dart';
@@ -110,9 +111,6 @@ class _MyTaskAddScreenState extends State<MyTaskAddScreen> {
   // Виджет выбора файла
   Widget _buildFileSelection() {
     final colors = context.appColors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final addFileAsset =
-        isDark ? 'assets/icons/files/add_for_dark.png' : 'assets/icons/files/add.png';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,24 +137,7 @@ class _MyTaskAddScreenState extends State<MyTaskAddScreen> {
                   padding: const EdgeInsets.only(right: 16),
                   child: GestureDetector(
                     onTap: _pickFile,
-                    child: SizedBox(
-                      width: 100,
-                      child: Column(
-                        children: [
-                          Image.asset(addFileAsset, width: 60, height: 60),
-                          const SizedBox(height: 8),
-                          Text(
-                            AppLocalizations.of(context)!.translate('add_file'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontFamily: 'Gilroy',
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }

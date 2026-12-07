@@ -1,0 +1,2 @@
+# Build artifacts (CMake), not project content
+android/app/.cxx/

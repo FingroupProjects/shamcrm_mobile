@@ -1,5 +1,6 @@
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 
 /// Interactive statistics summary bar with clickable chips to filter by status.
@@ -38,7 +39,7 @@ class ChessGridStatsBar extends StatelessWidget {
         children: [
           _StatusChip(
             status: ApartmentStatus.available,
-            label: 'Свободно',
+            label: context.tr('chess_grid_filter_available', fallback: 'Свободно'),
             count: available,
             isSelected: selectedStatuses.contains(ApartmentStatus.available),
             onTap: () => onToggleStatus?.call(ApartmentStatus.available),
@@ -46,7 +47,7 @@ class ChessGridStatsBar extends StatelessWidget {
           const SizedBox(width: 8),
           _StatusChip(
             status: ApartmentStatus.booked,
-            label: 'Бронь',
+            label: context.tr('chess_grid_filter_booked', fallback: 'Бронь'),
             count: booked,
             isSelected: selectedStatuses.contains(ApartmentStatus.booked),
             onTap: () => onToggleStatus?.call(ApartmentStatus.booked),
@@ -54,7 +55,7 @@ class ChessGridStatsBar extends StatelessWidget {
           const SizedBox(width: 8),
           _StatusChip(
             status: ApartmentStatus.sold,
-            label: 'Продано',
+            label: context.tr('chess_grid_filter_sold', fallback: 'Продано'),
             count: sold,
             isSelected: selectedStatuses.contains(ApartmentStatus.sold),
             onTap: () => onToggleStatus?.call(ApartmentStatus.sold),
@@ -62,7 +63,7 @@ class ChessGridStatsBar extends StatelessWidget {
           const SizedBox(width: 8),
           _StatusChip(
             status: ApartmentStatus.reserved,
-            label: 'Резерв',
+            label: context.tr('chess_grid_filter_reserved', fallback: 'Резерв'),
             count: reserved,
             isSelected: selectedStatuses.contains(ApartmentStatus.reserved),
             onTap: () => onToggleStatus?.call(ApartmentStatus.reserved),

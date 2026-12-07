@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_third_party_sip_ua_example_android_settings_gradle", "label": "settings.gradle", "file_type": "code", "source_file": "third_party/sip_ua/example/android/settings.gradle", "source_location": "L1"}], "edges": [], "raw_calls": [], "parse_errors": {"first_error_line": 6, "multiline_error": false}}

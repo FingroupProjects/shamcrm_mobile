@@ -1,5 +1,6 @@
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 
 /// Floating popover tooltip shown on Long Press on an apartment cell.
@@ -67,7 +68,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
     final status = apartment.status;
     final priceStr = _formatPriceFull(apartment.totalPrice);
     final roomsLabel = apartment.rooms > 0
-        ? '${apartment.rooms}-комнатная'
+        ? context.trArgs('chess_grid_misc_rooms_type', fallback: '{n}-комнатная', args: {'n': apartment.rooms})
         : Apartment.areaLabel(apartment.totalArea, digits: 0);
 
     return Material(
@@ -119,7 +120,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
                             ),
                           ),
                           TextSpan(
-                            text: ', ${apartment.floor} этаж',
+                            text: ', ${context.trArgs('chess_grid_misc_floor_n', fallback: '{floor} этаж', args: {'floor': apartment.floor})}',
                             style: TextStyle(
                               fontFamily: 'Gilroy',
                               fontWeight: FontWeight.w600,
@@ -132,7 +133,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  _buildStatusPill(status),
+                  _buildStatusPill(context, status),
                 ],
               ),
             ),
@@ -150,7 +151,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(11),
-                child: _buildLayoutContent(),
+                child: _buildLayoutContent(context),
               ),
             ),
 
@@ -174,7 +175,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        apartment.pricePerSqm > 0 ? '${apartment.pricePerSqm.toStringAsFixed(0)} / м²' : '— / м²',
+                        '${apartment.pricePerSqm > 0 ? apartment.pricePerSqm.toStringAsFixed(0) : '—'} / ${context.tr('chess_grid_sqm', fallback: 'м²')}',
                         style: TextStyle(
                           fontFamily: 'Golos',
                           fontSize: 11.5,
@@ -193,7 +194,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      'Подъезд ${apartment.entrance}',
+                      '${context.tr('chess_grid_entrance', fallback: 'Подъезд')} ${apartment.entrance}',
                       style: TextStyle(
                         fontFamily: 'Golos',
                         fontWeight: FontWeight.w600,
@@ -219,7 +220,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Стоимость',
+                        context.tr('chess_grid_misc_cost', fallback: 'Стоимость'),
                         style: TextStyle(
                           fontFamily: 'Golos',
                           fontSize: 10.5,
@@ -250,12 +251,12 @@ class ApartmentPreviewTooltip extends StatelessWidget {
                       ),
                       elevation: 0,
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Карточка',
-                          style: TextStyle(
+                          context.tr('chess_grid_misc_card', fallback: 'Карточка'),
+                          style: const TextStyle(
                             fontFamily: 'Gilroy',
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
@@ -275,7 +276,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusPill(ApartmentStatus status) {
+  Widget _buildStatusPill(BuildContext context, ApartmentStatus status) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -299,7 +300,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            status.labelRu,
+            ChessGridL10n.statusLabel(context, status),
             style: TextStyle(
               fontFamily: 'Gilroy',
               fontWeight: FontWeight.w700,
@@ -312,7 +313,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
     );
   }
 
-  Widget _buildLayoutContent() {
+  Widget _buildLayoutContent(BuildContext context) {
     if (apartment.layoutImageUrl != null && apartment.layoutImageUrl!.isNotEmpty) {
       return Image.network(
         apartment.layoutImageUrl!,
@@ -328,15 +329,15 @@ class ApartmentPreviewTooltip extends StatelessWidget {
           );
         },
         errorBuilder: (context, error, stackTrace) {
-          return _buildVectorBlueprint();
+          return _buildVectorBlueprint(context);
         },
       );
     }
-    return _buildVectorBlueprint();
+    return _buildVectorBlueprint(context);
   }
 
   /// Architectural blueprint drawing matching the user's reference mockup
-  Widget _buildVectorBlueprint() {
+  Widget _buildVectorBlueprint(BuildContext context) {
     return CustomPaint(
       painter: _ArchitecturalBlueprintPainter(
         rooms: apartment.rooms,
@@ -355,7 +356,7 @@ class ApartmentPreviewTooltip extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
-                'ПЛАН ЭТАЖА · ${apartment.rooms > 0 ? "${apartment.rooms}К" : "${apartment.totalArea.toStringAsFixed(0)} м²"}',
+                '${context.tr('chess_grid_misc_floor_plan_caps', fallback: 'ПЛАН ЭТАЖА')} · ${apartment.rooms > 0 ? "${apartment.rooms}${context.tr('chess_grid_misc_rooms_short_caps', fallback: 'К')}" : "${apartment.totalArea.toStringAsFixed(0)} ${context.tr('chess_grid_sqm', fallback: 'м²')}"}',
                 style: const TextStyle(
                   fontFamily: 'Golos',
                   fontWeight: FontWeight.w700,

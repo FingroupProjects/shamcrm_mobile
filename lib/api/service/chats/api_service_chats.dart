@@ -1,4 +1,5 @@
 import 'package:crm_task_manager/api/service/api_service.dart';
+import 'package:crm_task_manager/widgets/document_viewer_screen.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:open_file/open_file.dart';
@@ -39,8 +40,13 @@ class ApiServiceDownload {
         }
       }
 
-      // Открываем файл
-      await OpenFile.open(file.path);
+      // Открываем в просмотрщике приложения (Поделиться/Сохранить — оттуда)
+      final context = ApiService.navigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        await DocumentViewer.openFile(context, path: file.path, fileName: fileName);
+      } else {
+        await OpenFile.open(file.path);
+      }
     } catch (e) {
       //print('Ошибка загрузки файла!');
     }

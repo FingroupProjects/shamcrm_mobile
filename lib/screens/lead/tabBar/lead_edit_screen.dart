@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/page_2/widgets/confirm_exit_dialog.dart';
 import 'package:crm_task_manager/api/service/localization/localization_service.dart';
@@ -896,6 +897,21 @@ class _LeadEditScreenState extends State<LeadEditScreen> {
           },
         );
 
+      case 'description':
+        return CustomTextField(
+          controller: descriptionController,
+          hintText: AppLocalizations.of(context)!.translate('enter_description'),
+          label: AppLocalizations.of(context)!.translate('description_list'),
+          keyboardType: TextInputType.multiline,
+          maxLines: 5,
+          backgroundColor: fieldBackground,
+          labelColor: fieldText,
+          hintColor: fieldHint,
+          textColor: fieldText,
+          borderColor: fieldBorder,
+          focusedBorderColor: focusedBorder,
+        );
+
       default:
         return SizedBox.shrink();
     }
@@ -1079,8 +1095,8 @@ class _LeadEditScreenState extends State<LeadEditScreen> {
         return localizations!.translate('lead_status');
       case 'sales_funnel_id':
         return localizations!.translate('sales_funnel');
-      case 'description': // <-- ДОБАВЛЯЕМ ЭТУ СТРОКУ
-        return localizations!.translate('additional_client_info'); // <-- И ЭТУ
+      case 'description':
+        return localizations!.translate('additional_client_info');
       default:
         return config.fieldName;
     }
@@ -1321,7 +1337,7 @@ class _LeadEditScreenState extends State<LeadEditScreen> {
                                         child: Icon(
                                           Icons.check_rounded,
                                           size: 16,
-                                          color: context.appColors.textInverse,
+                                          color: context.appColors.buttonPrimaryFg,
                                         ),
                                       ),
                                     ),
@@ -1573,29 +1589,16 @@ class _LeadEditScreenState extends State<LeadEditScreen> {
             }
           }
 
-          if (fieldsToAdd.isNotEmpty) {
+          if (fieldsToAdd.isNotEmpty && mounted) {
             setState(() {
               customFields.addAll(fieldsToAdd);
             });
           }
         }
       } catch (e) {
-        print('Error in _fetchAndAddDirectoryFields: $e');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!
-                  .translate('error_fetching_directories'),
-              style: TextStyle(
-                fontFamily: 'Gilroy',
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: context.appColors.textInverse,
-              ),
-            ),
-            backgroundColor: context.appColors.error,
-          ),
-        );
+        // Справочники уже приходят в конфигурации полей, эта загрузка лишь
+        // дополняет форму — её сбой не мешает редактированию.
+        debugPrint('LeadEditScreen: _fetchAndAddDirectoryFields: $e');
       }
     });
   }
@@ -1604,10 +1607,6 @@ class _LeadEditScreenState extends State<LeadEditScreen> {
     final fileCardColor = _screenFieldBackground(context);
     final fileTextColor = _screenPrimaryText(context);
     final fileBorderColor = _screenBorder(context);
-    final addFileIconAsset =
-        ThemeData.estimateBrightnessForColor(fileCardColor) == Brightness.dark
-            ? 'assets/icons/files/add_for_dark.png'
-            : 'assets/icons/files/add.png';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1634,37 +1633,7 @@ class _LeadEditScreenState extends State<LeadEditScreen> {
                   padding: EdgeInsets.only(right: 16),
                   child: GestureDetector(
                     onTap: _pickFile,
-                    child: Container(
-                      width: 100,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: fileCardColor,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: fileBorderColor),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(addFileIconAsset, width: 54, height: 54),
-                          SizedBox(height: 6),
-                          Flexible(
-                            child: Text(
-                              AppLocalizations.of(context)!
-                                  .translate('add_file'),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontFamily: 'Gilroy',
-                                color: fileTextColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }
@@ -2533,8 +2502,11 @@ class _LeadEditScreenState extends State<LeadEditScreen> {
                                                   emailController.text.isEmpty
                                                       ? null
                                                       : emailController.text,
+                                              // Пустая строка нужна, чтобы сервер очистил описание.
                                               description: descriptionController
-                                                      .text.isEmpty
+                                                          .text.isEmpty &&
+                                                      (widget.description ?? '')
+                                                          .isEmpty
                                                   ? null
                                                   : descriptionController.text,
                                               leadStatusId:

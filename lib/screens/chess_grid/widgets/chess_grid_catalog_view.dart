@@ -2,6 +2,7 @@ import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/order_create_sheet.dart';
+import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:flutter/material.dart';
 
 class ChessGridCatalogView extends StatelessWidget {
@@ -37,8 +38,8 @@ class ChessGridCatalogView extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 filtersActive
-                    ? 'Нет квартир по выбранным фильтрам'
-                    : 'Квартир пока нет',
+                    ? context.tr('chess_grid_no_results', fallback: 'Нет квартир по выбранным фильтрам')
+                    : context.tr('chess_grid_misc_no_apartments_yet', fallback: 'Квартир пока нет'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Gilroy',
@@ -50,8 +51,8 @@ class ChessGridCatalogView extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 filtersActive
-                    ? 'Попробуйте сбросить фильтры или расширить диапазон цен и площади'
-                    : 'В этом корпусе ещё нет квартир',
+                    ? context.tr('chess_grid_misc_try_reset_filters', fallback: 'Попробуйте сбросить фильтры или расширить диапазон цен и площади')
+                    : context.tr('chess_grid_misc_no_apartments_in_building', fallback: 'В этом корпусе ещё нет квартир'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Golos',
@@ -63,7 +64,7 @@ class ChessGridCatalogView extends StatelessWidget {
                 const SizedBox(height: 14),
                 OutlinedButton(
                   onPressed: () => controller.resetFilter(),
-                  child: const Text('Сбросить фильтры'),
+                  child: Text(context.tr('chess_grid_misc_reset_filters', fallback: 'Сбросить фильтры')),
                 ),
               ],
             ],
@@ -127,7 +128,7 @@ class ChessGridCatalogView extends StatelessWidget {
                             ),
                             const SizedBox(width: 5),
                             Text(
-                              apt.status.labelRu,
+                              ChessGridL10n.statusLabel(context, apt.status),
                               style: TextStyle(
                                 fontFamily: 'Gilroy',
                                 fontWeight: FontWeight.w700,
@@ -170,7 +171,8 @@ class ChessGridCatalogView extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Text(
-                    '${apt.buildingName}, подъезд ${apt.entrance}, ${apt.floor} этаж${apt.rooms > 0 ? ' · ${apt.rooms}-комн.' : ''}',
+                    context.trArgs('chess_grid_misc_apt_location', fallback: '{building}, подъезд {entrance}, {floor} этаж', args: {'building': apt.buildingName, 'entrance': apt.entrance, 'floor': apt.floor}) +
+                        (apt.rooms > 0 ? ' · ${context.trArgs('chess_grid_misc_rooms_n', fallback: '{n}-комн.', args: {'n': apt.rooms})}' : ''),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -187,14 +189,14 @@ class ChessGridCatalogView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(
                     children: [
-                      _buildChip(context, Icons.straighten_rounded, '${apt.totalArea} м²'),
+                      _buildChip(context, Icons.straighten_rounded, '${apt.totalArea} ${context.tr('chess_grid_sqm', fallback: 'м²')}'),
                       const SizedBox(width: 8),
-                      _buildChip(context, Icons.meeting_room_outlined, '${apt.livingArea} м² жил.'),
+                      _buildChip(context, Icons.meeting_room_outlined, context.trArgs('chess_grid_misc_area_living_short', fallback: '{area} м² жил.', args: {'area': apt.livingArea})),
                       const SizedBox(width: 8),
-                      _buildChip(context, Icons.kitchen_outlined, '${apt.kitchenArea} м² кух.'),
+                      _buildChip(context, Icons.kitchen_outlined, context.trArgs('chess_grid_misc_area_kitchen_short', fallback: '{area} м² кух.', args: {'area': apt.kitchenArea})),
                       const Spacer(),
                       Text(
-                        '${apt.pricePerSqm.toStringAsFixed(0)} / м²',
+                        '${apt.pricePerSqm.toStringAsFixed(0)} / ${context.tr('chess_grid_sqm', fallback: 'м²')}',
                         style: TextStyle(
                           fontFamily: 'Golos',
                           fontWeight: FontWeight.w600,
@@ -216,10 +218,10 @@ class ChessGridCatalogView extends StatelessWidget {
                     children: [
                       Text(
                         isAvailable
-                            ? 'Свободно для сделки'
+                            ? context.tr('chess_grid_misc_free_for_deal', fallback: 'Свободно для сделки')
                             : canEditDeal
-                                ? 'Можно изменить сделку'
-                                : 'Проданную квартиру нельзя изменить',
+                                ? context.tr('chess_grid_misc_deal_editable', fallback: 'Можно изменить сделку')
+                                : context.tr('chess_grid_misc_sold_not_editable', fallback: 'Проданную квартиру нельзя изменить'),
                         style: TextStyle(
                           fontFamily: 'Golos',
                           fontSize: 11,
@@ -244,7 +246,9 @@ class ChessGridCatalogView extends StatelessWidget {
                           elevation: canOpenDeal ? 1 : 0,
                         ),
                         child: Text(
-                          isAvailable ? 'Создать сделку' : 'Редактировать сделку',
+                          isAvailable
+                              ? context.tr('chess_grid_create_order', fallback: 'Создать сделку')
+                              : context.tr('chess_grid_misc_edit_deal', fallback: 'Редактировать сделку'),
                           style: TextStyle(
                             fontFamily: 'Gilroy',
                             fontWeight: FontWeight.w700,

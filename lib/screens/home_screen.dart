@@ -39,9 +39,11 @@ import 'package:crm_task_manager/screens/background_data_loader_service.dart';
 import 'package:crm_task_manager/screens/chats/chats_screen.dart';
 import 'package:crm_task_manager/screens/dashboard/dashboard_screen.dart';
 import 'package:crm_task_manager/screens/deal/deal_screen.dart';
+import 'package:crm_task_manager/screens/deal/tabBar/deal_add_screen.dart';
 import 'package:crm_task_manager/screens/empty_screen.dart';
 import 'package:crm_task_manager/screens/no_access_screen.dart';
 import 'package:crm_task_manager/screens/lead/lead_screen.dart';
+import 'package:crm_task_manager/screens/lead/tabBar/lead_add_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/screens/chess_grid/chess_grid_access.dart';
 import 'package:crm_task_manager/screens/chess_grid/chess_grid_screen.dart';
@@ -50,13 +52,16 @@ import 'package:crm_task_manager/screens/chess_grid/chess_grid_screen.dart';
 import 'package:crm_task_manager/screens/profile/profile_screen.dart';
 import 'package:crm_task_manager/screens/sip/sip_screen.dart';
 import 'package:crm_task_manager/screens/task/task_screen.dart';
+import 'package:crm_task_manager/screens/task/task_details/task_add_screen.dart';
 import 'package:crm_task_manager/services/chat_unread_counter_service.dart';
+import 'package:crm_task_manager/services/shake_action_service.dart';
 import 'package:crm_task_manager/services/workday_profile_redirect_service.dart';
 import 'package:crm_task_manager/widgets/app_update_gate.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -98,6 +103,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<String> _inactiveIconsGroup1 = [];
   List<String> _inactiveIconsGroup2 = [];
 
+  late final ShakeDetector _shakeDetector =
+      ShakeDetector(onShake: _handleShake);
+  bool _isShakeActionRunning = false;
+
   void _refreshChatUnreadCounters() {
     ChatUnreadCounterService.instance.refreshCounts(silent: true);
   }
@@ -133,6 +142,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     // ✅ Устанавливаем callback'и для навигации от виджета
     _setupWidgetNavigationCallbacks();
+
+    ShakeActionService.instance.action.addListener(_syncShakeDetector);
+    unawaited(ShakeActionService.instance.load().then((_) => _syncShakeDetector()));
 
     AppUpdateGate.setHomeVisible(true);
 
@@ -197,6 +209,136 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   // ==========================================================================
+  // ✅ ВСТРЯХИВАНИЕ → БЫСТРОЕ ДЕЙСТВИЕ
+  // ==========================================================================
+
+  void _syncShakeDetector() {
+    final enabled = ShakeActionService.instance.action.value != ShakeAction.none;
+    debugPrint('HomeScreen: shake detector enabled=$enabled');
+    if (enabled && mounted) {
+      _shakeDetector.start();
+    } else {
+      _shakeDetector.stop();
+    }
+  }
+
+  Future<void> _handleShake() async {
+    if (!mounted || _isShakeActionRunning) return;
+    // Только с главного экрана: открытая форма, карточка или диалог
+    // не должны перекрываться случайным встряхиванием.
+    if (ModalRoute.of(context)?.isCurrent != true) {
+      debugPrint('HomeScreen: shake ignored, HomeScreen route is not on top');
+      return;
+    }
+
+    final action = ShakeActionService.instance.action.value;
+    if (action == ShakeAction.none) return;
+
+    _isShakeActionRunning = true;
+    unawaited(HapticFeedback.mediumImpact());
+    try {
+      final apiService = context.read<ApiService>();
+      // Права могли смениться после выбора действия в настройках.
+      final permissions = await apiService.getPermissions();
+      if (!mounted) return;
+      if (!action.isAllowed(permissions)) {
+        _showShakeUnavailable();
+        return;
+      }
+
+      switch (action) {
+        case ShakeAction.none:
+          return;
+        case ShakeAction.createLead:
+          final statuses = await apiService.getLeadStatuses();
+          await _pushCreateFromShake(
+            statuses.isEmpty ? null : statuses.first.id,
+            (statusId) => LeadAddScreen(statusId: statusId),
+          );
+        case ShakeAction.createDeal:
+          final statuses = await apiService.getDealStatuses();
+          await _pushCreateFromShake(
+            statuses.isEmpty ? null : statuses.first.id,
+            (statusId) => DealAddScreen(statusId: statusId),
+          );
+        case ShakeAction.createTask:
+          final statuses = await apiService.getTaskStatuses();
+          await _pushCreateFromShake(
+            statuses.isEmpty ? null : statuses.first.id,
+            (statusId) => TaskAddScreen(statusId: statusId),
+          );
+        default:
+          if (_isShakeTargetAvailable(action)) {
+            _navigateToScreenByIdentifier(action.id);
+          } else {
+            _showShakeUnavailable();
+          }
+      }
+    } catch (e) {
+      debugPrint('HomeScreen: shake action $action failed: $e');
+      _showShakeUnavailable();
+    } finally {
+      _isShakeActionRunning = false;
+    }
+  }
+
+  /// Раздел должен быть ещё и среди вкладок: HomeScreen собирает их
+  /// не только по правам, но и по настройкам организации.
+  bool _isShakeTargetAvailable(ShakeAction action) {
+    bool hasTab<T>() => _widgetOptionsGroup1.any((widget) => widget is T);
+
+    final category = action.category;
+    if (category == null) return false;
+    switch (category) {
+      case ShakeCategory.dashboard:
+        return hasTab<DashboardScreen>();
+      case ShakeCategory.leads:
+        return hasTab<LeadScreen>();
+      case ShakeCategory.deals:
+        return hasTab<DealScreen>();
+      case ShakeCategory.tasks:
+        return hasTab<TaskScreen>();
+      case ShakeCategory.chats:
+        return hasTab<ChatsScreen>();
+      case ShakeCategory.chessGrid:
+        return hasTab<ChessGridScreen>();
+      case ShakeCategory.orders:
+        return _widgetOptionsGroup2.any((widget) => widget is OrderScreen);
+      case ShakeCategory.warehouse:
+      case ShakeCategory.money:
+        return hasTab<WarehouseAccountingScreen>();
+      case ShakeCategory.references:
+      case ShakeCategory.telephony:
+        return true;
+    }
+  }
+
+  Future<void> _pushCreateFromShake(
+    int? statusId,
+    Widget Function(int statusId) builder,
+  ) async {
+    if (!mounted) return;
+    if (statusId == null) {
+      _showShakeUnavailable();
+      return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => builder(statusId)),
+    );
+  }
+
+  void _showShakeUnavailable() {
+    if (!mounted) return;
+    showCustomSnackBar(
+      context: context,
+      message: AppLocalizations.of(context)!
+          .translate('shake_action_unavailable'),
+      isSuccess: false,
+    );
+  }
+
+  // ==========================================================================
   // ✅ APP LIFECYCLE OBSERVER
   // ==========================================================================
 
@@ -216,10 +358,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         state == AppLifecycleState.detached) {
       // Закрыли приложение — последняя колонка лидов, сделок, задач и событий сбрасывается.
       SectionTabMemory.clearAll();
+      _shakeDetector.stop();
     }
 
     if (state == AppLifecycleState.resumed) {
       LoggedDioClient.resetIfIdle();
+      _syncShakeDetector();
       // ✅ Когда приложение возобновляется, проверяем pending navigation
       // и убеждаемся, что callback установлен
       if (mounted) {
@@ -272,6 +416,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WorkdayProfileRedirectService.closeCounter
         .removeListener(_handleWorkdayProfileClose);
 
+    ShakeActionService.instance.action.removeListener(_syncShakeDetector);
+    _shakeDetector.stop();
     WidgetService.onNavigateFromWidget = null;
     WidgetService.onNavigateFromWidgetByScreen = null;
     LeadLinkCoordinator.instance.markHomeNotReady();

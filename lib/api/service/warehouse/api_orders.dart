@@ -257,8 +257,10 @@ extension ApiWarehouseOrdersX on ApiService {
     List<int>? reasonForRefusalIds,
     Map<String, List<String>>? customFieldFilters,
     Map<String, dynamic>? chessFilters,
+    // Список сделок в Шахматке берётся из отдельного эндпоинта
+    bool realEstate = false,
   }) async {
-    String url = '/order';
+    String url = realEstate ? '/order/real-estate' : '/order';
     url += '?page=$page&per_page=$perPage';
     if (statusId != null) {
       url += '&order_status_id=$statusId';

@@ -14,6 +14,7 @@ import 'package:crm_task_manager/utils/green_api_integration_store.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_dropdown_bottom_dialog.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/screens/sip/sip_call_launcher.dart';
 import 'package:crm_task_manager/widgets/neighbor_pager.dart';
 import 'package:crm_task_manager/widgets/return_highlight.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
@@ -177,6 +178,7 @@ class _LeadCardState extends State<LeadCard>
   Future<void> _handlePhoneTap(String phoneNumber) async {
     await GreenApiIntegrationStore.hydrateFromPrefs();
     if (!mounted) return;
+    final canCallThroughTelephony = canCallThroughCrmTelephony();
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -212,6 +214,22 @@ class _LeadCardState extends State<LeadCard>
                       await _makeSystemPhoneCall(phoneNumber);
                     },
                   ),
+                  if (canCallThroughTelephony) ...[
+                    const SizedBox(height: 12),
+                    _buildPhoneActionTile(
+                      icon: Icons.dialer_sip_rounded,
+                      title: 'Через CRM',
+                      subtitle: 'Позвонить из shamCRM',
+                      onTap: () async {
+                        Navigator.pop(sheetContext);
+                        await startCrmTelephonyCall(
+                          context,
+                          phoneNumber: phoneNumber,
+                          clientName: widget.lead.name,
+                        );
+                      },
+                    ),
+                  ],
                   if ((widget.lead.chats != null &&
                           widget.lead.chats!.isNotEmpty) ||
                       canOfferGreenApiWhatsApp(widget.lead.phone))

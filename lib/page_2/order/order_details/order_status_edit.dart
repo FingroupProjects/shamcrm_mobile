@@ -122,7 +122,7 @@ class _EditStatusOrderState extends State<EditStatusOrder> {
           hintText: hintText ?? '',
           label: label,
           validator: isRequired
-              ? (value) => value!.isEmpty ? 'Поле обязательно' : null
+              ? (value) => value!.isEmpty ? AppLocalizations.of(context)!.translate('field_required') : null
               : null,
           keyboardType: keyboardType ?? TextInputType.text,
         ),
@@ -241,15 +241,14 @@ class _EditStatusOrderState extends State<EditStatusOrder> {
                             label: localizations.translate('event_name'),
                             controller: _titleController,
                             isRequired: true,
-                            hintText: 'Введите название',
+                            hintText: localizations.translate('enter_title'),
                           ),
                           const SizedBox(height: 16),
                           _buildTextFieldWithLabel(
-                            label:
-                                'Введите текст который получит клиент при переходе его заказа в этот статус',
+                            label: localizations.translate('deal_details_status_client_message'),
                             controller: _messageController,
                             isRequired: false,
-                            hintText: localizations.translate('Введите текст'),
+                            hintText: localizations.translate('enter_text'),
                           ),
                           const SizedBox(height: 18),
                           Container(

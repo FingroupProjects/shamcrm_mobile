@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
@@ -28,6 +29,24 @@ class ComplexCard extends StatefulWidget {
 class _ComplexCardState extends State<ComplexCard> {
   bool _parkingAsPercent = true;
   bool _apartmentsAsPercent = true;
+
+  // Для tojsokhtmontj полосы «Паркоместа» и «Квартиры» (кол-во/%) не показываем.
+  // Последнее значение держим статически, чтобы карточки не мигали.
+  static bool _lastHideOccupancy = false;
+  bool _hideOccupancy = _lastHideOccupancy;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTenantFlags();
+  }
+
+  Future<void> _loadTenantFlags() async {
+    final hide = await ApiService().isTojsokhtmontjTenant();
+    _lastHideOccupancy = hide;
+    if (!mounted || hide == _hideOccupancy) return;
+    setState(() => _hideOccupancy = hide);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,6 +239,7 @@ class _ComplexCardState extends State<ComplexCard> {
                     ),
                     const SizedBox(height: 16),
 
+                    if (!_hideOccupancy) ...[
                     // Bar 1: Parkings Occupancy (TZ image 2)
                     _buildOccupancySection(
                       context: context,
@@ -248,6 +268,7 @@ class _ComplexCardState extends State<ComplexCard> {
                       total: aptTotal,
                       ready: statsReady,
                     ),
+                    ],
                     if (widget.onOpenChess != null) ...[
                       const SizedBox(height: 16),
                       const Divider(height: 1),

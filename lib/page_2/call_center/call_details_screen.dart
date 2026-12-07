@@ -1050,7 +1050,8 @@ class _CallDetailsScreenState extends State<CallDetailsScreen> {
                       ? _duration.inSeconds.toDouble()
                       : callDuration.toDouble(),
                   activeColor: context.appColors.buttonPrimaryBg,
-                  inactiveColor: context.appColors.borderSubtle,
+                  inactiveColor:
+                      context.appColors.textPrimary.withValues(alpha: 0.25),
                   onChanged: (value) async {
                     final newPosition = Duration(seconds: value.toInt());
                     try {

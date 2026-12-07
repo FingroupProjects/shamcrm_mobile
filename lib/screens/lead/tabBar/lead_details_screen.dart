@@ -53,9 +53,8 @@ import 'package:crm_task_manager/screens/lead/tabBar/lead_edit_screen.dart';
 import 'package:crm_task_manager/screens/common/reason_for_refusal_modal.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_details_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
-import 'package:crm_task_manager/screens/sip/sip_screen.dart';
+import 'package:crm_task_manager/screens/sip/sip_call_launcher.dart';
 import 'package:crm_task_manager/screens/sip/sip_service.dart';
-import 'package:crm_task_manager/screens/sip/sip_state.dart';
 import 'package:crm_task_manager/utils/TutorialStyleWidget.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
@@ -856,6 +855,7 @@ class _LeadDetailsScreenState extends State<LeadDetailsScreen> {
       case 'birthday':
         return AppLocalizations.of(context)!.translate('birthday_details');
       case 'price_type':
+      case 'price_type_id':
         return AppLocalizations.of(context)!.translate('price_type_details');
       case 'description':
         return AppLocalizations.of(context)!
@@ -874,7 +874,7 @@ class _LeadDetailsScreenState extends State<LeadDetailsScreen> {
         if (fc.isCustomField || fc.isDirectory) {
           return '${fc.fieldName}:';
         }
-        return '${fc.fieldName}:';
+        return '${AppLocalizations.of(context)!.translate(fc.fieldName)}:';
     }
   }
 
@@ -954,18 +954,11 @@ class _LeadDetailsScreenState extends State<LeadDetailsScreen> {
         return lead.email ?? '';
 
       case 'birthday':
-        // Only show birthday if phone is verified
-        if (lead.phone_verified_at != null) {
-          return formatDate(lead.birthday);
-        }
-        return '';
+        return formatDate(lead.birthday);
 
       case 'price_type':
-        // Only show price type if phone is verified
-        if (lead.phone_verified_at != null) {
-          return lead.priceType?.name ?? '';
-        }
-        return '';
+      case 'price_type_id':
+        return lead.priceType?.name ?? '';
 
       case 'description':
         return lead.description ?? '';
@@ -2373,8 +2366,7 @@ class _LeadDetailsScreenState extends State<LeadDetailsScreen> {
 
   Future<void> _handlePhoneTap(String phoneNumber) async {
     final sipService = SipService();
-    final canCallThroughTelephony = sipService.state.registrationStatus ==
-        SipRegistrationUiStatus.registered;
+    final canCallThroughTelephony = canCallThroughCrmTelephony(sipService);
 
     await showModalBottomSheet<void>(
       context: context,
@@ -2419,9 +2411,11 @@ class _LeadDetailsScreenState extends State<LeadDetailsScreen> {
                       subtitle: 'Позвонить из shamCRM',
                       onTap: () async {
                         Navigator.pop(sheetContext);
-                        await _makeTelephonyCall(
-                          sipService,
-                          phoneNumber,
+                        await startCrmTelephonyCall(
+                          context,
+                          phoneNumber: phoneNumber,
+                          clientName: currentLead?.name ?? widget.leadName,
+                          sipService: sipService,
                         );
                       },
                     ),
@@ -2449,53 +2443,6 @@ class _LeadDetailsScreenState extends State<LeadDetailsScreen> {
         );
       },
     );
-  }
-
-  Future<void> _makeTelephonyCall(
-    SipService sipService,
-    String phoneNumber,
-  ) async {
-    final clientName = (currentLead?.name ?? widget.leadName).trim();
-    final displayName =
-        clientName.isEmpty || clientName.toLowerCase() == 'неизвестно'
-            ? phoneNumber
-            : clientName;
-
-    // If telephony UI is already open, dial in place (same as dialer path).
-    if (sipService.isSipScreenVisible) {
-      await sipService.makeCallTo(
-        phoneNumber,
-        displayName: displayName,
-      );
-      return;
-    }
-
-    final ownsScreenClaim = sipService.claimSipScreenOpen();
-    if (!ownsScreenClaim) {
-      await sipService.makeCallTo(
-        phoneNumber,
-        displayName: displayName,
-      );
-      return;
-    }
-
-    try {
-      // Open SipScreen FIRST, then auto-dial from inside it. Starting INVITE
-      // before the screen is visible races with SipCallOverlayHost (mini overlay
-      // + deferred PIN redirect) and ends the call with HANGUP reason=flutter.
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => SipScreen(
-            autoCallNumber: phoneNumber,
-            autoCallDisplayName: displayName,
-          ),
-          fullscreenDialog: true,
-          settings: const RouteSettings(name: '/sip_call'),
-        ),
-      );
-    } finally {
-      sipService.releaseSipScreenOpenClaim();
-    }
   }
 
   Widget _buildPhoneActionTile({

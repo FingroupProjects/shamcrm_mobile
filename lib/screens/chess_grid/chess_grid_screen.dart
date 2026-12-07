@@ -6,6 +6,7 @@ import 'package:crm_task_manager/custom_widget/custom_app_bar.dart';
 import 'package:crm_task_manager/screens/chess_grid/complex_chess_screen.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/widgets/wallpaper_text_plate.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/complex_add_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/complex_card.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
@@ -150,61 +151,71 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
                           15,
                     ),
 
-                    // Top Subheader (Title + Total count + Add ЖК button)
+                    // Шапка списка: одна плашка на всю ширину — заголовок
+                    // со счётчиком слева, «Добавить ЖК» справа внутри неё.
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.tr('chess_grid_residential_complexes', fallback: 'Жилые комплексы'),
-                                style: TextStyle(
-                                  fontFamily: 'Gilroy',
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 18,
-                                  color: colors.textPrimary,
-                                ),
+                      child: WallpaperTextPlate(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                        borderRadius: 18,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    context.tr('chess_grid_residential_complexes', fallback: 'Жилые комплексы'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Gilroy',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 18,
+                                      color: colors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${filteredComplexes.length} ${ChessGridL10n.complexPlural(context, filteredComplexes.length)}',
+                                    style: TextStyle(
+                                      fontFamily: 'Golos',
+                                      fontSize: 12,
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${filteredComplexes.length} ${ChessGridL10n.complexPlural(context, filteredComplexes.length)}',
-                                style: TextStyle(
-                                  fontFamily: 'Golos',
-                                  fontSize: 12,
-                                  color: colors.textSecondary,
+                            ),
+                            if (_controller.access.canCreateComplex) ...[
+                              const SizedBox(width: 10),
+                              ElevatedButton.icon(
+                                onPressed: () => ComplexAddSheet.show(context),
+                                icon: const Icon(Icons.add_rounded, size: 18),
+                                label: Text(
+                                  context.tr('chess_grid_add_complex', fallback: 'Добавить ЖК'),
+                                  style: const TextStyle(
+                                    fontFamily: 'Gilroy',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: colors.buttonPrimaryBg,
+                                  foregroundColor: colors.buttonPrimaryFg,
+                                  elevation: 0,
+                                  minimumSize: const Size(0, 40),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                 ),
                               ),
                             ],
-                          ),
-                          if (_controller.access.canCreateComplex)
-                            ElevatedButton.icon(
-                              onPressed: () => ComplexAddSheet.show(context),
-                              icon: const Icon(Icons.add_rounded, size: 18),
-                              label: Text(
-                                context.tr('chess_grid_add_complex', fallback: 'Добавить ЖК'),
-                                style: const TextStyle(
-                                  fontFamily: 'Gilroy',
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: colors.buttonPrimaryBg,
-                                foregroundColor: colors.buttonPrimaryFg,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 9,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
 
@@ -229,7 +240,11 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
                               ? Center(
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 24),
-                                    child: Column(
+                                    child: WallpaperTextPlate(
+                                     padding: const EdgeInsets.all(20),
+                                     borderRadius: 18,
+                                     child: Column(
+                                      mainAxisSize: MainAxisSize.min,
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
                                         Icon(
@@ -273,12 +288,17 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
                                           ),
                                         ),
                                       ],
+                                     ),
                                     ),
                                   ),
                                 )
                               : filteredComplexes.isEmpty
                                   ? Center(
+                                     child: WallpaperTextPlate(
+                                      padding: const EdgeInsets.all(20),
+                                      borderRadius: 18,
                                       child: Column(
+                                        mainAxisSize: MainAxisSize.min,
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
                                           Icon(
@@ -324,6 +344,7 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
                                           ],
                                         ],
                                       ),
+                                     ),
                                     )
                                   : RefreshIndicator(
                                       onRefresh: () => _controller.loadDataFromApi(showLoading: false),

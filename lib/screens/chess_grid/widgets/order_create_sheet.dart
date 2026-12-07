@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,6 +23,7 @@ import 'package:crm_task_manager/models/page_2/order_status_model.dart' as order
 import 'package:crm_task_manager/models/page_2/supplier_model.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart';
+import 'package:crm_task_manager/screens/chess_grid/widgets/booking_term_select.dart';
 import 'package:crm_task_manager/screens/chess_grid/widgets/chess_deal_goods_sheet.dart';
 import 'package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_details/lead_with_manager.dart';
@@ -34,6 +36,7 @@ import 'package:crm_task_manager/utils/safe_converters.dart';
 import 'package:crm_task_manager/widgets/required_field_slot.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
+import 'package:crm_task_manager/utils/identity_document_rules.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -202,6 +205,10 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
   final _passportSeriesNumberController = TextEditingController();
   final _passportIssuePlaceController = TextEditingController();
   final _innController = TextEditingController();
+  final _bookingUntilController = TextEditingController();
+  // tojsokhtmontj: срок брони выбирают из «3 / 10 дней» (как на вебе).
+  bool _isTojsokhtmontjTenant = false;
+  int? _bookingTermDays;
   final _addressController = TextEditingController();
   final _issueDateController = TextEditingController();
   final _expiryDateController = TextEditingController();
@@ -232,6 +239,9 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
   // Validation
   Set<String> _missingFields = {};
   String? _firstMissingField;
+  // Ошибки формата паспорта/ИНН (см. IdentityDocumentRules)
+  String? _passportFormatError;
+  String? _innFormatError;
   int _fieldErrorPulse = 0;
 
   Apartment? _apartment;
@@ -269,6 +279,9 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
   @override
   void initState() {
     super.initState();
+    ApiService().isTojsokhtmontjTenant().then((value) {
+      if (mounted && value) setState(() => _isTojsokhtmontjTenant = true);
+    });
     _apartment = widget.apartment;
     final apt = _apartment;
     final park = widget.parking;
@@ -280,7 +293,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
           ? apt.pricePerSqm
           : (_totalArea > 0 ? (_totalPrice / _totalArea) : 0);
       _pricePerSqmController.text = sqPrice > 0 ? sqPrice.toStringAsFixed(0) : '';
-      _totalAreaController.text = '${_totalArea.toStringAsFixed(1)} м²';
+      _totalAreaController.text = '${_totalArea.toStringAsFixed(1)} ${chessTr('chess_grid_sqm', 'м²')}';
       _totalPriceController.text = _totalPrice > 0 ? _totalPrice.toStringAsFixed(0) : '';
     } else if (park != null) {
       _totalArea = 0;
@@ -328,11 +341,15 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
         _selectedGender = 'm';
       }
 
-      _passportSeriesNumberController.text = (raw['passport'] ?? '').toString();
+      _passportSeriesNumberController.text =
+          IdentityDocumentRules.normalizePassport((raw['passport'] ?? '').toString());
       _passportIssuePlaceController.text = (raw['passport_issued_by'] ?? raw['passportIssuedBy'] ?? '').toString();
       _issueDateController.text = _formatDateForUi(raw['passport_issued_at'] ?? raw['passportIssuedAt']);
       _expiryDateController.text = _formatDateForUi(raw['passport_expires_at'] ?? raw['passportExpiresAt']);
       _birthDateController.text = _formatDateForUi(raw['owner_birth_date'] ?? raw['ownerBirthDate']);
+
+      _bookingUntilController.text = _formatDateForUi(raw['booking_until']);
+      _bookingTermDays = _bookingDaysFrom(raw['booking_days']);
 
       final innVal = raw['inn'];
       if (innVal != null && innVal.toString().isNotEmpty && innVal.toString() != 'null') {
@@ -347,7 +364,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
       final dArea = SafeConverters.toDoubleOrNull(raw['total_area']);
       if (dArea != null && dArea > 0) {
         _totalArea = dArea;
-        _totalAreaController.text = '${dArea.toStringAsFixed(1)} м²';
+        _totalAreaController.text = '${dArea.toStringAsFixed(1)} ${chessTr('chess_grid_sqm', 'м²')}';
       }
       final dSum = SafeConverters.toDoubleOrNull(raw['sum'] ?? raw['price'] ?? existing.sum);
       if (dSum != null && dSum > 0) {
@@ -471,6 +488,30 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
 
   double _money(TextEditingController controller) => _parseMoney(controller.text);
 
+  /// Срок бронирования лежит в блоке «Параметры объекта и оплаты»:
+  /// отправляем, только если блок включён и поле заполнено.
+  String? get _bookingUntilValue {
+    final enabled = _fieldSlots.any((slot) => slot.key == 'price_area' && slot.active);
+    if (!enabled) return null;
+    // tojsokhtmontj шлёт booking_days вместо даты.
+    if (_isTojsokhtmontjTenant) return null;
+    return _apiDateFrom(_bookingUntilController);
+  }
+
+  /// tojsokhtmontj: срок брони числом дней (3 / 10), если блок включён и срок выбран.
+  int? get _bookingDaysValue {
+    if (!_isTojsokhtmontjTenant) return null;
+    final enabled = _fieldSlots.any((slot) => slot.key == 'price_area' && slot.active);
+    return enabled ? _bookingTermDays : null;
+  }
+
+  /// booking_days с сервера (3 / 10) → выбранный срок в селекте.
+  static int? _bookingDaysFrom(dynamic raw) {
+    final days = int.tryParse(raw?.toString().trim() ?? '');
+    return (days != null && days > 0) ? days : null;
+  }
+
+
   /// «85 000,50», «85000.50», «85 000» → число. Пустое/неверное → 0.
   static double _parseMoney(String text) {
     final cleaned = text.replaceAll(RegExp(r'[\s\u00A0]'), '').replaceAll(',', '.');
@@ -539,6 +580,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
     _phoneController.dispose();
     _passportSeriesNumberController.dispose();
     _passportIssuePlaceController.dispose();
+    _bookingUntilController.dispose();
     _innController.dispose();
     _addressController.dispose();
     _issueDateController.dispose();
@@ -772,7 +814,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
         await _reloadFieldsKeepingOrder();
       } catch (error) {
         if (!mounted) return;
-        showCustomSnackBar(context: context, message: error.toString(), isSuccess: false);
+        showCustomSnackBar(context: context, message: chessErrorText(context, error), isSuccess: false);
       }
       return;
     }
@@ -968,8 +1010,10 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
         );
       case 'status':
         return _buildOptionDropdown(
-          label: 'Статус',
-          hint: _loadingMeta ? 'Загрузка статусов...' : 'Выберите статус',
+          label: context.tr('chess_grid_order_field_status', fallback: 'Статус'),
+          hint: _loadingMeta
+              ? context.tr('chess_grid_order_status_loading', fallback: 'Загрузка статусов...')
+              : context.tr('chess_grid_order_select_status', fallback: 'Выберите статус'),
           items: _orderStatuses.map((status) => _PickOption(status.id.toString(), status.name)).toList(),
           selectedKey: _selectedStatusId?.toString(),
           onChanged: (value) => setState(() => _selectedStatusId = int.tryParse(value)),
@@ -979,11 +1023,11 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
           invalid: _missingFields.contains('ownerFullName'),
           focus: _firstMissingField == 'ownerFullName',
           pulse: _fieldErrorPulse,
-          message: 'Укажите ФИО собственника',
+          message: context.tr('chess_grid_order_owner_required', fallback: 'Укажите ФИО собственника'),
           child: CustomTextField(
             controller: _ownerFullNameController,
-            hintText: 'Введите ФИО собственника',
-            label: 'ФИО собственника *',
+            hintText: context.tr('chess_grid_order_owner_hint', fallback: 'Введите ФИО собственника'),
+            label: context.tr('chess_grid_order_owner_label', fallback: 'ФИО собственника *'),
             hasError: _missingFields.contains('ownerFullName'),
             onChanged: (val) {
               if (val.trim().isNotEmpty && _missingFields.contains('ownerFullName')) {
@@ -1000,11 +1044,11 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
           invalid: _missingFields.contains('phone'),
           focus: _firstMissingField == 'phone',
           pulse: _fieldErrorPulse,
-          message: 'Укажите номер телефона',
+          message: context.tr('chess_grid_order_phone_required', fallback: 'Укажите номер телефона'),
           child: CustomPhoneNumberInput(
             key: ValueKey('phone-$_phoneRevision-${_phoneCountry?.dialCode ?? ''}'),
             controller: _phoneController,
-            label: 'Телефон *',
+            label: context.tr('chess_grid_order_phone_label', fallback: 'Телефон *'),
             initialCountry: _phoneCountry,
             onInputChanged: (val) {
               _formattedPhone = val;
@@ -1019,11 +1063,11 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
         );
       case 'gender':
         return _buildOptionDropdown(
-          label: 'Пол',
-          hint: 'Выберите пол',
-          items: const [
-            _PickOption('m', 'М'),
-            _PickOption('f', 'Ж'),
+          label: context.tr('chess_grid_order_gender_label', fallback: 'Пол'),
+          hint: context.tr('chess_grid_order_gender_hint', fallback: 'Выберите пол'),
+          items: [
+            _PickOption('m', context.tr('chess_grid_order_gender_male', fallback: 'М')),
+            _PickOption('f', context.tr('chess_grid_order_gender_female', fallback: 'Ж')),
           ],
           selectedKey: _selectedGender,
           onChanged: (value) => setState(() => _selectedGender = value),
@@ -1033,7 +1077,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Паспортные данные и идентификация',
+              context.tr('chess_grid_order_passport_section', fallback: 'Паспортные данные и идентификация'),
               style: TextStyle(
                 fontFamily: 'Gilroy',
                 fontWeight: FontWeight.w700,
@@ -1046,16 +1090,20 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
               invalid: _missingFields.contains('passport'),
               focus: _firstMissingField == 'passport',
               pulse: _fieldErrorPulse,
-              message: 'Укажите серию и номер паспорта',
+              message: _passportFormatError ??
+                  context.tr('chess_grid_order_passport_required', fallback: 'Укажите серию и номер паспорта'),
               child: CustomTextField(
                 controller: _passportSeriesNumberController,
-                hintText: 'например: AA 1234567',
-                label: 'Паспорт (серия и номер) *',
+                hintText: IdentityDocumentRules.passportHint,
+                label: context.tr('chess_grid_order_passport_label', fallback: 'Паспорт (серия и номер) *'),
                 hasError: _missingFields.contains('passport'),
+                keyboardType: TextInputType.visiblePassword,
+                inputFormatters: IdentityDocumentRules.passportFormatters,
                 onChanged: (val) {
                   if (val.trim().isNotEmpty && _missingFields.contains('passport')) {
                     setState(() {
                       _missingFields.remove('passport');
+                      _passportFormatError = null;
                       if (_firstMissingField == 'passport') _firstMissingField = null;
                     });
                   }
@@ -1067,22 +1115,27 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
       case 'issue_place':
         return CustomTextField(
           controller: _passportIssuePlaceController,
-          hintText: 'Кем выдан паспорт',
-          label: 'Место выдачи',
+          hintText: context.tr('chess_grid_order_issue_place_hint', fallback: 'Кем выдан паспорт'),
+          label: context.tr('chess_grid_order_issue_place_label', fallback: 'Место выдачи'),
         );
       case 'inn':
         return CustomTextField(
           controller: _innController,
-          hintText: 'Введите ИНН / ПИНФЛ',
-          label: 'ИНН',
+          hintText: context.tr('chess_grid_order_inn_hint', fallback: 'Введите ИНН / ПИНФЛ'),
+          label: context.tr('chess_grid_order_inn_label', fallback: 'ИНН'),
           keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          inputFormatters: IdentityDocumentRules.innFormatters,
+          hasError: _innFormatError != null,
+          errorText: _innFormatError,
+          onChanged: (_) {
+            if (_innFormatError != null) setState(() => _innFormatError = null);
+          },
         );
       case 'address':
         return CustomTextField(
           controller: _addressController,
-          hintText: 'Введите адрес проживания',
-          label: 'Адрес проживания',
+          hintText: context.tr('chess_grid_order_address_hint', fallback: 'Введите адрес проживания'),
+          label: context.tr('chess_grid_order_address_label', fallback: 'Адрес проживания'),
         );
       case 'passport_dates':
         return Row(
@@ -1090,14 +1143,14 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
             Expanded(
               child: CustomTextFieldDate(
                 controller: _issueDateController,
-                label: 'Дата выдачи',
+                label: context.tr('chess_grid_order_issue_date', fallback: 'Дата выдачи'),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: CustomTextFieldDate(
                 controller: _expiryDateController,
-                label: 'Срок действия',
+                label: context.tr('chess_grid_order_expiry_date', fallback: 'Срок действия'),
               ),
             ),
           ],
@@ -1105,14 +1158,14 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
       case 'birth':
         return CustomTextFieldDate(
           controller: _birthDateController,
-          label: 'Дата рождения собственника',
+          label: context.tr('chess_grid_order_owner_birth_date', fallback: 'Дата рождения собственника'),
         );
       case 'price_area':
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Параметры объекта и оплаты',
+              context.tr('chess_grid_order_object_payment_section', fallback: 'Параметры объекта и оплаты'),
               style: TextStyle(
                 fontFamily: 'Gilroy',
                 fontWeight: FontWeight.w700,
@@ -1126,8 +1179,8 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                 Expanded(
                   child: CustomTextField(
                     controller: _pricePerSqmController,
-                    hintText: 'Цена за м²',
-                    label: 'Цена за квадрат',
+                    hintText: context.tr('chess_grid_order_price_per_sqm_hint', fallback: 'Цена за м²'),
+                    label: context.tr('chess_grid_order_price_per_sqm_label', fallback: 'Цена за квадрат'),
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     onChanged: (_) => _onPricePerSqmChanged(),
                   ),
@@ -1136,23 +1189,36 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                 Expanded(
                   child: CustomTextField(
                     controller: _totalAreaController,
-                    hintText: 'Общая площадь',
-                    label: 'Общая площадь',
+                    hintText: context.tr('chess_grid_order_total_area', fallback: 'Общая площадь'),
+                    label: context.tr('chess_grid_order_total_area', fallback: 'Общая площадь'),
                     readOnly: true,
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 10),
+            if (_isTojsokhtmontjTenant)
+              BookingTermSelect(
+                selectedDays: _bookingTermDays,
+                onChanged: (days) => setState(() => _bookingTermDays = days),
+              )
+            else
+              CustomTextFieldDate(
+                controller: _bookingUntilController,
+                label: context.tr('chess_grid_order_booking_until', fallback: 'Срок бронирования'),
+                // Прошедшие дни выбрать нельзя
+                firstDate: DateTime.now(),
+              ),
           ],
         );
       case 'deal_type':
         return _buildOptionDropdown(
-          label: 'Тип сделки',
-          hint: 'Выберите тип сделки',
-          items: const [
-            _PickOption('cash', 'Наличными'),
-            _PickOption('installment', 'Рассрочка'),
-            _PickOption('mixed', 'Смешанные'),
+          label: context.tr('chess_grid_order_deal_type_label', fallback: 'Тип сделки'),
+          hint: context.tr('chess_grid_order_deal_type_hint', fallback: 'Выберите тип сделки'),
+          items: [
+            _PickOption('cash', context.tr('chess_grid_order_deal_type_cash', fallback: 'Наличными')),
+            _PickOption('installment', context.tr('chess_grid_order_deal_type_installment', fallback: 'Рассрочка')),
+            _PickOption('mixed', context.tr('chess_grid_order_deal_type_mixed', fallback: 'Смешанные')),
           ],
           selectedKey: switch (_selectedDealType) {
             DealType.cash => 'cash',
@@ -1173,8 +1239,8 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
       case 'sum':
         return CustomTextField(
           controller: _totalPriceController,
-          hintText: 'Общая сумма',
-          label: 'Сумма',
+          hintText: context.tr('chess_grid_order_total_sum_hint', fallback: 'Общая сумма'),
+          label: context.tr('chess_grid_order_sum_label', fallback: 'Сумма'),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           onChanged: (_) => _onTotalPriceChanged(),
         );
@@ -1185,15 +1251,15 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
             CustomTextField(
               controller: _barterAmountController,
               hintText: '0',
-              label: 'Оценка бартера',
+              label: context.tr('chess_grid_order_barter_value', fallback: 'Оценка бартера'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(_recalculateInstallment),
             ),
             const SizedBox(height: 14),
             CustomTextField(
               controller: _barterNoteController,
-              hintText: 'Старая квартира, машина',
-              label: 'Что отдают в бартер',
+              hintText: context.tr('chess_grid_order_barter_note_hint', fallback: 'Старая квартира, машина'),
+              label: context.tr('chess_grid_order_barter_note_label', fallback: 'Что отдают в бартер'),
             ),
           ],
         );
@@ -1205,7 +1271,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
             CustomTextField(
               controller: _downPaymentController,
               hintText: '0',
-              label: 'Первоначальный взнос',
+              label: context.tr('chess_grid_order_down_payment', fallback: 'Первоначальный взнос'),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onChanged: (_) => setState(_recalculateInstallment),
             ),
@@ -1214,11 +1280,13 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
               invalid: _missingFields.contains('months'),
               focus: _firstMissingField == 'months',
               pulse: _fieldErrorPulse,
-              message: 'Укажите срок в месяцах',
+              message: context.tr('chess_grid_order_months_required', fallback: 'Укажите срок в месяцах'),
               child: CustomTextField(
                 controller: _monthsController,
                 hintText: '12',
-                label: _installmentSum > 0 ? 'Срок рассрочки (мес.) *' : 'Срок рассрочки (мес.)',
+                label: _installmentSum > 0
+                    ? context.tr('chess_grid_order_months_label_required', fallback: 'Срок рассрочки (мес.) *')
+                    : context.tr('chess_grid_order_months_label', fallback: 'Срок рассрочки (мес.)'),
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 hasError: _missingFields.contains('months'),
@@ -1234,14 +1302,14 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
             CustomTextField(
               controller: _installmentSumController,
               hintText: '0',
-              label: 'Сумма рассрочки',
+              label: context.tr('chess_grid_order_installment_sum', fallback: 'Сумма рассрочки'),
               readOnly: true,
             ),
             const SizedBox(height: 14),
             CustomTextField(
               controller: _monthlyPaymentController,
               hintText: '0',
-              label: 'Ежемесячная оплата',
+              label: context.tr('chess_grid_order_monthly_payment', fallback: 'Ежемесячная оплата'),
               readOnly: true,
             ),
             const SizedBox(height: 14),
@@ -1249,10 +1317,12 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
               invalid: _missingFields.contains('firstPayment'),
               focus: _firstMissingField == 'firstPayment',
               pulse: _fieldErrorPulse,
-              message: 'Укажите дату первого платежа',
+              message: context.tr('chess_grid_order_first_payment_required', fallback: 'Укажите дату первого платежа'),
               child: CustomTextFieldDate(
                 controller: _firstPaymentDateController,
-                label: _installmentSum > 0 ? 'Дата первого платежа *' : 'Дата первого платежа',
+                label: _installmentSum > 0
+                    ? context.tr('chess_grid_order_first_payment_label_required', fallback: 'Дата первого платежа *')
+                    : context.tr('chess_grid_order_first_payment_label', fallback: 'Дата первого платежа'),
                 hasError: _missingFields.contains('firstPayment'),
               ),
             ),
@@ -1321,7 +1391,9 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            slot.title,
+                            slot.custom || slot.directory
+                                ? slot.title
+                                : context.tr('chess_grid_order_field_${slot.key}', fallback: slot.title),
                             style: TextStyle(
                               fontFamily: 'Gilroy',
                               fontSize: 16,
@@ -1409,8 +1481,10 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
     final park = widget.parking;
 
     final unitTitle = apt != null
-        ? 'Кв. № ${apt.displayNumber}'
-        : (park != null ? 'Паркинг № ${park.number}' : 'Объект');
+        ? context.trArgs('chess_grid_order_unit_apartment_short', fallback: 'Кв. № {number}', args: {'number': apt.displayNumber})
+        : (park != null
+            ? context.trArgs('chess_grid_order_unit_parking', fallback: 'Паркинг № {number}', args: {'number': park.number})
+            : context.tr('chess_grid_order_unit_object', fallback: 'Объект'));
 
     return Container(
       constraints: BoxConstraints(
@@ -1448,7 +1522,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                       Text(
                         _isSettingsMode
                             ? context.tr('field_settings', fallback: 'Настройка полей')
-                            : 'Сделка',
+                            : context.tr('chess_grid_take_order', fallback: 'Сделка'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -1511,7 +1585,9 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                   _buildFileAttachment(colors),
                   const SizedBox(height: 16),
                   CustomButton(
-                    buttonText: _saving ? 'Сохранение...' : 'Сохранить',
+                    buttonText: _saving
+                        ? context.tr('saving', fallback: 'Сохранение...')
+                        : context.tr('save', fallback: 'Сохранить'),
                     buttonColor: colors.buttonPrimaryBg,
                     textColor: colors.buttonPrimaryFg,
                     isLoading: _saving,
@@ -1545,7 +1621,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
         : (_totalArea > 0 ? price / _totalArea : 0.0);
     _pricePerSqmController.text = sqPrice > 0 ? sqPrice.toStringAsFixed(0) : '';
     _totalAreaController.text =
-        _totalArea > 0 ? '${_totalArea.toStringAsFixed(1)} м²' : '';
+        _totalArea > 0 ? '${_totalArea.toStringAsFixed(1)} ${chessTr('chess_grid_sqm', 'м²')}' : '';
     _totalPriceController.text = _totalPrice > 0 ? _totalPrice.toStringAsFixed(0) : '';
     _recalculateInstallment();
   }
@@ -1567,8 +1643,9 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
         ? ''
         : [
             if (apartment.buildingName.trim().isNotEmpty) apartment.buildingName,
-            'подъезд ${apartment.entrance}',
-            if (apartment.floor > 0) 'этаж ${apartment.floor}',
+            context.trArgs('chess_grid_order_place_entrance', fallback: 'подъезд {n}', args: {'n': apartment.entrance}),
+            if (apartment.floor != 0)
+              context.trArgs('chess_grid_order_place_floor', fallback: 'этаж {n}', args: {'n': apartment.floor}),
           ].join(' · ');
     final existingGoodName = _existingGoodName();
     final hasSelected = apartment != null || existingGoodName != null;
@@ -1613,7 +1690,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Квартира № ${apartment.displayNumber}',
+                              context.trArgs('chess_grid_apartment_no', fallback: 'Квартира № {number}', args: {'number': apartment.displayNumber}),
                               style: TextStyle(
                                 fontFamily: 'Gilroy',
                                 fontSize: 18,
@@ -1639,13 +1716,13 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                               runSpacing: 6,
                               children: [
                                 if (apartment.rooms > 0)
-                                  _apartmentChip(colors, '${apartment.rooms} комн.'),
+                                  _apartmentChip(colors, '${apartment.rooms} ${context.tr('chess_grid_rooms_count_short', fallback: 'комн.')}'),
                                 if (apartment.totalArea > 0)
                                   _apartmentChip(
                                     colors,
-                                    '${apartment.totalArea.toStringAsFixed(1)} м²',
+                                    '${apartment.totalArea.toStringAsFixed(1)} ${context.tr('chess_grid_sqm', fallback: 'м²')}',
                                   ),
-                                _apartmentChip(colors, apartment.status.labelRu),
+                                _apartmentChip(colors, ChessGridL10n.statusLabel(context, apartment.status)),
                                 if (price > 0)
                                   _apartmentChip(colors, price.toStringAsFixed(0), accent: true),
                               ],
@@ -1657,7 +1734,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  existingGoodName ?? 'Квартира',
+                                  existingGoodName ?? context.tr('chess_grid_apartment', fallback: 'Квартира'),
                                   style: TextStyle(
                                     fontFamily: 'Gilroy',
                                     fontSize: 18,
@@ -1679,7 +1756,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Квартира',
+                                  context.tr('chess_grid_apartment', fallback: 'Квартира'),
                                   style: TextStyle(
                                     fontFamily: 'Gilroy',
                                     fontSize: 18,
@@ -1689,7 +1766,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'ЖК, корпус, подъезд и квартира',
+                                  context.tr('chess_grid_order_apartment_picker_hint', fallback: 'ЖК, корпус, подъезд и квартира'),
                                   style: TextStyle(
                                     fontFamily: 'Gilroy',
                                     fontSize: 13,
@@ -1705,7 +1782,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                   children: [
                     Icon(Icons.chevron_right_rounded, color: colors.buttonPrimaryBg, size: 28),
                     Text(
-                      hasSelected ? 'Изменить' : 'Выбрать',
+                      hasSelected ? context.tr('chess_grid_order_change', fallback: 'Изменить') : context.tr('chess_grid_order_choose', fallback: 'Выбрать'),
                       style: TextStyle(
                         fontFamily: 'Gilroy',
                         fontSize: 12,
@@ -1766,6 +1843,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
         Text(
           label,
           style: context.appTextStyles.bodyMd.copyWith(
+            fontSize: 16,
             fontWeight: FontWeight.w500,
             color: colors.textPrimary,
           ),
@@ -1779,8 +1857,8 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
           excludeSelected: false,
           canClear: false,
           overlayHeight: 280,
-          searchHintText: 'Поиск',
-          noResultFoundText: 'Ничего не найдено',
+          searchHintText: context.tr('chess_grid_search', fallback: 'Поиск'),
+          noResultFoundText: context.tr('chess_grid_nothing_found', fallback: 'Ничего не найдено'),
           listItemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           closedHeaderPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           decoration: AppFieldStyle.dropdownDecoration(context),
@@ -1788,7 +1866,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
             item.title,
             style: TextStyle(
               color: colors.textPrimary,
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w500,
               fontFamily: 'Gilroy',
             ),
@@ -1796,7 +1874,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
           headerBuilder: (context, selectedItem, enabled) => Text(
             selectedItem.title,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w500,
               fontFamily: 'Gilroy',
               color: colors.textPrimary,
@@ -1805,7 +1883,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
           hintBuilder: (context, hintText, enabled) => Text(
             items.isEmpty ? hint : hint,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w500,
               fontFamily: 'Gilroy',
               color: colors.textSecondary,
@@ -1835,8 +1913,9 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Тип валюты',
+          context.tr('chess_grid_order_currency_type', fallback: 'Тип валюты'),
           style: context.appTextStyles.bodyMd.copyWith(
+            fontSize: 16,
             fontWeight: FontWeight.w500,
             color: colors.textPrimary,
           ),
@@ -1852,10 +1931,10 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
               border: Border.all(color: colors.borderSubtle),
             ),
             child: Text(
-              'Загрузка...',
+              context.tr('loading', fallback: 'Загрузка...'),
               style: TextStyle(
                 fontFamily: 'Gilroy',
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
                 color: colors.textSecondary,
               ),
@@ -1870,8 +1949,8 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
             excludeSelected: false,
             canClear: false,
             overlayHeight: 280,
-            searchHintText: 'Поиск',
-            noResultFoundText: 'Ничего не найдено',
+            searchHintText: context.tr('chess_grid_search', fallback: 'Поиск'),
+            noResultFoundText: context.tr('chess_grid_nothing_found', fallback: 'Ничего не найдено'),
             listItemPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             closedHeaderPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             decoration: AppFieldStyle.dropdownDecoration(context),
@@ -1879,7 +1958,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
               _currencyTitle(item),
               style: TextStyle(
                 color: colors.textPrimary,
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
                 fontFamily: 'Gilroy',
               ),
@@ -1887,16 +1966,16 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
             headerBuilder: (context, selectedItem, enabled) => Text(
               _currencyTitle(selectedItem),
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
                 fontFamily: 'Gilroy',
                 color: colors.textPrimary,
               ),
             ),
             hintBuilder: (context, hint, enabled) => Text(
-              'Выберите валюту',
+              context.tr('select_currency', fallback: 'Выберите валюту'),
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.w500,
                 fontFamily: 'Gilroy',
                 color: colors.textSecondary,
@@ -1950,9 +2029,6 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
     final fileCardColor = colors.fieldBg;
     final fileTextColor = colors.textPrimary;
     final fileBorderColor = colors.borderSubtle;
-    final addFileIconAsset = ThemeData.estimateBrightnessForColor(fileCardColor) == Brightness.dark
-        ? 'assets/icons/files/add_for_dark.png'
-        : 'assets/icons/files/add.png';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1978,38 +2054,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
                   padding: const EdgeInsets.only(right: 16),
                   child: GestureDetector(
                     onTap: _saving ? null : _pickDealFile,
-                    child: Container(
-                      width: 100,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: fileCardColor,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: fileBorderColor),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          ColorFiltered(
-                            colorFilter: ColorFilter.mode(fileTextColor, BlendMode.srcIn),
-                            child: Image.asset(addFileIconAsset, width: 54, height: 54),
-                          ),
-                          const SizedBox(height: 6),
-                          Flexible(
-                            child: Text(
-                              context.tr('add_file', fallback: 'Загрузить файл'),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontFamily: 'Gilroy',
-                                color: fileTextColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: const AddFileTile(),
                   ),
                 );
               }
@@ -2090,7 +2135,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
 
     final ownerName = _ownerFullNameController.text.trim();
     final phone = _formattedPhone.isNotEmpty ? _formattedPhone : _phoneController.text.trim();
-    final passport = _passportSeriesNumberController.text.trim();
+    final passport = IdentityDocumentRules.normalizePassport(_passportSeriesNumberController.text);
     final leadId = int.tryParse(_selectedLeadId ?? '');
     final managerId = int.tryParse(_selectedManagerId ?? '');
     final currencyId = _selectedCurrency?.id;
@@ -2112,7 +2157,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
     if (_selectedDealType == DealType.mixed && _barterAmount > _totalPrice) {
       showCustomSnackBar(
         context: context,
-        message: 'Оценка бартера не может быть больше суммы сделки',
+        message: context.tr('chess_grid_order_barter_exceeds_sum', fallback: 'Оценка бартера не может быть больше суммы сделки'),
         isSuccess: false,
       );
       return;
@@ -2120,7 +2165,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
     if (isInstallment && down > _payableAmount) {
       showCustomSnackBar(
         context: context,
-        message: 'Первоначальный взнос больше остатка сделки',
+        message: context.tr('chess_grid_order_down_payment_exceeds', fallback: 'Первоначальный взнос больше остатка сделки'),
         isSuccess: false,
       );
       return;
@@ -2142,19 +2187,42 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
         _fieldErrorPulse++;
       });
       final parts = <String>[
-        if (leadId == null) 'клиент',
-        if (managerId == null) 'менеджер',
-        if (_selectedStatusId == null) 'статус',
-        if (currencyId == null) 'валюта',
-        if (missing.contains('ownerFullName')) 'ФИО',
-        if (missing.contains('phone')) 'телефон',
-        if (missing.contains('passport')) 'паспорт',
-        if (missing.contains('months')) 'срок рассрочки',
-        if (missing.contains('firstPayment')) 'дата первого платежа',
+        if (leadId == null) context.tr('chess_grid_order_missing_client', fallback: 'клиент'),
+        if (managerId == null) context.tr('chess_grid_order_missing_manager', fallback: 'менеджер'),
+        if (_selectedStatusId == null) context.tr('chess_grid_order_missing_status', fallback: 'статус'),
+        if (currencyId == null) context.tr('chess_grid_order_missing_currency', fallback: 'валюта'),
+        if (missing.contains('ownerFullName')) context.tr('chess_grid_order_missing_owner', fallback: 'ФИО'),
+        if (missing.contains('phone')) context.tr('chess_grid_order_missing_phone', fallback: 'телефон'),
+        if (missing.contains('passport')) context.tr('chess_grid_order_missing_passport', fallback: 'паспорт'),
+        if (missing.contains('months')) context.tr('chess_grid_order_missing_months', fallback: 'срок рассрочки'),
+        if (missing.contains('firstPayment')) context.tr('chess_grid_order_missing_first_payment', fallback: 'дата первого платежа'),
       ];
       showCustomSnackBar(
         context: context,
-        message: 'Заполните: ${parts.join(', ')}',
+        message: context.trArgs('chess_grid_order_fill_fields', fallback: 'Заполните: {fields}', args: {'fields': parts.join(', ')}),
+        isSuccess: false,
+      );
+      return;
+    }
+
+    // Формат паспорта и ИНН (ICAO 9303 / форматы СНГ)
+    final passportError = _fieldActive('passport')
+        ? IdentityDocumentRules.validatePassport(passport)
+        : null;
+    final innError = _fieldActive('inn')
+        ? IdentityDocumentRules.validateInn(_innController.text)
+        : null;
+    if (passportError != null || innError != null) {
+      setState(() {
+        _passportFormatError = passportError;
+        _innFormatError = innError;
+        _missingFields = {if (passportError != null) 'passport'};
+        _firstMissingField = passportError != null ? 'passport' : null;
+        _fieldErrorPulse++;
+      });
+      showCustomSnackBar(
+        context: context,
+        message: passportError ?? innError!,
         isSuccess: false,
       );
       return;
@@ -2164,7 +2232,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
     if (apartment == null) {
       showCustomSnackBar(
         context: context,
-        message: 'Сделку можно оформить только по квартире. Для паркинга такого метода нет.',
+        message: context.tr('chess_grid_order_parking_not_supported', fallback: 'Сделку можно оформить только по квартире. Для паркинга такого метода нет.'),
         isSuccess: false,
       );
       return;
@@ -2210,7 +2278,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
       if (integrationId == null) {
         showCustomSnackBar(
           context: context,
-          message: 'Не найдена интеграция. Без неё сервер сделку не примет.',
+          message: context.tr('chess_grid_order_integration_not_found', fallback: 'Не найдена интеграция. Без неё сервер сделку не примет.'),
           isSuccess: false,
         );
         return;
@@ -2266,6 +2334,8 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
               firstPaymentDate: sendSchedule ? _apiDateFrom(_firstPaymentDateController) : null,
               barterAmount: _selectedDealType == DealType.mixed && _barterAmount > 0 ? _barterAmount : null,
               barterNote: _selectedDealType == DealType.mixed ? _barterNoteController.text.trim() : null,
+              bookingUntil: _bookingUntilValue,
+              bookingDays: _bookingDaysValue,
               orderCustomFields: customFieldMap,
               directoryValues: directoryValues,
               filePaths: _attachedFiles.map((file) => file.path).toList(),
@@ -2299,6 +2369,8 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
               firstPaymentDate: sendSchedule ? _apiDateFrom(_firstPaymentDateController) : null,
               barterAmount: _selectedDealType == DealType.mixed && _barterAmount > 0 ? _barterAmount : null,
               barterNote: _selectedDealType == DealType.mixed ? _barterNoteController.text.trim() : null,
+              bookingUntil: _bookingUntilValue,
+              bookingDays: _bookingDaysValue,
               orderCustomFields: customFieldMap,
               directoryValues: directoryValues,
               filePaths: _attachedFiles.map((file) => file.path).toList(),
@@ -2308,7 +2380,9 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
         showCustomSnackBar(
           context: context,
           message: result['error']?.toString() ??
-              (widget.isEdit ? 'Не удалось обновить сделку' : 'Не удалось создать сделку'),
+              (widget.isEdit
+                  ? context.tr('chess_grid_order_update_failed', fallback: 'Не удалось обновить сделку')
+                  : context.tr('chess_grid_order_create_failed', fallback: 'Не удалось создать сделку')),
           isSuccess: false,
         );
         return;
@@ -2321,7 +2395,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
         navigator.pop({'success': true, 'statusId': _selectedStatusId});
         showCustomSnackBar(
           context: navigator.context,
-          message: 'Квартира № ${apartment.displayNumber}: сделка успешно обновлена',
+          message: navigator.context.trArgs('chess_grid_order_updated_success', fallback: 'Квартира № {number}: сделка успешно обновлена', args: {'number': apartment.displayNumber}),
           isSuccess: true,
         );
         return;
@@ -2387,7 +2461,7 @@ class _OrderCreateSheetState extends State<OrderCreateSheet> {
       navigator.pop({'success': true, 'statusId': _selectedStatusId});
       showCustomSnackBar(
         context: navigator.context,
-        message: 'Квартира № ${apartment.displayNumber}: сделка создана',
+        message: navigator.context.trArgs('chess_grid_order_created_success', fallback: 'Квартира № {number}: сделка создана', args: {'number': apartment.displayNumber}),
         isSuccess: true,
       );
     } catch (e) {

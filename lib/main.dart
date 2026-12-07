@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/date/date_picker_input_mask.dart';
 import 'dart:async';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -21,17 +22,18 @@ export 'package:crm_task_manager/app/my_app.dart';
 // Разработка проекта shamCRM  начата в августе 2024 года.
 // Разработано компанией Softtech Group.
 // Разработчик: Авезов Д. И.
-//когда нету еще больше 10 то еще убери 
 
 void main() {
   // В магазине печати не нужны: их тысячи, и на слабом телефоне они тратят время.
-  // В отладке логи остаются. 
+  // В отладке логи остаются.  
   if (kReleaseMode) {
     debugPrint = (String? message, {int? wrapWidth}) {};
   }
   runZonedGuarded(() async { 
     try { 
       WidgetsFlutterBinding.ensureInitialized();
+      // Маска ручного ввода даты во всех календарях: 03122026 → 03.12.2026
+      DatePickerInputMask.install();
       // Новый запуск и Reload не должны открывать прошлую колонку.
       await SectionTabMemory.clearAll();
 

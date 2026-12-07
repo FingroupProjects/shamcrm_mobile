@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/app_field_style.dart';
@@ -10,6 +11,7 @@ import 'package:crm_task_manager/models/lead/lead_list_model.dart';
 import 'package:crm_task_manager/models/page_2/order_card.dart';
 import 'package:crm_task_manager/models/page_2/order_payment_model.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_details/lead_with_manager.dart';
+import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -184,12 +186,12 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
       allowMultiple: true,
       maxSizeMB: 50,
       currentTotalSizeMB: totalSize,
-      fileLabel: 'Файл',
-      galleryLabel: 'Галерея',
-      cameraLabel: 'Камера',
-      cancelLabel: 'Отмена',
-      fileSizeTooLargeMessage: 'Файл слишком большой',
-      errorPickingFileMessage: 'Не удалось выбрать файл',
+      fileLabel: AppLocalizations.of(context)!.translate('file'),
+      galleryLabel: AppLocalizations.of(context)!.translate('gallery'),
+      cameraLabel: AppLocalizations.of(context)!.translate('camera'),
+      cancelLabel: AppLocalizations.of(context)!.translate('cancel'),
+      fileSizeTooLargeMessage: AppLocalizations.of(context)!.translate('chess_grid_pay_file_too_large'),
+      errorPickingFileMessage: AppLocalizations.of(context)!.translate('chess_grid_pay_file_pick_error'),
     );
     if (picked == null || picked.isEmpty || !mounted) return;
     setState(() {
@@ -202,18 +204,18 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
   Future<void> _save({bool confirmAfterSave = false}) async {
     final orderId = _selectedOrder?.id ?? widget.existingPayment?.orderId;
     if (orderId == null || orderId <= 0) {
-      showCustomSnackBar(context: context, message: 'Выберите сделку', isSuccess: false);
+      showCustomSnackBar(context: context, message: AppLocalizations.of(context)!.translate('chess_grid_pay_select_deal'), isSuccess: false);
       return;
     }
 
     final amount = double.tryParse(_amountController.text.replaceAll(' ', '').replaceAll(',', '.')) ?? 0;
     if (amount <= 0) {
-      showCustomSnackBar(context: context, message: 'Укажите сумму платежа', isSuccess: false);
+      showCustomSnackBar(context: context, message: AppLocalizations.of(context)!.translate('order_payments_enter_amount_error'), isSuccess: false);
       return;
     }
 
     if (_type == 'down_payment' && _obligationId == null) {
-      showCustomSnackBar(context: context, message: 'Первоначальный взнос не найден', isSuccess: false);
+      showCustomSnackBar(context: context, message: AppLocalizations.of(context)!.translate('chess_grid_pay_down_not_found'), isSuccess: false);
       return;
     }
 
@@ -221,7 +223,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
     if (_type == 'schedule_line') {
       final selected = openLines.where((l) => int.tryParse(l['id']?.toString() ?? '') == _lineId);
       if (selected.isEmpty) {
-        showCustomSnackBar(context: context, message: 'Выберите неоплаченный месяц', isSuccess: false);
+        showCustomSnackBar(context: context, message: AppLocalizations.of(context)!.translate('chess_grid_pay_select_unpaid_month'), isSuccess: false);
         return;
       }
     }
@@ -279,7 +281,9 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
       if (!mounted) return;
       showCustomSnackBar(
         context: context,
-        message: confirmAfterSave ? 'Платёж успешно проведён' : 'Платёж сохранён',
+        message: confirmAfterSave
+            ? AppLocalizations.of(context)!.translate('order_payments_confirmed_success')
+            : AppLocalizations.of(context)!.translate('order_payments_saved'),
         isSuccess: true,
       );
       Navigator.pop(context, true);
@@ -311,8 +315,8 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
   List<DropdownMenuItem<String>> _allocationItems(List<Map<String, dynamic>> openLines) {
     final sorted = [...openLines]..sort((a, b) => (a['due_date']?.toString() ?? '').compareTo(b['due_date']?.toString() ?? ''));
     return [
-      if (_obligationId != null) const DropdownMenuItem(value: 'down_payment', child: Text('Первоначальный взнос')),
-      const DropdownMenuItem(value: 'early_repayment', child: Text('Досрочное погашение')),
+      if (_obligationId != null) DropdownMenuItem(value: 'down_payment', child: Text(AppLocalizations.of(context)!.translate('chess_grid_down_payment'))),
+      DropdownMenuItem(value: 'early_repayment', child: Text(AppLocalizations.of(context)!.translate('chess_grid_pay_early_repayment'))),
       ...sorted.map((line) {
         final id = int.tryParse(line['id']?.toString() ?? '') ?? 0;
         return DropdownMenuItem(
@@ -347,11 +351,13 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              _isEdit ? 'Редактирование платежа' : 'Создание платежа',
+              _isEdit ? AppLocalizations.of(context)!.translate('order_payments_edit_title') : AppLocalizations.of(context)!.translate('chess_grid_pay_create_title'),
               style: TextStyle(fontFamily: 'Gilroy', fontSize: 16, fontWeight: FontWeight.w700, color: colors.textPrimary),
             ),
             Text(
-              showDetails || _isEdit ? 'Заполните реквизиты платежа' : 'Выберите клиента и сделку',
+              showDetails || _isEdit
+                  ? AppLocalizations.of(context)!.translate('order_payments_fill_details')
+                  : AppLocalizations.of(context)!.translate('chess_grid_pay_select_client_deal'),
               style: TextStyle(fontFamily: 'Gilroy', fontSize: 12, fontWeight: FontWeight.w500, color: colors.textSecondary),
             ),
           ],
@@ -365,7 +371,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
             null,
             [
               if (!_isEdit && widget.initialOrderId == null) ...[
-                Text('Клиент *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
+                Text(AppLocalizations.of(context)!.translate('order_payments_client_req'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
                 const SizedBox(height: 6),
                 LeadWithManager(
                   selectedLead: _selectedLead?.name,
@@ -374,7 +380,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                   showLabel: false,
                 ),
                 const SizedBox(height: 12),
-                Text('Сделка *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
+                Text(AppLocalizations.of(context)!.translate('order_payments_deal_req'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
                 const SizedBox(height: 6),
                 if (_selectedLead == null)
                   Container(
@@ -385,7 +391,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: colors.borderSubtle),
                     ),
-                    child: Text('Сначала выберите клиента', style: TextStyle(fontFamily: 'Gilroy', fontSize: 14, color: colors.textSecondary)),
+                    child: Text(AppLocalizations.of(context)!.translate('chess_grid_pay_select_client_first'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 14, color: colors.textSecondary)),
                   )
                 else if (_loadingOrders)
                   const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()))
@@ -393,11 +399,11 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                   _dropdown<int>(
                     colors: colors,
                     value: _selectedOrder?.id,
-                    hint: 'Выберите сделку',
+                    hint: AppLocalizations.of(context)!.translate('chess_grid_pay_select_deal'),
                     items: _leadOrders.map((order) {
                       final numStr = order.orderNumber.isEmpty ? order.id.toString() : order.orderNumber;
                       final sumStr = order.sum != null ? ' · ${_money(order.sum!)}' : '';
-                      return DropdownMenuItem(value: order.id, child: Text('Сделка №$numStr$sumStr'));
+                      return DropdownMenuItem(value: order.id, child: Text('${AppLocalizations.of(context)!.translate('chess_grid_pay_deal_no').replaceAll('{number}', numStr)}$sumStr'));
                     }).toList(),
                     onChanged: (id) {
                       final found = _leadOrders.where((o) => o.id == id);
@@ -405,21 +411,21 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                     },
                   )
                 else
-                  Text('У клиента нет активных сделок', style: TextStyle(fontFamily: 'Gilroy', fontSize: 13, color: colors.textSecondary)),
+                  Text(AppLocalizations.of(context)!.translate('order_payments_client_no_deals'), style: TextStyle(fontFamily: 'Gilroy', fontSize: 13, color: colors.textSecondary)),
                 const SizedBox(height: 8),
               ],
               if (_isEdit) ...[
-                _readonlyField(colors, 'Покупатель', _selectedLead?.name ?? widget.existingPayment?.buyer ?? '—'),
+                _readonlyField(colors, AppLocalizations.of(context)!.translate('chess_grid_pay_buyer'), _selectedLead?.name ?? widget.existingPayment?.buyer ?? '—'),
                 _readonlyField(
                   colors,
-                  'Сделка',
+                  AppLocalizations.of(context)!.translate('chess_grid_pay_deal'),
                   '№${_selectedOrder?.orderNumber ?? widget.existingPayment?.orderNumber ?? widget.existingPayment?.orderId ?? '—'}',
                 ),
               ],
               if (showDetails && (_selectedOrder?.goods.isNotEmpty == true || widget.existingPayment?.object != null))
                 _readonlyField(
                   colors,
-                  'Объект',
+                  AppLocalizations.of(context)!.translate('chess_grid_pay_object'),
                   _selectedOrder?.goods.isNotEmpty == true
                       ? _selectedOrder!.goods.first.goodName
                       : widget.existingPayment?.object ?? '—',
@@ -430,16 +436,16 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                   child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
                 )
               else if (showDetails && _installmentData != null)
-                _readonlyField(colors, 'Остаток долга', _money(_num(_installmentData!['debt']))),
+                _readonlyField(colors, AppLocalizations.of(context)!.translate('chess_grid_pay_col_debt_remainder'), _money(_num(_installmentData!['debt']))),
             ],
           ),
           if (showDetails) ...[
           const SizedBox(height: 14),
           _section(
             colors,
-            'Поступление',
+            AppLocalizations.of(context)!.translate('chess_grid_pay_receipt'),
             [
-              Text('Дата поступления *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
+              Text(AppLocalizations.of(context)!.translate('chess_grid_pay_receipt_date_req'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
               const SizedBox(height: 6),
               InkWell(
                 borderRadius: BorderRadius.circular(12),
@@ -464,20 +470,20 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
               const SizedBox(height: 12),
               CustomTextField(
                 controller: _amountController,
-                label: 'Сумма *',
-                hintText: 'Введите сумму платежа',
+                label: AppLocalizations.of(context)!.translate('chess_grid_pay_amount_req'),
+                hintText: AppLocalizations.of(context)!.translate('order_payments_amount_hint'),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
               ),
               const SizedBox(height: 12),
-              Text('Способ оплаты *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
+              Text(AppLocalizations.of(context)!.translate('chess_grid_pay_method_req'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
               const SizedBox(height: 6),
               _dropdown<String>(
                 colors: colors,
                 value: _method,
-                items: const [
-                  DropdownMenuItem(value: 'cash', child: Text('Наличные')),
-                  DropdownMenuItem(value: 'transfer', child: Text('Банковский перевод')),
-                  DropdownMenuItem(value: 'terminal', child: Text('Терминал')),
+                items: [
+                  DropdownMenuItem(value: 'cash', child: Text(AppLocalizations.of(context)!.translate('chess_grid_pay_method_cash'))),
+                  DropdownMenuItem(value: 'transfer', child: Text(AppLocalizations.of(context)!.translate('chess_grid_pay_method_transfer'))),
+                  DropdownMenuItem(value: 'terminal', child: Text(AppLocalizations.of(context)!.translate('chess_grid_pay_method_terminal'))),
                 ],
                 onChanged: (val) {
                   if (val != null) setState(() => _method = val);
@@ -493,17 +499,17 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
               const SizedBox(height: 12),
               CustomTextField(
                 controller: _commentController,
-                label: 'Комментарий',
-                hintText: 'Примечание к платежу',
+                label: AppLocalizations.of(context)!.translate('chess_grid_pay_comment'),
+                hintText: AppLocalizations.of(context)!.translate('order_payments_comment_hint'),
               ),
             ],
           ),
           const SizedBox(height: 14),
           _section(
             colors,
-            'Распределение платежа',
+            AppLocalizations.of(context)!.translate('chess_grid_pay_allocation_title'),
             [
-              Text('К чему относится *', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
+              Text(AppLocalizations.of(context)!.translate('chess_grid_pay_applies_to_req'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
               const SizedBox(height: 6),
               _dropdown<String>(
                 key: ValueKey('allocation-${_installmentData != null}-${_allocationValue(openLines)}'),
@@ -546,7 +552,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                     ),
                     child: _busy
                         ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: colors.buttonPrimaryBg))
-                        : Text('Сохранить', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, color: colors.buttonPrimaryBg)),
+                        : Text(AppLocalizations.of(context)!.translate('save'), style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700, color: colors.buttonPrimaryBg)),
                   ),
                 ),
               ),
@@ -563,7 +569,7 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
                     ),
                     child: _busy
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Text('Провести', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700)),
+                        : Text(AppLocalizations.of(context)!.translate('approve_document'), style: const TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w700)),
                   ),
                 ),
               ),
@@ -649,86 +655,13 @@ class _CreateOrderPaymentScreenState extends State<CreateOrderPaymentScreen> {
   }
 
   Widget _paymentFilesWidget(dynamic colors) {
-    final addIcon = ThemeData.estimateBrightnessForColor(colors.fieldBg) == Brightness.dark
-        ? 'assets/icons/files/add_for_dark.png'
-        : 'assets/icons/files/add.png';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Файлы', style: TextStyle(fontFamily: 'Gilroy', fontWeight: FontWeight.w600, fontSize: 13, color: colors.textPrimary)),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 100,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: _files.length + 1,
-            itemBuilder: (context, index) {
-              if (index == _files.length) {
-                return GestureDetector(
-                  onTap: _busy ? null : _pickPaymentFile,
-                  child: Container(
-                    width: 90,
-                    margin: const EdgeInsets.only(right: 10),
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: colors.fieldBg,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: colors.borderSubtle),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Image.asset(addIcon, width: 36, height: 36),
-                        const SizedBox(height: 6),
-                        Text('Добавить', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Gilroy', fontSize: 11, color: colors.textPrimary)),
-                      ],
-                    ),
-                  ),
-                );
-              }
-              final file = _files[index];
-              return Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: Stack(
-                  children: [
-                    Container(
-                      width: 90,
-                      decoration: BoxDecoration(
-                        color: colors.fieldBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: colors.borderSubtle),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.insert_drive_file_outlined, size: 34, color: colors.buttonPrimaryBg),
-                          const SizedBox(height: 4),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Gilroy', fontSize: 10, color: colors.textPrimary)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      top: 4,
-                      right: 4,
-                      child: GestureDetector(
-                        onTap: () => setState(() => _files.removeAt(index)),
-                        child: Container(
-                          decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                          padding: const EdgeInsets.all(2),
-                          child: const Icon(Icons.close, size: 14, color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
+    // Единый вид прикрепления файлов (как в «Новой задаче»)
+    return AttachFilesField(
+      label: AppLocalizations.of(context)!.translate('order_payments_files'),
+      files: _files,
+      enabled: !_busy,
+      onAdd: _pickPaymentFile,
+      onRemove: (index) => setState(() => _files.removeAt(index)),
     );
   }
 
