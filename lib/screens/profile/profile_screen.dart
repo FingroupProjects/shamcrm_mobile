@@ -40,11 +40,14 @@ import 'package:crm_task_manager/services/notification_cache.dart';
 import 'package:crm_task_manager/screens/deal/deal_cache.dart';
 import 'package:crm_task_manager/screens/lead/lead_cache.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
+import 'package:crm_task_manager/screens/profile/profile_widget/biometric.dart';
+import 'package:crm_task_manager/screens/profile/profile_widget/change_password_button.dart';
+import 'package:crm_task_manager/screens/profile/profile_widget/biometric_toggle.dart';
 import 'package:crm_task_manager/screens/profile/profile_widget/appearance_button_widget.dart';
 import 'package:crm_task_manager/screens/profile/profile_widget/edit_profile_button.dart';
 import 'package:crm_task_manager/screens/profile/languages/languages.dart';
-import 'package:crm_task_manager/screens/profile/other_settings_screen.dart';
-import 'package:crm_task_manager/screens/profile/profile_widget/profile_nav_button.dart';
+import 'package:crm_task_manager/screens/profile/profile_widget/profile_button_1c.dart';
+import 'package:crm_task_manager/screens/profile/profile_widget/switch_button.dart';
 import 'package:crm_task_manager/bloc/permission/permession_bloc.dart';
 import 'package:crm_task_manager/bloc/permission/permession_state.dart';
 import 'package:crm_task_manager/screens/profile/profile_widget/absence_button_widget.dart';
@@ -64,6 +67,7 @@ import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'dart:io' show Platform; // Добавляем импорт для проверки платформы
+import 'package:crm_task_manager/screens/profile/profile_widget/http_inspector_toggle.dart';
 import 'package:crm_task_manager/widgets/pin_adaptive_contrast.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -462,28 +466,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           selectedOrganization: _selectedOrganization,
                           onChanged: _onOrganizationChanged,
                         ),
-                        ProfileEdit(),
-                        LanguageButtonWidget(),
                         const AppearanceButtonWidget(),
+                        ProfileEdit(),
                         if (_canOpenAbsence)
                           const AbsenceButtonWidget(),
-                        ProfileNavButton(
-                          icon: Icons.tune_rounded,
-                          title: localizations.translate('other_settings_title'),
-                          subtitle:
-                              localizations.translate('other_settings_subtitle'),
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => OtherSettingsScreen(
-                                canImportContacts:
-                                    _hasPermissionToAddLeadAndSwitch,
-                                oneCOrganization:
-                                    _hasPermissionForOneC ? selectedOrg : null,
-                              ),
-                            ),
-                          ),
-                        ),
+                        LanguageButtonWidget(),
+                        PinChangeWidget(),
+                      const ChangePasswordButton(),
+                      if (_hasPermissionToAddLeadAndSwitch)
+                        ToggleFeatureButton(),
+                      BiometricToggleWidget(),
+                      const HttpInspectorToggleWidget(),
+                      if (_hasPermissionForOneC)
+                        UpdateWidget1C(organization: selectedOrg),
                       LogoutButtonWidget(),
                       const SizedBox(height: 20),
                       GestureDetector(

@@ -4169,5 +4169,11 @@
   "shake_ref_income_articles": "Daromad moddalari",
   "shake_ref_expense_articles": "Xarajat moddalari",
   "other_settings_title": "Boshqalar",
-  "other_settings_subtitle": "Silkitish, PIN-kod, parol, biometriya"
+  "other_settings_subtitle": "Silkitish, PIN-kod, parol, biometriya",
+  "global_search_title": "Qidiruv",
+  "global_search_open": "Qidiruvni ochish",
+  "global_search_empty_title": "Hech narsa topilmadi",
+  "global_search_type_lead": "Lid",
+  "global_search_type_deal": "Bitim",
+  "global_search_type_task": "Vazifa"
 }

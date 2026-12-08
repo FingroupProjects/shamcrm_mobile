@@ -4160,5 +4160,11 @@
   "shake_ref_income_articles": "Income articles",
   "shake_ref_expense_articles": "Expense articles",
   "other_settings_title": "Other",
-  "other_settings_subtitle": "Shake, PIN code, password, biometrics"
+  "other_settings_subtitle": "Shake, PIN code, password, biometrics",
+  "global_search_title": "Search",
+  "global_search_open": "Open search",
+  "global_search_empty_title": "Nothing found",
+  "global_search_type_lead": "Lead",
+  "global_search_type_deal": "Deal",
+  "global_search_type_task": "Task"
 }

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Раздел в настройках встряхивания. Порядок = порядок на экране.
 enum ShakeCategory {
+  search('global_search_title', Icons.search_rounded),
   dashboard('appbar_dashboard', Icons.space_dashboard_outlined),
   leads('appbar_leads', Icons.people_alt_outlined),
   deals('appbar_deals', Icons.handshake_outlined),
@@ -32,6 +33,9 @@ enum ShakeCategory {
 /// (те же, что приходят от виджета рабочего стола), кроме create_*.
 enum ShakeAction {
   none('none', null, 'shake_action_none', Icons.do_not_disturb_alt_outlined),
+
+  globalSearch('global_search', ShakeCategory.search,
+      'global_search_open', Icons.manage_search_rounded),
 
   openDashboard('dashboard', ShakeCategory.dashboard,
       'shake_action_open_section', Icons.open_in_new_rounded,

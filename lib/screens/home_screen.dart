@@ -41,6 +41,8 @@ import 'package:crm_task_manager/screens/dashboard/dashboard_screen.dart';
 import 'package:crm_task_manager/screens/deal/deal_screen.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_add_screen.dart';
 import 'package:crm_task_manager/screens/empty_screen.dart';
+// import 'package:crm_task_manager/screens/global_search/global_search_button.dart';
+import 'package:crm_task_manager/screens/global_search/global_search_screen.dart';
 import 'package:crm_task_manager/screens/no_access_screen.dart';
 import 'package:crm_task_manager/screens/lead/lead_screen.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_add_screen.dart';
@@ -143,8 +145,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // ✅ Устанавливаем callback'и для навигации от виджета
     _setupWidgetNavigationCallbacks();
 
-    ShakeActionService.instance.action.addListener(_syncShakeDetector);
-    unawaited(ShakeActionService.instance.load().then((_) => _syncShakeDetector()));
+    // Встряхивание отключено на релиз.
+    // ShakeActionService.instance.action.addListener(_syncShakeDetector);
+    // unawaited(ShakeActionService.instance.load().then((_) => _syncShakeDetector()));
 
     AppUpdateGate.setHomeVisible(true);
 
@@ -237,6 +240,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _isShakeActionRunning = true;
     unawaited(HapticFeedback.mediumImpact());
     try {
+      await _runQuickAction(action);
+    } finally {
+      _isShakeActionRunning = false;
+    }
+  }
+
+  Future<void> _openGlobalSearch() async {
+    if (_showProfileScreen) {
+      showCustomSnackBar(
+        context: context,
+        message:
+            AppLocalizations.of(context)!.translate('workday_start_first'),
+        isSuccess: false,
+      );
+      return;
+    }
+    final action = await Navigator.push<ShakeAction>(
+      context,
+      GlobalSearchScreen.route(),
+    );
+    if (action != null && mounted) {
+      await _runQuickAction(action);
+    }
+  }
+
+  /// Общий запуск быстрого действия: встряхивание и команды поиска.
+  Future<void> _runQuickAction(ShakeAction action) async {
+    try {
       final apiService = context.read<ApiService>();
       // Права могли смениться после выбора действия в настройках.
       final permissions = await apiService.getPermissions();
@@ -249,6 +280,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       switch (action) {
         case ShakeAction.none:
           return;
+        case ShakeAction.globalSearch:
+          await _openGlobalSearch();
         case ShakeAction.createLead:
           final statuses = await apiService.getLeadStatuses();
           await _pushCreateFromShake(
@@ -275,10 +308,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
       }
     } catch (e) {
-      debugPrint('HomeScreen: shake action $action failed: $e');
+      debugPrint('HomeScreen: quick action $action failed: $e');
       _showShakeUnavailable();
-    } finally {
-      _isShakeActionRunning = false;
     }
   }
 
@@ -307,6 +338,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case ShakeCategory.warehouse:
       case ShakeCategory.money:
         return hasTab<WarehouseAccountingScreen>();
+      case ShakeCategory.search:
       case ShakeCategory.references:
       case ShakeCategory.telephony:
         return true;
@@ -363,7 +395,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (state == AppLifecycleState.resumed) {
       LoggedDioClient.resetIfIdle();
-      _syncShakeDetector();
+      // Встряхивание отключено на релиз.
+      // _syncShakeDetector();
       // ✅ Когда приложение возобновляется, проверяем pending navigation
       // и убеждаемся, что callback установлен
       if (mounted) {
@@ -1617,6 +1650,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 : SizedBox(
                     // 24 сверху — мягкий переход, под ним сами кнопки.
                     // Карточки проезжают под этой зоной, жёсткой линии нет.
+                    // С поиском высота 118 вместо 84 (под таблетку «Поиск»).
                     height: 84 + MediaQuery.viewPaddingOf(context).bottom,
                     child: Stack(
                       fit: StackFit.expand,
@@ -1624,7 +1658,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         const _NavBarFade(),
                         Align(
                           alignment: Alignment.bottomCenter,
-                          child: ValueListenableBuilder<ChatUnreadCounts>(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                          // Поиск отключён на релиз.
+                          // if (_isInitialized && hasNavBarItems)
+                          //   GlobalSearchButton(onPressed: _openGlobalSearch),
+                          ValueListenableBuilder<ChatUnreadCounts>(
                       valueListenable: ChatUnreadCounterService.instance.counts,
                       builder: (context, chatCounts, _) {
                         final unreadCountsGroup1 = _navBarTitleKeysGroup1
@@ -1702,6 +1742,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         );
                       },
                     ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

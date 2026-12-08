@@ -4171,5 +4171,11 @@
   "shake_ref_income_articles": "Статьи дохода",
   "shake_ref_expense_articles": "Статьи расхода",
   "other_settings_title": "Другие",
-  "other_settings_subtitle": "Встряхивание, PIN-код, пароль, биометрия"
+  "other_settings_subtitle": "Встряхивание, PIN-код, пароль, биометрия",
+  "global_search_title": "Поиск",
+  "global_search_open": "Открыть поиск",
+  "global_search_empty_title": "Ничего не найдено",
+  "global_search_type_lead": "Лид",
+  "global_search_type_deal": "Сделка",
+  "global_search_type_task": "Задача"
 }
