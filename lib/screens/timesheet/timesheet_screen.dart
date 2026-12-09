@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/models/workday/timesheet_models.dart';
@@ -153,7 +154,7 @@ class _TimesheetScreenState extends State<TimesheetScreen> {
             ),
           ),
           Expanded(
-            child: RefreshIndicator(
+            child: FestiveRefreshIndicator(
               color: context.appColors.buttonPrimaryBg,
               onRefresh: () => _loadTimesheet(reset: true),
               child: _buildBody(),

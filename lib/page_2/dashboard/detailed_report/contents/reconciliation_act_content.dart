@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
@@ -61,7 +62,7 @@ class _ReconciliationActContentState extends State<ReconciliationActContent> {
     final reconciliationItems = data.result ?? [];
     final colors = context.appColors;
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _onRefresh,
       color: colors.textPrimary,
       child: ListView.separated(

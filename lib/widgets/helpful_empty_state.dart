@@ -1,3 +1,6 @@
+import 'package:crm_task_manager/core/festive/festive_decor.dart';
+import 'package:crm_task_manager/core/festive/festive.dart';
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/animation.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
@@ -68,7 +71,7 @@ class HelpfulEmptyState extends StatelessWidget {
     required Future<void> Function() onRefresh,
     required HelpfulEmptyState child,
   }) {
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: onRefresh,
       color: context.appColors.buttonPrimaryBg,
       backgroundColor: context.appColors.surfacePrimary,
@@ -98,18 +101,29 @@ class HelpfulEmptyState extends StatelessWidget {
          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                color: colors.surfaceAccent,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                size: 28,
-                color: colors.buttonPrimaryBg,
-              ),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceAccent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 28,
+                    color: colors.buttonPrimaryBg,
+                  ),
+                ),
+                if (Festive.enabled)
+                  const Positioned(
+                    right: -36,
+                    bottom: -4,
+                    child: Snowman(height: 50),
+                  ),
+              ],
             ),
             const SizedBox(height: 20),
             Text(

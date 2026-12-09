@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:animated_custom_dropdown/custom_dropdown.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/order_status/order_status_bloc.dart';
@@ -305,7 +306,7 @@ class _ChessDealDetailsScreenState extends State<ChessDealDetailsScreen> {
         ),
         body: _isLoading
             ? Center(child: CircularProgressIndicator(color: colors.buttonPrimaryBg))
-            : RefreshIndicator(
+            : FestiveRefreshIndicator(
                 onRefresh: _loadInitialData,
                 color: colors.buttonPrimaryBg,
                 child: SingleChildScrollView(

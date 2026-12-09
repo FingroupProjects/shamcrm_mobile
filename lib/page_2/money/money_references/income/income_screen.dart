@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/income/add/add_income_bloc.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
@@ -190,7 +191,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                             subtitleKey: 'empty_income_types_subtitle',
                           );
                   }
-                  return RefreshIndicator(
+                  return FestiveRefreshIndicator(
                     color: colors.buttonPrimaryBg,
                     backgroundColor: colors.surfacePrimary,
                     onRefresh: () async {

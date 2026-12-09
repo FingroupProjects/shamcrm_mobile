@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/openings/cash_register/cash_register_openings_bloc.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/openings/cash_register/cash_register_openings_event.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/openings/cash_register/cash_register_openings_state.dart';
@@ -61,7 +62,7 @@ class _CashRegisterContentState extends State<CashRegisterContent> {
     required bool hasReachedMax,
   }) {
     final colors = context.appColors;
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _onRefresh,
       color: colors.buttonPrimaryBg,
       child: ListView.separated(
@@ -127,7 +128,7 @@ class _CashRegisterContentState extends State<CashRegisterContent> {
     final localizations = AppLocalizations.of(context)!;
     final colors = context.appColors;
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -174,7 +175,7 @@ class _CashRegisterContentState extends State<CashRegisterContent> {
     final localizations = AppLocalizations.of(context)!;
     final colors = context.appColors;
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),

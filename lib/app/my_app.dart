@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:crm_task_manager/core/festive/new_year.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/api/service/storage/secure_storage_service.dart';
 import 'package:crm_task_manager/api/service/device/widget_service.dart';
@@ -13,6 +14,7 @@ import 'package:crm_task_manager/core/theme/background/app_background_overlay.da
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/screens/auth/auth_screen.dart';
 import 'package:crm_task_manager/screens/auth/login_screen.dart';
+import 'package:crm_task_manager/core/festive/festive.dart';
 import 'package:crm_task_manager/screens/auth/pin_screen.dart';
 import 'package:crm_task_manager/screens/auth/pin_setup_screen.dart';
 import 'package:crm_task_manager/screens/chats/chats_screen.dart';
@@ -207,6 +209,7 @@ class _MyAppState extends State<MyApp> {
                       imagePath: themeController.backgroundImagePath,
                       assetPath: themeController.backgroundAssetPath,
                     ),
+                    if (Festive.enabled) const FestiveHost(),
                     NativeInternetAwareWrapper(
                       child: ChatVoiceMiniPlayerHost(
                         child: child ?? const SizedBox.shrink(),

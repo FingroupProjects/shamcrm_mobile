@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/document/client_sale/bloc/client_sale_bloc.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
@@ -721,7 +722,7 @@ class _ClientSaleScreenState extends State<ClientSaleScreen> {
                       total: loadedState?.totalSum,
                     ),
                     Expanded(
-                      child: RefreshIndicator(
+                      child: FestiveRefreshIndicator(
                   color: const Color(0xff1E2E52),
                   backgroundColor: Colors.white,
                   onRefresh: _onRefresh,

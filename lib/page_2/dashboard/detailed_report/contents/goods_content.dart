@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -75,7 +76,7 @@ class _GoodsContentState extends State<GoodsContent> {
   Widget _buildGoodsList(List<DashboardGoods> goods, bool hasReachedMax) {
     final colors = context.appColors;
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _onRefresh,
       color: colors.textPrimary,
       child: ListView.separated(
@@ -126,7 +127,7 @@ class _GoodsContentState extends State<GoodsContent> {
     final colors = context.appColors;
     final textStyles = context.appTextStyles;
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -186,7 +187,7 @@ class _GoodsContentState extends State<GoodsContent> {
     final colors = context.appColors;
     final textStyles = context.appTextStyles;
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),

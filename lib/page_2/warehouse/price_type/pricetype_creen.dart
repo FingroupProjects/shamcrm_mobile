@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/document/price_type/bloc/price_type_bloc.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/document/price_type/bloc/price_type_event.dart';
@@ -172,7 +173,7 @@ class _PriceTypeScreenState extends State<PriceTypeScreen> {
                       );
               }
 
-              return RefreshIndicator(
+              return FestiveRefreshIndicator(
                 color: colors.buttonPrimaryBg,
                 backgroundColor: colors.backgroundPrimary,
                 onRefresh: () {

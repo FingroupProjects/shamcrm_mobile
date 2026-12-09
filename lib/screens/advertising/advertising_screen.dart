@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/sales_funnel/sales_funnel_bloc.dart';
 import 'package:crm_task_manager/bloc/sales_funnel/sales_funnel_event.dart';
@@ -841,7 +842,7 @@ class _AdvertisingScreenState extends State<AdvertisingScreen> {
                 ],
                 const SizedBox(height: 8),
                 Expanded(
-                  child: RefreshIndicator(
+                  child: FestiveRefreshIndicator(
                     color: colors.buttonPrimaryBg,
                     onRefresh: () async {
                       await _loadData();

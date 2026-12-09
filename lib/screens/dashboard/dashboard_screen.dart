@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:crm_task_manager/utils/nav_list_padding.dart';
@@ -759,7 +760,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               showStatistics: userRoles.contains('admin'),
                               showInitialLoader: false,
                             )
-                          : RefreshIndicator(
+                          : FestiveRefreshIndicator(
                               color: const Color(0xff1E2E52),
                               backgroundColor: context.appColors.surfacePrimary,
                               onRefresh: _onRefresh,

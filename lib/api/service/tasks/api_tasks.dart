@@ -456,7 +456,7 @@ extension ApiTasksX on ApiService {
     });
 
     if (response.statusCode == 200) {
-      ////debugPrint('Статус задачи успешно обновлен');
+      unawaited(Celebration.taskStatusChanged(this, statusId));
     } else if (response.statusCode == 422) {
       // ПАРСИМ JSON ОТВЕТ ОТ СЕРВЕРА
       final jsonResponse = json.decode(response.body);
@@ -1314,6 +1314,7 @@ extension ApiTasksX on ApiService {
     });
 
     if (response.statusCode == 200 || response.statusCode == 201) {
+      Celebration.confetti();
       return {'success': true, 'message': 'Задача успешно завершена'};
     } else if (response.statusCode == 422) {
       try {

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:crm_task_manager/core/festive/festive_decor.dart';
+import 'package:crm_task_manager/core/festive/festive.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/api/service/firebase/firebase_api.dart';
 import 'package:crm_task_manager/api/service/device/widget_service.dart';
@@ -1802,6 +1804,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       fit: StackFit.expand,
                       children: [
                         const _NavBarFade(),
+                        if (Festive.enabled)
+                          Align(
+                            alignment: Alignment.bottomCenter,
+                            child: SnowDrift(
+                              height: MediaQuery.viewPaddingOf(context).bottom > 0
+                                  ? MediaQuery.viewPaddingOf(context).bottom * 0.8
+                                  : 12,
+                            ),
+                          ),
                         Align(
                           alignment: Alignment.bottomCenter,
                           child: Column(

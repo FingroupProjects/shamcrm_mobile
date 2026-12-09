@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/models/lead/lead_sms_model.dart';
 import 'package:crm_task_manager/models/event/notice_sms_sample_model.dart';
@@ -576,7 +577,7 @@ class _LeadSmsModalState extends State<LeadSmsModal> {
       );
     }
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _loadMessages,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),

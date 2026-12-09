@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/employee_bloc/employee_bloc.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/employee_bloc/employee_event.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/employee_bloc/employee_state.dart';
@@ -127,7 +128,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> {
                     );
             }
 
-            return RefreshIndicator(
+            return FestiveRefreshIndicator(
               color: colors.buttonPrimaryBg,
               backgroundColor: colors.backgroundPrimary,
               onRefresh: () async {

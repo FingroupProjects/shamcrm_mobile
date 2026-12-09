@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/my-task/my-task_bloc.dart';
 import 'package:crm_task_manager/bloc/my-task/my-task_event.dart';
@@ -123,7 +124,7 @@ class _MyTaskColumnState extends State<MyTaskColumn> {
                 }
               });
 
-              return RefreshIndicator(
+              return FestiveRefreshIndicator(
                 color: colors.buttonPrimaryBg,
                 backgroundColor: Colors.transparent,
                 onRefresh: _onRefresh,

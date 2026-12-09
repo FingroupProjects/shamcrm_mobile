@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/screens/lead/lead_cache.dart';
 import 'package:crm_task_manager/models/lead/lead_model.dart';
 import 'package:flutter/material.dart';
@@ -238,7 +239,7 @@ class _LeadColumnState extends State<LeadColumn> {
     debugPrint('LeadColumn: Building for statusId: ${widget.statusId}');
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: RefreshIndicator(
+      body: FestiveRefreshIndicator(
         onRefresh: _onRefresh,
         color: colors.buttonPrimaryBg,
         backgroundColor: colors.surfacePrimary,

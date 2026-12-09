@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:crm_task_manager/core/festive/festive.dart';
+import 'package:crm_task_manager/core/festive/new_year.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_overlay.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_preset.dart';
@@ -432,6 +434,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (Festive.enabled) const NewYearCountdownCard(),
               BlocBuilder<OrganizationBloc, OrganizationState>(
                 builder: (context, state) {
                   if (state is OrganizationLoading) {

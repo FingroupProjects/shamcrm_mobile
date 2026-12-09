@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 
 import 'package:animated_custom_dropdown/custom_dropdown.dart';
@@ -821,7 +822,7 @@ class _FastIncomingScreenState extends State<FastIncomingScreen> {
                     ),
                   ),
                   Expanded(
-                    child: RefreshIndicator(
+                    child: FestiveRefreshIndicator(
                       color: colors.textPrimary,
                       backgroundColor: colors.surfacePrimary,
                       onRefresh: _handlePullRefresh,

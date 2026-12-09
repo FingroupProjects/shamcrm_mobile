@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 // import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:crm_task_manager/core/festive/festive.dart';
+import 'package:crm_task_manager/core/festive/festive_decor.dart';
+import 'package:crm_task_manager/core/festive/santa_hat.dart';
 import 'package:crm_task_manager/app/analytics/clarity_host.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/api/service/firebase/firebase_api.dart';
@@ -860,6 +863,13 @@ class _PinScreenState extends State<PinScreen> with TickerProviderStateMixin {
       body: Stack(
         fit: StackFit.expand,
         children: [
+          if (Festive.enabled)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top,
+              left: 0,
+              right: 0,
+              child: const FestiveGarland(),
+            ),
           // Parent MaterialApp already draws the wallpaper; keep PIN chrome
           // transparent so the solid blue scaffold never flashes underneath.
           SafeArea(
@@ -878,15 +888,28 @@ class _PinScreenState extends State<PinScreen> with TickerProviderStateMixin {
                         child: SizedBox(
                           width: 150,
                           height: 150,
-                          child: headerOnDarkBackground
-                              ? ColorFiltered(
-                                  colorFilter: const ColorFilter.mode(
-                                    Colors.white,
-                                    BlendMode.srcIn,
-                                  ),
-                                  child: pinLogo,
-                                )
-                              : pinLogo,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned.fill(
+                                child: headerOnDarkBackground
+                                    ? ColorFiltered(
+                                        colorFilter: const ColorFilter.mode(
+                                          Colors.white,
+                                          BlendMode.srcIn,
+                                        ),
+                                        child: pinLogo,
+                                      )
+                                    : pinLogo,
+                              ),
+                              if (Festive.enabled)
+                                const Positioned(
+                                  top: -6,
+                                  right: 4,
+                                  child: SantaHat(width: 68, angle: 0.28),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 20),

@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/dashboard/goods_expiration/sales_dashboard_goods_expiration_bloc.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/models/page_2/dashboard/goods_expiration_report.dart';
@@ -119,7 +120,7 @@ class _ItemsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: onRefresh,
       color: context.appColors.textPrimary,
       child: ListView.separated(
@@ -158,7 +159,7 @@ class _EmptyOrError extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final colors = context.appColors;
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),

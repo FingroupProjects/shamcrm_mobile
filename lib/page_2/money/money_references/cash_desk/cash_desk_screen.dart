@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/cash_desk/add/add_cash_desk_bloc.dart';
 import 'package:crm_task_manager/bloc/cash_desk/edit/edit_cash_desk_bloc.dart';
@@ -184,7 +185,7 @@ class _CashDeskScreenState extends State<CashDeskScreen> {
                           );
                   }
 
-                  return RefreshIndicator(
+                  return FestiveRefreshIndicator(
                     color: colors.buttonPrimaryBg,
                     backgroundColor: colors.surfacePrimary,
                     onRefresh: () async {

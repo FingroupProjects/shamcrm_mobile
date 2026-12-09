@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -58,7 +59,7 @@ class _ClientContentState extends State<ClientContent> {
     required bool hasReachedMax,
   }) {
     final colors = context.appColors;
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _onRefresh,
       color: colors.buttonPrimaryBg,
       child: ListView.separated(
@@ -121,7 +122,7 @@ class _ClientContentState extends State<ClientContent> {
     final localizations = AppLocalizations.of(context)!;
     final colors = context.appColors;
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -178,7 +179,7 @@ class _ClientContentState extends State<ClientContent> {
     final localizations = AppLocalizations.of(context)!;
     final colors = context.appColors;
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),

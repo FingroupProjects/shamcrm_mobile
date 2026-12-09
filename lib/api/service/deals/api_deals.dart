@@ -851,6 +851,7 @@ extension ApiDealsX on ApiService {
         if (kDebugMode) {
           debugPrint('✅ Статусы успешно обновлены (multi-select)');
         }
+        unawaited(Celebration.dealStatusChanged(this, statusIds));
       } else if (response.statusCode == 422) {
         final responseData = jsonDecode(response.body);
         final errorMessage = (responseData is Map<String, dynamic>
@@ -917,6 +918,7 @@ extension ApiDealsX on ApiService {
         if (kDebugMode) {
           debugPrint('✅ Статус успешно обновлён (single-select)');
         }
+        unawaited(Celebration.dealStatusChanged(this, [toStatusId]));
       } else if (response.statusCode == 422) {
         final responseData = jsonDecode(response.body);
         final errorMessage = (responseData is Map<String, dynamic>

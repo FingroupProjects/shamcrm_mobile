@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_overlay.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_preset.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
@@ -346,7 +347,7 @@ class _ChessGridScreenState extends State<ChessGridScreen> {
                                       ),
                                      ),
                                     )
-                                  : RefreshIndicator(
+                                  : FestiveRefreshIndicator(
                                       onRefresh: () => _controller.loadDataFromApi(showLoading: false),
                                       color: colors.buttonPrimaryBg,
                                       child: ListView.builder(

@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/document/write_off/write_off_bloc.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
@@ -690,7 +691,7 @@ class _WriteOffScreenState extends State<WriteOffScreen> {
                         );
                 }
 
-                return RefreshIndicator(
+                return FestiveRefreshIndicator(
                   color: colors.buttonPrimaryBg,
                   backgroundColor: colors.surfacePrimary,
                   onRefresh: _onRefresh,

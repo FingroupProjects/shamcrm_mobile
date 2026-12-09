@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:convert';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -988,7 +989,7 @@ class _EventScreenState extends State<EventScreen>
                       if (!_isSearching && _showCustomTabBar)
                         _buildCustomTabBar(),
                       Expanded(
-                        child: RefreshIndicator(
+                        child: FestiveRefreshIndicator(
                           color: Color(0xff1E2E52),
                           backgroundColor: Colors.white,
                           onRefresh: () => _onRefresh(),

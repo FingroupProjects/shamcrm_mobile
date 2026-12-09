@@ -130,7 +130,7 @@ extension _SipContactsViewsExtension on _SipScreenState {
           }).toList(growable: false);
     final activeTab = _resolvedContactsTabSource();
     final contactIndexLetters = _contactIndexLetters(filtered);
-    final refreshTrigger = RefreshIndicator(
+    final refreshTrigger = FestiveRefreshIndicator(
       onRefresh: _refreshContactsView,
       color: _TelephonyVisualColors.blue,
       backgroundColor: colors.surfaceElevated,

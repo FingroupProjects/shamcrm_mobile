@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/bloc/sales_plan/sales_plan_leaderboard_bloc.dart';
 import 'package:crm_task_manager/bloc/sales_plan/sales_plan_leaderboard_event.dart';
 import 'package:crm_task_manager/bloc/sales_plan/sales_plan_leaderboard_state.dart';
@@ -101,7 +102,7 @@ class _SalesPlanLeaderboardScreenState
                         style: TextStyle(color: colors.textSecondary)),
                   );
                 }
-                return RefreshIndicator(
+                return FestiveRefreshIndicator(
                   onRefresh: () async {
                     context.read<SalesPlanLeaderboardBloc>().add(
                           FetchSalesPlanLeaderboard(periodType: _periodType),

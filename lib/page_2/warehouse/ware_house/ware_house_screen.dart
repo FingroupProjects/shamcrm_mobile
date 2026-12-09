@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/document/storage/bloc/storage_bloc.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/document/storage/bloc/storage_event.dart';
@@ -177,7 +178,7 @@ class _WareHouseScreenState extends State<WareHouseScreen> {
                     );
             }
 
-            return RefreshIndicator(
+            return FestiveRefreshIndicator(
               color: const Color(0xff1E2E52),
               backgroundColor: Colors.white,
               onRefresh: () async {

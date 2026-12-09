@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/sales_plan/sales_plan_bloc.dart';
 import 'package:crm_task_manager/bloc/sales_plan/sales_plan_detail_bloc.dart';
@@ -165,7 +166,7 @@ class _SalesPlanDetailScreenState extends State<SalesPlanDetailScreen> {
           final plan = loaded.plan;
           final accent = SalesPlanColors.forecast(context, plan);
 
-          return RefreshIndicator(
+          return FestiveRefreshIndicator(
             onRefresh: () async {
               context
                   .read<SalesPlanDetailBloc>()

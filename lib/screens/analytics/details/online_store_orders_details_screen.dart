@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/filter/lead/multi_manager_list.dart';
@@ -374,7 +375,7 @@ class _OnlineStoreOrdersDetailsScreenState
       );
     }
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       color: _accent,
       backgroundColor: colors.surfacePrimary,
       onRefresh: _loadData,

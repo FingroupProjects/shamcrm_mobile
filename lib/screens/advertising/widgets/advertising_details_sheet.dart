@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/custom_card_tasks_tabBar.dart';
@@ -205,7 +206,7 @@ class _AdvertisingDetailsSheetState extends State<AdvertisingDetailsSheet> {
 
               // Content Body
               Expanded(
-                child: RefreshIndicator(
+                child: FestiveRefreshIndicator(
                   onRefresh: () async {
                     if (widget.crmCampaignId != null) {
                       _loadLeads();

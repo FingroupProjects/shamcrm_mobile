@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/widgets/document_viewer_screen.dart';
 import 'package:crm_task_manager/widgets/add_file_tile.dart';
 import 'package:crm_task_manager/screens/chess_grid/controllers/chess_grid_controller.dart';
@@ -215,7 +216,7 @@ class _ChessPaymentsViewState extends State<ChessPaymentsView> {
       if (saved == true) _load();
     }
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: _load,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),

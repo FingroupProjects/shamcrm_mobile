@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -946,7 +947,7 @@ class _RmkScreenState extends State<RmkScreen> {
                     ),
                   ),
                   Expanded(
-                    child: RefreshIndicator(
+                    child: FestiveRefreshIndicator(
                       color: colors.textPrimary,
                       backgroundColor: colors.surfacePrimary,
                       onRefresh: _handlePullRefresh,

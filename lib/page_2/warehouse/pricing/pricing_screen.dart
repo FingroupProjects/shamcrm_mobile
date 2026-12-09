@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield_wh.dart';
@@ -119,7 +120,7 @@ class _PricingScreenState extends State<PricingScreen> {
           final documents = snapshot.data ?? const [];
           if (documents.isEmpty)
             return const Center(child: Text('Документы цен пока не созданы'));
-          return RefreshIndicator(
+          return FestiveRefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView.separated(
               padding: const EdgeInsets.all(16),

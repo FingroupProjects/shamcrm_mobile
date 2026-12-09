@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 
 import 'package:animated_custom_dropdown/custom_dropdown.dart';
@@ -584,7 +585,7 @@ class _RefusalReasonsDetailsScreenState
                     Expanded(
                       child: _items.isEmpty
                           ? _buildEmpty(colors)
-                          : RefreshIndicator(
+                          : FestiveRefreshIndicator(
                               color: colors.buttonPrimaryBg,
                               onRefresh: () => _loadData(reset: true),
                               child: SingleChildScrollView(

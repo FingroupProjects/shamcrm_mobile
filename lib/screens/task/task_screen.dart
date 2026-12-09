@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -1616,7 +1617,7 @@ class _TaskScreenState extends State<TaskScreen> with TickerProviderStateMixin {
       );
     }
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: () => _onRefresh(currentStatusId),
       color: context.appColors.buttonPrimaryBg,
       backgroundColor: context.appColors.surfacePrimary,
@@ -1741,7 +1742,7 @@ class _TaskScreenState extends State<TaskScreen> with TickerProviderStateMixin {
               );
             }
 
-            return RefreshIndicator(
+            return FestiveRefreshIndicator(
               onRefresh: () => _onRefresh(currentStatusId),
               color: context.appColors.buttonPrimaryBg,
               backgroundColor: context.appColors.surfacePrimary,

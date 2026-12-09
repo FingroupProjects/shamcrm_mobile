@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -920,7 +921,7 @@ class _OrderScreenState extends State<OrderScreen>
                             ),
                           );
                         }
-                        return RefreshIndicator(
+                        return FestiveRefreshIndicator(
                           color: colors.iconPrimary,
                           backgroundColor: colors.surfacePrimary,
                           onRefresh: () {

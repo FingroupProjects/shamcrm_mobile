@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/animation.dart';
@@ -177,7 +178,7 @@ class _MeasureUnitsScreenState extends State<MeasureUnitsScreen> {
                 return _measureUnitsEmpty(localizations!);
               }
 
-              return RefreshIndicator(
+              return FestiveRefreshIndicator(
                 color: colors.buttonPrimaryBg,
                 backgroundColor: colors.backgroundPrimary,
                 onRefresh: () async {

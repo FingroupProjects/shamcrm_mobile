@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -468,7 +469,7 @@ class _OrderPaymentsScreenState extends State<OrderPaymentsScreen> {
                                           subtitle: AppLocalizations.of(context)!.translate('order_payments_empty_subtitle'),
                                         ),
                                 )
-                              : RefreshIndicator(
+                              : FestiveRefreshIndicator(
                                   color: colors.buttonPrimaryBg,
                                   backgroundColor: colors.surfaceElevated,
                                   onRefresh: _onRefresh,

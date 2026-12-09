@@ -155,7 +155,7 @@ class _SipCallHistoryScreenState extends State<_SipCallHistoryScreen> {
                       ),
                     ),
                   )
-                : RefreshIndicator(
+                : FestiveRefreshIndicator(
                     onRefresh: () => _loadHistory(reset: true),
                     color: _TelephonyVisualColors.blue,
                     backgroundColor: colors.surfaceElevated,

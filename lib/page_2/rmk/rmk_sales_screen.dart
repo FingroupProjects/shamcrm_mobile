@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/animation.dart';
@@ -218,7 +219,7 @@ class _RmkSalesScreenState extends State<RmkSalesScreen> {
                       titleKey: 'empty_rmk_sales_title',
                       subtitleKey: 'empty_rmk_sales_subtitle',
                     ))
-              : RefreshIndicator(
+              : FestiveRefreshIndicator(
                   color: colors.buttonPrimaryBg,
                   backgroundColor: colors.surfacePrimary,
                   onRefresh: _onRefresh,

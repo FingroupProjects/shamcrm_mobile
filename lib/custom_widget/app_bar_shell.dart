@@ -1,3 +1,6 @@
+import 'package:crm_task_manager/core/festive/festive.dart';
+import 'package:crm_task_manager/core/festive/festive_capsule_painter.dart';
+import 'package:crm_task_manager/core/festive/festive_clock.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:flutter/material.dart';
 
@@ -46,7 +49,7 @@ class AppBarShell extends StatelessWidget {
     Color? borderColor,
     Color? shadowColor,
   }) {
-    return Container(
+    final box = Container(
       width: width,
       height: height,
       padding: padding,
@@ -75,6 +78,17 @@ class AppBarShell extends StatelessWidget {
         ],
       ),
       child: child,
+    );
+    if (!Festive.enabled) return box;
+    // Мерцает только широкая капсула с гирляндой; круглые кнопки статичны.
+    final twinkle = width == null && !MediaQuery.disableAnimationsOf(context);
+    return CustomPaint(
+      foregroundPainter: FestiveCapsulePainter(
+        radius: radius,
+        isDark: Theme.of(context).brightness == Brightness.dark,
+        clock: twinkle ? FestiveClock.instance : null,
+      ),
+      child: twinkle ? RepaintBoundary(child: box) : box,
     );
   }
 }

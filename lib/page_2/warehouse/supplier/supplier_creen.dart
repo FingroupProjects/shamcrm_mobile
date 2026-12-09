@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/supplier_bloc/supplier_bloc.dart';
 import 'package:crm_task_manager/bloc/page_2_BLOC/supplier_bloc/supplier_event.dart';
@@ -180,7 +181,7 @@ class _SupplierCreenState extends State<SupplierCreen> {
                       );
               }
 
-              return RefreshIndicator(
+              return FestiveRefreshIndicator(
                 color: colors.buttonPrimaryBg,
                 backgroundColor: colors.backgroundPrimary,
                 onRefresh: () {

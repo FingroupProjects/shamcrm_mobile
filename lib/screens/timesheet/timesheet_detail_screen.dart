@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_overlay.dart';
 import 'package:crm_task_manager/core/theme/background/app_background_preset.dart';
@@ -145,7 +146,7 @@ class _TimesheetDetailScreenState extends State<TimesheetDetailScreen> {
             child: AppBackgroundOverlay(preset: AppBackgroundPreset.aurora),
           ),
           Positioned.fill(
-            child: RefreshIndicator(
+            child: FestiveRefreshIndicator(
               color: context.appColors.buttonPrimaryBg,
               onRefresh: _load,
               child: _buildBody(),

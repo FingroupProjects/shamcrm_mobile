@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -553,7 +554,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               );
             } else if (state is NotificationError) {
               debugPrint("❌ [BUILD] Ошибка: ${state.message}");
-              return RefreshIndicator(
+              return FestiveRefreshIndicator(
                 color: colors.buttonPrimaryBg,
                 backgroundColor: colors.surfacePrimary,
                 onRefresh: _onRefresh,
@@ -598,7 +599,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
               );
             } else if (state is NotificationDeleted) {
-              return RefreshIndicator(
+              return FestiveRefreshIndicator(
                 color: colors.buttonPrimaryBg,
                 backgroundColor: colors.surfacePrimary,
                 onRefresh: _onRefresh,
@@ -622,7 +623,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   "✅ [BUILD] Уведомлений: ${notifications.length}, все загружено: $isAllLoaded");
 
               final entries = _groupNotifications(notifications);
-              return RefreshIndicator(
+              return FestiveRefreshIndicator(
                 color: colors.buttonPrimaryBg,
                 backgroundColor: colors.surfacePrimary,
                 onRefresh: _onRefresh,

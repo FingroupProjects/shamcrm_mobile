@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -1665,7 +1666,7 @@ class _LeadScreenState extends State<LeadScreen> with TickerProviderStateMixin {
       );
     }
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: () => _onRefresh(currentStatusId),
       color: context.appColors.buttonPrimaryBg,
       backgroundColor: context.appColors.surfacePrimary,
@@ -1777,7 +1778,7 @@ class _LeadScreenState extends State<LeadScreen> with TickerProviderStateMixin {
               );
             }
 
-            return RefreshIndicator(
+            return FestiveRefreshIndicator(
               onRefresh: () => _onRefresh(currentStatusId),
               color: context.appColors.buttonPrimaryBg,
               backgroundColor: context.appColors.surfacePrimary,
@@ -2451,7 +2452,7 @@ class _LeadScreenState extends State<LeadScreen> with TickerProviderStateMixin {
             physics: const AlwaysScrollableScrollPhysics(),
             children: _tabTitles.map((status) {
               //print('LeadScreen: Building TabBarView child for status: ${status['title']}');
-              return RefreshIndicator(
+              return FestiveRefreshIndicator(
                 onRefresh: () => _onRefresh(status['id']),
                 color: context.appColors.buttonPrimaryBg,
                 backgroundColor: context.appColors.surfacePrimary,

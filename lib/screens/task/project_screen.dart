@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -476,7 +477,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                 ? const Center(child: PlayStoreImageLoading(size: 80))
                 : !_canRead
                     ? Center(child: Text(_t('no_project_access')))
-                    : RefreshIndicator(
+                    : FestiveRefreshIndicator(
                         onRefresh: () => _loadProjects(refresh: true),
                         child: _projects.isEmpty
                             ? ListView(

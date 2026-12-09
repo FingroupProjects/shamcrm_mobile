@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/custom_app_bar_page_2.dart';
@@ -439,7 +440,7 @@ class _MoneyIncomeScreenState extends State<MoneyIncomeScreen> {
                   children: [
                     if (showTotal) pinnedTotal(),
                     Expanded(
-                      child: RefreshIndicator(
+                      child: FestiveRefreshIndicator(
                   color: colors.buttonPrimaryBg,
                   backgroundColor: colors.surfacePrimary,
                   onRefresh: _onRefresh,

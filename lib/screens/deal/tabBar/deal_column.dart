@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/deal/deal_bloc.dart';
 import 'package:crm_task_manager/bloc/deal/deal_event.dart';
@@ -365,7 +366,7 @@ class _DealColumnState extends State<DealColumn> {
         deals.isNotEmpty;
 
     if (deals.isNotEmpty) {
-      return RefreshIndicator(
+      return FestiveRefreshIndicator(
         color: colors.buttonPrimaryBg,
         backgroundColor: colors.surfacePrimary,
         onRefresh: _onRefresh,

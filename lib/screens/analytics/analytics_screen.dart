@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:convert';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
@@ -1244,7 +1245,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final cardSpacing = isTablet ? 20.0 : (isSmallPhone ? 12.0 : 16.0);
     final chartSpacing = isTablet ? 20.0 : (isSmallPhone ? 12.0 : 16.0);
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       color: context.appColors.buttonPrimaryBg,
       backgroundColor: context.appColors.surfacePrimary,
       onRefresh: () => _refreshData(reloadCharts: true),

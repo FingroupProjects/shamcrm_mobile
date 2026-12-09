@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/bloc/manager_list/manager_bloc.dart';
 import 'package:crm_task_manager/bloc/sales_plan/sales_plan_bloc.dart';
@@ -275,7 +276,7 @@ class _SalesPlanningScreenState extends State<SalesPlanningScreen> {
                     state is SalesPlanLoaded && state.isLoadingMore;
 
                 if (plans.isEmpty) {
-                  return RefreshIndicator(
+                  return FestiveRefreshIndicator(
                     onRefresh: () async {
                       context
                           .read<SalesPlanBloc>()
@@ -296,7 +297,7 @@ class _SalesPlanningScreenState extends State<SalesPlanningScreen> {
                   );
                 }
 
-                return RefreshIndicator(
+                return FestiveRefreshIndicator(
                   onRefresh: () async {
                     context
                         .read<SalesPlanBloc>()

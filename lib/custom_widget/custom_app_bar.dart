@@ -23,6 +23,8 @@ import 'package:crm_task_manager/page_2/call_center/call_center_screen.dart';
 import 'package:crm_task_manager/screens/event/event_screen.dart';
 import 'package:crm_task_manager/screens/absence/absence_screen.dart';
 import 'package:crm_task_manager/screens/lead/masterclass_qr_scanner_screen.dart';
+import 'package:crm_task_manager/core/festive/festive.dart';
+import 'package:crm_task_manager/core/festive/santa_hat.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/screens/sales_planning/sales_planning_screen.dart';
 import 'package:crm_task_manager/screens/sip/sip_screen.dart';
@@ -958,18 +960,35 @@ class _CustomAppBarState extends State<CustomAppBar>
         : inactiveIconColor;
     final alertColor = context.appColors.error;
 
+    final avatarOrb = AppBarShell.capsule(
+      context,
+      width: AppBarShell.orbSize,
+      padding: EdgeInsets.zero,
+      child: widget.leading ??
+          IconButton(
+            padding: EdgeInsets.zero,
+            icon: _buildAvatarImage(_userImage),
+            onPressed: widget.onClickProfileAvatar,
+          ),
+    );
+
     return AppBarShell(
-        leading: AppBarShell.capsule(
-          context,
-          width: AppBarShell.orbSize,
-          padding: EdgeInsets.zero,
-          child: widget.leading ??
-              IconButton(
-                padding: EdgeInsets.zero,
-                icon: _buildAvatarImage(_userImage),
-                onPressed: widget.onClickProfileAvatar,
-              ),
-        ),
+        leading: Festive.enabled && widget.leading == null
+            ? Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  avatarOrb,
+                  Positioned(
+                    left: -7,
+                    top: -15,
+                    child: SantaHat(
+                      width: 32,
+                      onTap: widget.onClickProfileAvatar,
+                    ),
+                  ),
+                ],
+              )
+            : avatarOrb,
         center: AppBarShell.capsule(
           context,
           child: !_isSearching

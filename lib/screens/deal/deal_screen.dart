@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -1663,7 +1664,7 @@ class _DealScreenState extends State<DealScreen> with TickerProviderStateMixin {
       );
     }
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: () => _onRefresh(currentStatusId),
       color: context.appColors.buttonPrimaryBg,
       backgroundColor: context.appColors.surfacePrimary,
@@ -1777,7 +1778,7 @@ class _DealScreenState extends State<DealScreen> with TickerProviderStateMixin {
               );
             }
 
-            return RefreshIndicator(
+            return FestiveRefreshIndicator(
               onRefresh: () => _onRefresh(currentStatusId),
               color: context.appColors.buttonPrimaryBg,
               backgroundColor: context.appColors.surfacePrimary,
@@ -2528,7 +2529,7 @@ class _DealScreenState extends State<DealScreen> with TickerProviderStateMixin {
             controller: _tabController,
             physics: const AlwaysScrollableScrollPhysics(),
             children: _tabTitles.map((status) {
-              return RefreshIndicator(
+              return FestiveRefreshIndicator(
                 onRefresh: () => _onRefresh(status['id']),
                 color: context.appColors.buttonPrimaryBg,
                 backgroundColor: context.appColors.surfacePrimary,

@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/models/page_2/dashboard/cash_balance_model.dart';
@@ -228,7 +229,7 @@ class _CashRegisterDetailsScreenState extends State<CashRegisterDetailsScreen> {
       );
     }
 
-    return RefreshIndicator(
+    return FestiveRefreshIndicator(
       onRefresh: () => _loadDetails(),
       color: colors.textPrimary,
       child: CustomScrollView(

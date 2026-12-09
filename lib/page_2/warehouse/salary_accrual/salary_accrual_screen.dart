@@ -1,3 +1,4 @@
+import 'package:crm_task_manager/core/festive/festive_refresh_indicator.dart';
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/app_bar_selection_mode.dart';
@@ -288,7 +289,7 @@ class _SalaryAccrualScreenState extends State<SalaryAccrualScreen> {
           Expanded(
             child: _loading
                 ? HelpfulEmptyState.loading()
-                : RefreshIndicator(
+                : FestiveRefreshIndicator(
                     onRefresh: _reload,
                     child: documents.isEmpty
                         ? ListView(
