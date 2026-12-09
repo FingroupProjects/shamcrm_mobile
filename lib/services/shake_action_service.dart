@@ -20,7 +20,9 @@ enum ShakeCategory {
   warehouse('warehouse_accounting', Icons.inventory_2_outlined),
   money('shake_category_money', Icons.account_balance_wallet_outlined),
   references('references', Icons.menu_book_outlined),
-  telephony('shake_category_telephony', Icons.phone_in_talk_outlined);
+  telephony('shake_category_telephony', Icons.phone_in_talk_outlined),
+  // Только для поиска: встряхивать телефон ради настроек незачем.
+  settings('settings', Icons.settings_outlined);
 
   const ShakeCategory(this.titleKey, this.icon);
 
@@ -47,6 +49,9 @@ enum ShakeAction {
   createLead('create_lead', ShakeCategory.leads, 'shake_action_create_lead',
       Icons.person_add_alt_1_outlined,
       anyOf: ['lead.create']),
+  createNotice('create_notice', ShakeCategory.leads, 'quick_create_notice',
+      Icons.sticky_note_2_outlined,
+      anyOf: ['notice.create']),
 
   openDeals('deals', ShakeCategory.deals, 'shake_action_open_section',
       Icons.open_in_new_rounded,
@@ -69,10 +74,16 @@ enum ShakeAction {
   openChessGrid('chess_grid', ShakeCategory.chessGrid,
       'shake_action_open_section', Icons.open_in_new_rounded,
       anyOf: ChessGridAccess.modulePermissionKeys),
+  createChessDeal('create_chess_deal', ShakeCategory.chessGrid,
+      'quick_create_chess_deal', Icons.add_home_work_outlined,
+      anyOf: ['order.create']),
 
   openOrders('orders', ShakeCategory.orders, 'shake_action_open_section',
       Icons.open_in_new_rounded,
       prefix: 'order.'),
+  createOrder('create_order', ShakeCategory.orders, 'quick_create_order',
+      Icons.add_shopping_cart_rounded,
+      anyOf: ['order.create']),
 
   clientSale('client_sale', ShakeCategory.warehouse, 'client_sale',
       Icons.shopping_cart_outlined,
@@ -93,12 +104,63 @@ enum ShakeAction {
       'supplier_return', Icons.keyboard_return_rounded,
       anyOf: ['supplier_return_document.read']),
 
+  createClientSale('create_client_sale', ShakeCategory.warehouse,
+      'quick_create_client_sale', Icons.add_shopping_cart_rounded,
+      anyOf: ['expense_document.create']),
+  createClientReturn('create_client_return', ShakeCategory.warehouse,
+      'quick_create_client_return', Icons.assignment_return_outlined,
+      anyOf: ['client_return_document.create']),
+  createIncomeGoods('create_income_goods', ShakeCategory.warehouse,
+      'quick_create_income_goods', Icons.move_to_inbox_outlined,
+      anyOf: ['income_document.create']),
+  createTransfer('create_transfer', ShakeCategory.warehouse,
+      'quick_create_transfer', Icons.swap_horiz_rounded,
+      anyOf: ['movement_document.create']),
+  createWriteOff('create_write_off', ShakeCategory.warehouse,
+      'quick_create_write_off', Icons.remove_shopping_cart_outlined,
+      anyOf: ['write_off_document.create']),
+  createSupplierReturn('create_supplier_return', ShakeCategory.warehouse,
+      'quick_create_supplier_return', Icons.keyboard_return_rounded,
+      anyOf: ['supplier_return_document.create']),
+
   moneyIncome('money_income', ShakeCategory.money, 'money_income',
       Icons.south_west_rounded,
       anyOf: ['checking_account_pko.read']),
   moneyOutcome('money_outcome', ShakeCategory.money, 'money_outcome',
       Icons.north_east_rounded,
       anyOf: ['checking_account_rko.read']),
+
+  createIncomeFromClient('create_income_client', ShakeCategory.money,
+      'quick_create_income_client', Icons.south_west_rounded,
+      anyOf: ['checking_account_pko.create']),
+  createIncomeOther('create_income_other', ShakeCategory.money,
+      'quick_create_income_other', Icons.south_west_rounded,
+      anyOf: ['checking_account_pko.create']),
+  createIncomeCashTransfer('create_income_cash_transfer', ShakeCategory.money,
+      'quick_create_income_cash_transfer', Icons.south_west_rounded,
+      anyOf: ['checking_account_pko.create']),
+  createIncomeSupplierReturn('create_income_supplier_return',
+      ShakeCategory.money, 'quick_create_income_supplier_return',
+      Icons.south_west_rounded,
+      anyOf: ['checking_account_pko.create']),
+  createOutcomeSupplierPayment('create_outcome_supplier_payment',
+      ShakeCategory.money, 'quick_create_outcome_supplier_payment',
+      Icons.north_east_rounded,
+      anyOf: ['checking_account_rko.create']),
+  createOutcomeOther('create_outcome_other', ShakeCategory.money,
+      'quick_create_outcome_other', Icons.north_east_rounded,
+      anyOf: ['checking_account_rko.create']),
+  createOutcomeClientReturn('create_outcome_client_return',
+      ShakeCategory.money, 'quick_create_outcome_client_return',
+      Icons.north_east_rounded,
+      anyOf: ['checking_account_rko.create']),
+  createOutcomeCashTransfer('create_outcome_cash_transfer',
+      ShakeCategory.money, 'quick_create_outcome_cash_transfer',
+      Icons.north_east_rounded,
+      anyOf: ['checking_account_rko.create']),
+  createOutcomeSalary('create_outcome_salary', ShakeCategory.money,
+      'quick_create_outcome_salary', Icons.payments_outlined,
+      anyOf: ['checking_account_rko.create']),
 
   referenceProduct('reference_product', ShakeCategory.references,
       'shake_ref_products', Icons.inventory_outlined,
@@ -123,12 +185,55 @@ enum ShakeAction {
       Icons.trending_down_rounded,
       anyOf: ['rko_article.read']),
 
+  createProduct('create_product', ShakeCategory.references,
+      'quick_create_product', Icons.add_box_outlined,
+      anyOf: ['product.create']),
+  createWarehouse('create_warehouse', ShakeCategory.references,
+      'quick_create_warehouse', Icons.warehouse_outlined,
+      anyOf: ['storage.create']),
+  createSupplier('create_supplier', ShakeCategory.references,
+      'quick_create_supplier', Icons.add_business_outlined,
+      anyOf: ['supplier.create']),
+  createCashDesk('create_cash_desk', ShakeCategory.references,
+      'quick_create_cash_desk', Icons.point_of_sale_outlined,
+      anyOf: ['cash_register.create']),
+  createIncomeArticle('create_income_article', ShakeCategory.references,
+      'quick_create_income_article', Icons.trending_up_rounded,
+      anyOf: ['pko_article.create']),
+  createExpenseArticle('create_expense_article', ShakeCategory.references,
+      'quick_create_expense_article', Icons.trending_down_rounded,
+      anyOf: ['rko_article.create']),
+
   sipDial('sip_dial', ShakeCategory.telephony, 'shake_action_sip_dial',
       Icons.dialpad_outlined,
       requiresSip: true),
   sipJournal('sip_journal', ShakeCategory.telephony,
       'shake_action_sip_journal', Icons.history_rounded,
-      requiresSip: true);
+      requiresSip: true),
+
+  openSettings('open_settings', ShakeCategory.settings, 'settings',
+      Icons.settings_rounded),
+  openMyProfile('my_profile', ShakeCategory.settings, 'profile_editor',
+      Icons.account_circle_outlined),
+  openAppearance('appearance', ShakeCategory.settings, 'appearance',
+      Icons.palette_outlined),
+  openLanguage('language', ShakeCategory.settings, 'language',
+      Icons.language_rounded),
+  openAbsence('absence', ShakeCategory.settings, 'absence_menu',
+      Icons.event_busy_outlined),
+  openPinChange('pin_change', ShakeCategory.settings, 'change_pin_code',
+      Icons.pin_outlined),
+  openPasswordChange('password_change', ShakeCategory.settings,
+      'change_password', Icons.lock_reset_rounded),
+  openBiometrics('biometrics', ShakeCategory.settings, 'biometric_unlock',
+      Icons.fingerprint_rounded),
+  openShakeSettings('shake_settings', ShakeCategory.settings,
+      'shake_action_title', Icons.vibration_rounded),
+  openOtherSettings('other_settings', ShakeCategory.settings,
+      'other_settings_title', Icons.tune_rounded),
+  openContactImport('contact_import', ShakeCategory.settings,
+      'tutorial_profile_toggle_feature_title', Icons.contacts_outlined,
+      anyOf: ['lead.create']);
 
   const ShakeAction(
     this.id,
@@ -151,6 +256,13 @@ enum ShakeAction {
   /// Или любого права с этим префиксом (например, `order.`).
   final String? prefix;
   final bool requiresSip;
+
+  /// Открывает форму создания, а не список.
+  bool get isCreate => id.startsWith('create_');
+
+  /// Можно ли повесить на встряхивание (настройки — только в поиске).
+  bool get isShakeable =>
+      category != null && category != ShakeCategory.settings;
 
   bool isAllowed(Iterable<String> permissions) {
     if (this == ShakeAction.none) return true;

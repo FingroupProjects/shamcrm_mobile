@@ -9,6 +9,7 @@ import 'package:crm_task_manager/app/error_app.dart';
 import 'package:crm_task_manager/app/my_app.dart';
 import 'package:crm_task_manager/app/session/session_validation.dart';
 import 'package:crm_task_manager/core/theme/app_theme_controller.dart';
+import 'package:crm_task_manager/services/app_shortcuts_service.dart';
 import 'package:crm_task_manager/utils/section_tab_memory.dart';
 import 'package:crm_task_manager/widgets/liquid_pin_key.dart';
 import 'package:crm_task_manager/widgets/pin_adaptive_contrast.dart';
@@ -84,6 +85,8 @@ void main() {
         initialMessage: null,
         sessionValid: sessionValidation.isValid,
       ));
+      // Ярлык с иконки, которым открыли приложение, дождётся HomeScreen.
+      AppShortcutsService.instance.initialize();
       
       unawaited(startDeferredStartup(
         apiService: apiService,

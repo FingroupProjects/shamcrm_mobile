@@ -1,6 +1,8 @@
 package com.softtech.crm_task_manager
 
 import android.appwidget.AppWidgetManager
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -43,6 +45,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val IN_APP_UPDATE_EVENT_CHANNEL = "com.shamcrm/in_app_update/events"
     private val NATIVE_SIP_METHOD_CHANNEL = "com.shamcrm/native_sip/methods"
     private val NATIVE_SIP_EVENT_CHANNEL = "com.shamcrm/native_sip/events"
+    private val CLIPBOARD_METHOD_CHANNEL = "com.shamcrm/clipboard"
     
     private var methodChannel: MethodChannel? = null
     private var networkEventChannel: EventChannel? = null
@@ -148,6 +151,42 @@ class MainActivity : FlutterFragmentActivity() {
         private const val KEY_PENDING_LEAD_LINK = "pending_lead_link"
     }
     
+    private val clipboardManager by lazy {
+        getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    }
+
+    // Метка копии без чтения текста: на Android 12+ само чтение
+    // показывает плашку «вставлено из буфера».
+    private fun clipboardChangeId(): String {
+        val description = clipboardManager.primaryClipDescription ?: return ""
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            description.timestamp.toString()
+        } else {
+            ""
+        }
+    }
+
+    private fun probeClipboard(knownId: String?): Map<String, Any?> {
+        val description = clipboardManager.primaryClipDescription
+        val isText = description != null &&
+            (description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) ||
+                description.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML))
+        val id = clipboardChangeId()
+        if (!isText || (id.isNotEmpty() && id == knownId)) {
+            return mapOf("id" to id, "hasPhone" to false)
+        }
+        // Без фокуса окна Android 10+ отдаёт пустой буфер — тогда метку
+        // не возвращаем, чтобы проверить ещё раз.
+        val text = try {
+            clipboardManager.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+        } catch (e: Exception) {
+            null
+        }
+        if (text == null) return mapOf("id" to "", "hasPhone" to false)
+        val stableId = id.ifEmpty { text.hashCode().toString() }
+        return mapOf("id" to stableId, "hasPhone" to true, "text" to text)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
@@ -250,6 +289,17 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            CLIPBOARD_METHOD_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "changeId" -> result.success(clipboardChangeId())
+                "probe" -> result.success(probeClipboard(call.argument<String>("knownId")))
+                else -> result.notImplemented()
+            }
+        }
+
         networkMethodChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             NETWORK_METHOD_CHANNEL

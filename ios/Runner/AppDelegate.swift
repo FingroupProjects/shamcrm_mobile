@@ -14,6 +14,7 @@ import WidgetKit
     private var networkEventSink: FlutterEventSink?
     private var nativeSipManager: IOSNativeSipManager?
     private var networkMethodChannel: FlutterMethodChannel?
+    private var clipboardMethodChannel: FlutterMethodChannel?
     private var channelAttachAttempts = 0
 
     private let appGroupId = "group.com.softtech.crmTaskManager"
@@ -141,6 +142,7 @@ import WidgetKit
         setupWidgetMethodChannel(messenger: messenger)
         setupNetworkEventChannel(messenger: messenger)
         setupNetworkMethodChannel(messenger: messenger)
+        setupClipboardMethodChannel(messenger: messenger)
 
         if nativeSipManager == nil {
             nativeSipManager = IOSNativeSipManager(messenger: messenger)
@@ -233,6 +235,43 @@ import WidgetKit
             if call.method == "isReady" {
                 result(true)
             } else {
+                result(FlutterMethodNotImplemented)
+            }
+        }
+    }
+
+    /// Чтение текста буфера показывает «Разрешить вставку?», поэтому здесь
+    /// только счётчик изменений и проверка шаблона — они запроса не вызывают.
+    private func setupClipboardMethodChannel(messenger: FlutterBinaryMessenger) {
+        guard clipboardMethodChannel == nil else { return }
+        clipboardMethodChannel = FlutterMethodChannel(
+            name: "com.shamcrm/clipboard",
+            binaryMessenger: messenger
+        )
+        clipboardMethodChannel?.setMethodCallHandler { call, result in
+            let pasteboard = UIPasteboard.general
+            let id = String(pasteboard.changeCount)
+            switch call.method {
+            case "changeId":
+                result(id)
+            case "probe":
+                let knownId = (call.arguments as? [String: Any])?["knownId"] as? String
+                guard id != knownId, pasteboard.hasStrings else {
+                    result(["id": id, "hasPhone": false])
+                    return
+                }
+                guard #available(iOS 15.0, *) else {
+                    result(["id": id, "hasPhone": false])
+                    return
+                }
+                let phoneNumbers: PartialKeyPath<UIPasteboard.DetectedValues> = \.phoneNumbers
+                pasteboard.detectPatterns(for: [phoneNumbers]) { detection in
+                    let hasPhone = (try? detection.get())?.contains(phoneNumbers) ?? false
+                    DispatchQueue.main.async {
+                        result(["id": id, "hasPhone": hasPhone])
+                    }
+                }
+            default:
                 result(FlutterMethodNotImplemented)
             }
         }

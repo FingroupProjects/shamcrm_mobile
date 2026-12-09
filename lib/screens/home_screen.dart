@@ -41,8 +41,13 @@ import 'package:crm_task_manager/screens/dashboard/dashboard_screen.dart';
 import 'package:crm_task_manager/screens/deal/deal_screen.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_add_screen.dart';
 import 'package:crm_task_manager/screens/empty_screen.dart';
-// import 'package:crm_task_manager/screens/global_search/global_search_button.dart';
+import 'package:crm_task_manager/screens/global_search/clipboard_phone_banner.dart';
+import 'package:crm_task_manager/screens/global_search/global_search_button.dart';
 import 'package:crm_task_manager/screens/global_search/global_search_screen.dart';
+import 'package:crm_task_manager/screens/global_search/global_search_service.dart';
+import 'package:crm_task_manager/screens/global_search/phone_lead_flow.dart';
+import 'package:crm_task_manager/screens/global_search/quick_create.dart';
+import 'package:crm_task_manager/screens/global_search/quick_settings.dart';
 import 'package:crm_task_manager/screens/no_access_screen.dart';
 import 'package:crm_task_manager/screens/lead/lead_screen.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_add_screen.dart';
@@ -55,6 +60,8 @@ import 'package:crm_task_manager/screens/profile/profile_screen.dart';
 import 'package:crm_task_manager/screens/sip/sip_screen.dart';
 import 'package:crm_task_manager/screens/task/task_screen.dart';
 import 'package:crm_task_manager/screens/task/task_details/task_add_screen.dart';
+import 'package:crm_task_manager/services/app_shortcuts_service.dart';
+import 'package:crm_task_manager/services/clipboard_phone_service.dart';
 import 'package:crm_task_manager/services/chat_unread_counter_service.dart';
 import 'package:crm_task_manager/services/shake_action_service.dart';
 import 'package:crm_task_manager/services/workday_profile_redirect_service.dart';
@@ -88,6 +95,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _didApplyWorkdayRouteArgument = false;
   bool _isBackgroundLoading = false;
   bool _isInitialized = false;
+  String? _clipboardPhone;
+  Timer? _clipboardHintTimer;
   int _dashboardReloadNonce = 0;
   String _lastScreensStructureKey = '';
   DateTime? _lastPermissionUpdate;
@@ -145,9 +154,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // ✅ Устанавливаем callback'и для навигации от виджета
     _setupWidgetNavigationCallbacks();
 
-    // Встряхивание отключено на релиз.
-    // ShakeActionService.instance.action.addListener(_syncShakeDetector);
-    // unawaited(ShakeActionService.instance.load().then((_) => _syncShakeDetector()));
+    ShakeActionService.instance.action.addListener(_syncShakeDetector);
+    unawaited(ShakeActionService.instance.load().then((_) => _syncShakeDetector()));
+    AppShortcutsService.instance.pending.addListener(_consumePendingShortcut);
 
     AppUpdateGate.setHomeVisible(true);
 
@@ -235,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     final action = ShakeActionService.instance.action.value;
-    if (action == ShakeAction.none) return;
+    if (!action.isShakeable) return;
 
     _isShakeActionRunning = true;
     unawaited(HapticFeedback.mediumImpact());
@@ -244,6 +253,78 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } finally {
       _isShakeActionRunning = false;
     }
+  }
+
+  // ==========================================================================
+  // ЯРЛЫКИ НА ИКОНКЕ ПРИЛОЖЕНИЯ
+  // ==========================================================================
+
+  Future<void> _syncAppShortcuts() async {
+    final permissions = await context.read<ApiService>().getPermissions();
+    if (!mounted) return;
+    final localizations = AppLocalizations.of(context)!;
+    await AppShortcutsService.instance.sync(
+      permissions,
+      localizations.translate,
+    );
+  }
+
+  /// Ярлык мог прийти до сборки разделов (холодный старт, PIN) —
+  /// тогда его заберёт инициализация экранов.
+  void _consumePendingShortcut() {
+    if (!mounted || !_isInitialized) return;
+    final action = AppShortcutsService.instance.consumePending();
+    if (action == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_runQuickAction(action));
+    });
+  }
+
+  // ==========================================================================
+  // НОМЕР ИЗ БУФЕРА ОБМЕНА → «СОЗДАТЬ ЛИДА»
+  // ==========================================================================
+
+  Future<void> _checkClipboardPhone() async {
+    if (!mounted || !_isInitialized || _showProfileScreen) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    final permissions = await context.read<ApiService>().getPermissions();
+    if (!permissions.contains('lead.create')) return;
+    final phone = await ClipboardPhone.check();
+    if (phone != null) _showClipboardHint(phone);
+  }
+
+  void _showClipboardHint(String? phone) {
+    _clipboardHintTimer?.cancel();
+    if (!mounted || _clipboardPhone == phone) return;
+    setState(() => _clipboardPhone = phone);
+    if (phone != null) {
+      _clipboardHintTimer =
+          Timer(const Duration(seconds: 10), () => _showClipboardHint(null));
+    }
+  }
+
+  Future<void> _createLeadFromClipboard() async {
+    final shown = _clipboardPhone;
+    _showClipboardHint(null);
+    // На iOS номер читаем только сейчас: система спросит «Разрешить вставку?».
+    final phone = shown == null || shown.isEmpty
+        ? await ClipboardPhone.read()
+        : shown;
+    if (!mounted) return;
+    if (phone == null) {
+      showCustomSnackBar(
+        context: context,
+        message: AppLocalizations.of(context)!
+            .translate('clipboard_lead_no_phone'),
+        isSuccess: false,
+      );
+      return;
+    }
+    await PhoneLeadFlow.start(
+      context,
+      GlobalSearchService(context.read<ApiService>()),
+      phone,
+    );
   }
 
   Future<void> _openGlobalSearch() async {
@@ -301,10 +382,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             (statusId) => TaskAddScreen(statusId: statusId),
           );
         default:
-          if (_isShakeTargetAvailable(action)) {
-            _navigateToScreenByIdentifier(action.id);
-          } else {
+          if (!_isShakeTargetAvailable(action)) {
             _showShakeUnavailable();
+          } else if (action.category == ShakeCategory.settings) {
+            final opened = await QuickSettings.open(context, action, apiService);
+            if (!opened) _showShakeUnavailable();
+          } else if (action.isCreate) {
+            await _pushQuickCreate(action, apiService);
+          } else {
+            _navigateToScreenByIdentifier(action.id);
           }
       }
     } catch (e) {
@@ -341,6 +427,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       case ShakeCategory.search:
       case ShakeCategory.references:
       case ShakeCategory.telephony:
+      case ShakeCategory.settings:
         return true;
     }
   }
@@ -358,6 +445,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context,
       MaterialPageRoute(builder: (_) => builder(statusId)),
     );
+  }
+
+  Future<void> _pushQuickCreate(
+    ShakeAction action,
+    ApiService apiService,
+  ) async {
+    final organizationId = await apiService.resolveSelectedOrganizationId();
+    if (!mounted) return;
+    final screen =
+        QuickCreate.screenFor(action, organizationId: organizationId);
+    if (screen == null) {
+      _showShakeUnavailable();
+      return;
+    }
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   void _showShakeUnavailable() {
@@ -388,6 +490,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
+      // Номер скопирован внутри CRM — предлагать его как новый не нужно.
+      unawaited(ClipboardPhone.markSeen());
+      _showClipboardHint(null);
       // Закрыли приложение — последняя колонка лидов, сделок, задач и событий сбрасывается.
       SectionTabMemory.clearAll();
       _shakeDetector.stop();
@@ -395,8 +500,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (state == AppLifecycleState.resumed) {
       LoggedDioClient.resetIfIdle();
-      // Встряхивание отключено на релиз.
-      // _syncShakeDetector();
+      _syncShakeDetector();
       // ✅ Когда приложение возобновляется, проверяем pending navigation
       // и убеждаемся, что callback установлен
       if (mounted) {
@@ -410,6 +514,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             }
             ChatUnreadCounterService.instance.refreshCounts(silent: true);
             _checkPendingWidgetNavigation();
+            unawaited(_checkClipboardPhone());
             unawaited(LeadLinkCoordinator.instance.markHomeReady());
           }
         });
@@ -450,12 +555,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         .removeListener(_handleWorkdayProfileClose);
 
     ShakeActionService.instance.action.removeListener(_syncShakeDetector);
+    AppShortcutsService.instance.pending
+        .removeListener(_consumePendingShortcut);
     _shakeDetector.stop();
     WidgetService.onNavigateFromWidget = null;
     WidgetService.onNavigateFromWidgetByScreen = null;
     LeadLinkCoordinator.instance.markHomeNotReady();
     AppUpdateGate.setHomeVisible(false);
     FirebaseApi().markHomeNotReady();
+    _clipboardHintTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -1519,6 +1627,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _selectedIndexGroup2 = -1;
         }
       });
+      unawaited(_syncAppShortcuts());
+      if (AppShortcutsService.instance.pending.value == null) {
+        unawaited(_checkClipboardPhone());
+      }
+      _consumePendingShortcut();
     }
   }
 
@@ -1642,7 +1755,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 );
 
           return Scaffold(
-            body: safeBody,
+            body: Stack(
+              children: [
+                Positioned.fill(child: safeBody),
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: (_isInitialized && hasNavBarItems ? 118 : 84) +
+                      MediaQuery.viewPaddingOf(context).bottom +
+                      6,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween(
+                          begin: const Offset(0, 0.4),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: _clipboardPhone == null
+                        ? const SizedBox.shrink()
+                        : ClipboardPhoneBanner(
+                            phone: _clipboardPhone!,
+                            onCreate: _createLeadFromClipboard,
+                            onDismiss: () => _showClipboardHint(null),
+                          ),
+                  ),
+                ),
+              ],
+            ),
             backgroundColor: Colors.transparent,
             extendBody: true,
             bottomNavigationBar: currentWidget is NoAccessScreen
@@ -1650,8 +1796,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 : SizedBox(
                     // 24 сверху — мягкий переход, под ним сами кнопки.
                     // Карточки проезжают под этой зоной, жёсткой линии нет.
-                    // С поиском высота 118 вместо 84 (под таблетку «Поиск»).
-                    height: 84 + MediaQuery.viewPaddingOf(context).bottom,
+                    height: (_isInitialized && hasNavBarItems ? 118 : 84) +
+                        MediaQuery.viewPaddingOf(context).bottom,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -1661,9 +1807,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                          // Поиск отключён на релиз.
-                          // if (_isInitialized && hasNavBarItems)
-                          //   GlobalSearchButton(onPressed: _openGlobalSearch),
+                          if (_isInitialized && hasNavBarItems)
+                            GlobalSearchButton(onPressed: _openGlobalSearch),
                           ValueListenableBuilder<ChatUnreadCounts>(
                       valueListenable: ChatUnreadCounterService.instance.counts,
                       builder: (context, chatCounts, _) {

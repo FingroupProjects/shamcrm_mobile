@@ -27,11 +27,11 @@ class _Nouns {
 /// мгновенно и без сети.
 abstract final class SearchCommands {
   static const int _minScore = 8;
-  static const int _maxResults = 6;
+  static const int _maxResults = 8;
 
   static const _createVerbs = <String>[
-    'созда', 'добав', 'нов', 'завест', 'завед', 'оформ', 'запис', 'внест',
-    'внес', 'регистр', 'create', 'add', 'new', 'make', 'yarat', "qo'sh",
+    'созда', 'добав', 'нов', 'завест', 'завед', 'оформи', 'запис', 'внест',
+    'внес', 'регистр', 'забронир', 'create', 'add', 'new', 'make', 'yarat', "qo'sh",
     'qosh', 'yangi', 'kirit',
   ];
 
@@ -64,7 +64,7 @@ abstract final class SearchCommands {
     ]),
     ShakeCategory.chessGrid: _Nouns([
       'шахматк', 'квартир', 'жк', 'комплекс', 'этаж', 'подъезд', 'планировк',
-      'брон', 'новострой', 'chess', 'apartment', 'flat', 'kvartira',
+      'новострой', 'chess', 'apartment', 'flat', 'kvartira',
       'xonadon', 'shaxmatka', 'majmua',
     ]),
     ShakeCategory.orders: _Nouns([
@@ -82,9 +82,91 @@ abstract final class SearchCommands {
     ShakeCategory.telephony: _Nouns([
       'телефон', 'sip', 'telefon', 'phone',
     ], weight: 4),
+    ShakeCategory.settings: _Nouns([
+      'настройк', 'параметр', 'settings', 'sozlama',
+    ], weight: 4),
   };
 
   static const _actionNouns = <ShakeAction, _Nouns>{
+    ShakeAction.openSettings: _Nouns([
+      'настройк', 'параметр', 'организац', 'рабоч ден', 'выйт', 'выход',
+      'settings', 'organization', 'logout', 'sozlama', 'tashkilot',
+    ]),
+    ShakeAction.openMyProfile: _Nouns([
+      'профил', 'аккаунт', 'аватар', 'фото профил', 'мои данн', 'profile',
+      'account', 'avatar', 'profil',
+    ]),
+    ShakeAction.openAppearance: _Nouns([
+      'оформлен', 'тем', 'тёмн', 'темн', 'светл', 'ночн', 'обои', 'обоев', 'фон',
+      'цвет', 'палитр', 'дизайн', 'appearance', 'theme', 'dark', 'light',
+      'wallpaper', 'color', 'mavzu', 'dizayn', 'rang', 'fon',
+    ]),
+    ShakeAction.openLanguage: _Nouns([
+      'язык', 'русск', 'узбек', 'английск', 'language', 'til',
+      'english', "o'zbek", 'ozbek',
+    ]),
+    ShakeAction.openAbsence: _Nouns([
+      'отсутств', 'отпуск', 'отпрос', 'отгул', 'больничн', 'absence',
+      'vacation', "ta'til", 'tatil', 'javob',
+    ]),
+    ShakeAction.openPinChange: _Nouns([
+      'пин', 'pin', 'пин код', 'код вход',
+    ]),
+    ShakeAction.openPasswordChange: _Nouns([
+      'пароль', 'password', 'parol',
+    ]),
+    ShakeAction.openBiometrics: _Nouns([
+      'биометр', 'face id', 'faceid', 'touch id', 'отпечат', 'лиц',
+      'biometric', 'fingerprint', 'barmoq',
+    ]),
+    ShakeAction.openShakeSettings: _Nouns([
+      'встряхив', 'тряс', 'встряск', 'shake', 'silkit',
+    ]),
+    ShakeAction.openOtherSettings: _Nouns([
+      'друг настройк', 'прочи настройк', 'other settings',
+    ]),
+    ShakeAction.openContactImport: _Nouns([
+      'импорт контакт', 'экспорт контакт', 'контакт телефон',
+      'import contact', 'kontakt import',
+    ]),
+    ShakeAction.createNotice: _Nouns([
+      'заметк', 'событ', 'notice', 'note', 'event', 'eslatma', 'hodisa',
+    ]),
+    ShakeAction.createChessDeal: _Nouns([
+      'брон', 'забронир', 'брон квартир', 'продаж квартир', 'сделк квартир',
+      'сделк шахматк', 'kvartira sotuv', 'booking', 'bron',
+    ]),
+    ShakeAction.createIncomeFromClient: _Nouns([
+      'оплат клиент', 'приход клиент', 'поступлен клиент', 'client payment',
+      "mijoz to'lov", 'mijoz tolov',
+    ]),
+    ShakeAction.createIncomeOther: _Nouns([
+      'прочи приход', 'прочи доход', 'друг доход', 'other income',
+      'boshqa kirim',
+    ]),
+    ShakeAction.createIncomeCashTransfer: _Nouns([
+      'приход касс', 'получ касс', 'из касс', 'kassadan kirim',
+    ]),
+    ShakeAction.createIncomeSupplierReturn: _Nouns([
+      'ден возврат поставщик', 'возврат ден поставщик', 'приход поставщик',
+    ]),
+    ShakeAction.createOutcomeSupplierPayment: _Nouns([
+      'оплат поставщик', 'плат поставщик', 'supplier payment',
+      "yetkazib to'lov", 'yetkazib tolov',
+    ]),
+    ShakeAction.createOutcomeOther: _Nouns([
+      'прочи расход', 'друг расход', 'other expense', 'boshqa chiqim',
+    ]),
+    ShakeAction.createOutcomeClientReturn: _Nouns([
+      'возврат ден клиент', 'вернут ден клиент', 'расход клиент', 'refund',
+    ]),
+    ShakeAction.createOutcomeCashTransfer: _Nouns([
+      'перевод касс', 'перевод в касс', 'отправ касс', 'расход касс',
+      'kassaga', 'cash transfer',
+    ]),
+    ShakeAction.createOutcomeSalary: _Nouns([
+      'зарплат', 'оклад', 'выплат зарплат', 'salary', 'maosh', 'ish haqi',
+    ]),
     ShakeAction.clientSale: _Nouns([
       'продаж', 'реализац', 'отгрузк', 'продат', 'sale', 'sotuv', 'sotish',
     ]),
@@ -146,7 +228,33 @@ abstract final class SearchCommands {
     ]),
   };
 
-  static bool isCreate(ShakeAction action) =>
+  /// Форма создания понимает те же слова, что и её список.
+  static const _createBase = <ShakeAction, ShakeAction>{
+    ShakeAction.createClientSale: ShakeAction.clientSale,
+    ShakeAction.createClientReturn: ShakeAction.clientReturn,
+    ShakeAction.createIncomeGoods: ShakeAction.incomeGoods,
+    ShakeAction.createTransfer: ShakeAction.transfer,
+    ShakeAction.createWriteOff: ShakeAction.writeOff,
+    ShakeAction.createSupplierReturn: ShakeAction.supplierReturn,
+    ShakeAction.createIncomeFromClient: ShakeAction.moneyIncome,
+    ShakeAction.createIncomeOther: ShakeAction.moneyIncome,
+    ShakeAction.createIncomeCashTransfer: ShakeAction.moneyIncome,
+    ShakeAction.createIncomeSupplierReturn: ShakeAction.moneyIncome,
+    ShakeAction.createOutcomeSupplierPayment: ShakeAction.moneyOutcome,
+    ShakeAction.createOutcomeOther: ShakeAction.moneyOutcome,
+    ShakeAction.createOutcomeClientReturn: ShakeAction.moneyOutcome,
+    ShakeAction.createOutcomeCashTransfer: ShakeAction.moneyOutcome,
+    ShakeAction.createOutcomeSalary: ShakeAction.moneyOutcome,
+    ShakeAction.createProduct: ShakeAction.referenceProduct,
+    ShakeAction.createWarehouse: ShakeAction.referenceWarehouse,
+    ShakeAction.createSupplier: ShakeAction.referenceSupplier,
+    ShakeAction.createCashDesk: ShakeAction.referenceCashDesk,
+    ShakeAction.createIncomeArticle: ShakeAction.referenceIncomeArticle,
+    ShakeAction.createExpenseArticle: ShakeAction.referenceExpenseArticle,
+  };
+
+  /// Одно «создать» без уточнения предлагает только главное.
+  static bool _isCoreCreate(ShakeAction action) =>
       action == ShakeAction.createLead ||
       action == ShakeAction.createDeal ||
       action == ShakeAction.createTask;
@@ -157,8 +265,9 @@ abstract final class SearchCommands {
   static List<CommandMatch> match(
     String rawQuery,
     Iterable<String> permissions,
-    String Function(String key) translate,
-  ) {
+    String Function(String key) translate, {
+    int Function(ShakeAction action)? boost,
+  }) {
     final normalized = SearchText.normalize(rawQuery);
     if (normalized.isEmpty) return const [];
 
@@ -178,7 +287,9 @@ abstract final class SearchCommands {
         if (result.score > best.score) best = result;
       }
       if (best.score >= _minScore) {
-        scored.add((action: action, score: best.score, hasNoun: best.hasNoun));
+        // Частота выбора только поднимает уже подходящие команды.
+        final score = best.score + (boost?.call(action) ?? 0);
+        scored.add((action: action, score: score, hasNoun: best.hasNoun));
       }
     }
     // «создать клиента» не должен тянуть «создать сделку» только за глагол.
@@ -187,7 +298,12 @@ abstract final class SearchCommands {
         .where((entry) => !anyNoun || entry.hasNoun)
         .map((entry) => CommandMatch(entry.action, entry.score))
         .toList()
-      ..sort((a, b) => b.score.compareTo(a.score));
+      // При равных очках выше то, что объявлено раньше: лиды, сделки и
+      // задачи важнее документов, документы — справочников.
+      ..sort((a, b) {
+        final byScore = b.score.compareTo(a.score);
+        return byScore != 0 ? byScore : a.action.index.compareTo(b.action.index);
+      });
     return matches.take(_maxResults).toList(growable: false);
   }
 
@@ -198,8 +314,10 @@ abstract final class SearchCommands {
   ) {
     final category = action.category!;
     var noun = 0;
-    final own = _actionNouns[action];
-    if (own != null) noun = _phrasesScore(own, tokens);
+    for (final source in [action, _createBase[action]]) {
+      final own = _actionNouns[source];
+      if (own != null) noun = math.max(noun, _phrasesScore(own, tokens));
+    }
     final shared = _categoryNouns[category];
     if (shared != null) noun = math.max(noun, _phrasesScore(shared, tokens));
     // Своё название тоже ищется: «приход товаров», «лиды».
@@ -211,9 +329,11 @@ abstract final class SearchCommands {
     final hasOpen = _matchesAny(tokens, _openVerbs);
 
     final hasNoun = noun > 0;
-    if (isCreate(action)) {
-      // «создать» без существительного — всё равно показываем создание.
-      if (!hasNoun) return (score: hasCreate ? _minScore : 0, hasNoun: false);
+    if (action.isCreate) {
+      if (!hasNoun) {
+        final bare = hasCreate && _isCoreCreate(action);
+        return (score: bare ? _minScore : 0, hasNoun: false);
+      }
       return (score: noun + (hasCreate ? 8 : -2), hasNoun: true);
     }
     if (!hasNoun) return (score: 0, hasNoun: false);

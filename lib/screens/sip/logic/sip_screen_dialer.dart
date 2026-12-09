@@ -709,40 +709,7 @@ extension _SipScreenDialerExtension on _SipScreenState {
   Future<(Country, String)?> _prepareLeadPhoneSeed({String? rawNumber}) async {
     final sourceNumber = (rawNumber ?? _sipIdController.text).trim();
     if (sourceNumber.isEmpty) return null;
-
-    final defaultCountry = await _resolveDefaultCountry();
-    final sanitized = sourceNumber.replaceAll(RegExp(r'[^0-9+]'), '');
-    if (sanitized.isEmpty) return null;
-
-    final hasInternationalPrefix =
-        sanitized.startsWith('+') || sanitized.startsWith('00');
-    final normalizedInternational =
-        sanitized.startsWith('00') ? '+${sanitized.substring(2)}' : sanitized;
-    final withPlus = normalizedInternational.startsWith('+')
-        ? normalizedInternational
-        : '+$normalizedInternational';
-    Country? matchedCountry;
-
-    for (final country in countries) {
-      if (withPlus.startsWith(country.dialCode)) {
-        if (matchedCountry == null ||
-            country.dialCode.length > matchedCountry.dialCode.length) {
-          matchedCountry = country;
-        }
-      }
-    }
-
-    if (hasInternationalPrefix && matchedCountry != null) {
-      final localNumber = normalizedInternational
-          .substring(matchedCountry.dialCode.length)
-          .replaceAll(RegExp(r'[^0-9]'), '');
-      return (matchedCountry, localNumber);
-    }
-
-    final digitOnly = sanitized.replaceAll(RegExp(r'[^0-9]'), '');
-    // Без явного международного префикса номер считаем локальным для текущей
-    // страны. Иначе 927... ошибочно распознаётся как +92 вместо +992.
-    return (defaultCountry, digitOnly);
+    return PhoneSeed.prepare(sourceNumber);
   }
 
   Future<String?> _resolveFullDialPhone({String? rawNumber}) async {
@@ -753,23 +720,6 @@ extension _SipScreenDialerExtension on _SipScreenState {
     final localNumber = prepared.$2;
     if (localNumber.isEmpty) return null;
     return '${country.dialCode}$localNumber';
-  }
-
-  Future<Country> _resolveDefaultCountry() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedDialCode = prefs.getString('default_dial_code');
-    if (savedDialCode != null && savedDialCode.isNotEmpty) {
-      for (final country in countries) {
-        if (country.dialCode == savedDialCode) {
-          return country;
-        }
-      }
-    }
-
-    return countries.firstWhere(
-      (country) => country.name == 'TJ',
-      orElse: () => countries.first,
-    );
   }
 
   Future<int?> _resolveLeadStatusId() async {

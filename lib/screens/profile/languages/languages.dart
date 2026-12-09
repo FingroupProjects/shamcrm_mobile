@@ -10,6 +10,10 @@ import 'app_localizations.dart';
 class LanguageButtonWidget extends StatelessWidget {
   const LanguageButtonWidget({super.key});
 
+  /// Тот же выбор языка, что и по кнопке в профиле.
+  static void showPicker(BuildContext context) =>
+      const LanguageButtonWidget()._showLanguageDialog(context);
+
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);

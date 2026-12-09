@@ -44,7 +44,11 @@ class _ShakeSettingsScreenState extends State<ShakeSettingsScreen> {
     final groups = <ShakeCategory, List<ShakeAction>>{};
     for (final action in ShakeAction.values) {
       final category = action.category;
-      if (category == null || !action.isAllowed(permissions)) continue;
+      if (category == null ||
+          !action.isShakeable ||
+          !action.isAllowed(permissions)) {
+        continue;
+      }
       groups.putIfAbsent(category, () => []).add(action);
     }
     final ordered = {

@@ -1,17 +1,17 @@
 # Graph Report - shamcrm_mobile-second  (2026-12-08)
 
 ## Corpus Check
-- 2215 files · ~1,642,523 words
+- 2220 files · ~1,645,072 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 296 file(s) not represented in the graph (top: .xml 75, (none) 25, .plist 25)
 
 ## Summary
-- 44115 nodes · 72501 edges · 1220 communities (1032 shown, 188 thin omitted)
+- 44164 nodes · 72601 edges · 1239 communities (1048 shown, 191 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 671 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d3650e53`
+- Built from commit: `c63339fc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,13 +20,13 @@
 - sources_chart.dart
 - SipService (звонки)
 - api_documents.dart
-- VoidCallback
+- rmk_quantity_screen.dart
 - Чат SMS-экран
 - CustomAppBar
 - task_edit_screen.dart
 - Деньги: поставщики/расходы
 - app_database.g.dart
-- Календарь и детальные отчёты
+- StatelessWidget
 - Шахматка: платежи
 - Фильтры page_2
 - lead_list.dart
@@ -36,13 +36,13 @@
 - ClientOpeningsBloc
 - incoming_bloc.dart
 - Деньги: категории доходов
-- ../../../../screens/profile/languages/app_localizations.dart
+- edit_supplier_opening_screen.dart
 - SIP UA: RTC-сессия
-- callscreen.dart
-- my_task_edit_screen.dart
+- GetAllLeadBloc
+- Color
 - SIP UA: события и опции
 - Экран лидов
-- dart:math
+- thanos_delete_wrapper.dart
 - Детали лида
 - AppColors
 - task_add.dart
@@ -52,7 +52,7 @@
 - Экран задач
 - Чат: шаблоны
 - Детали задачи
-- Склад: справочники
+- warehouse_screen.dart
 - Шахматка: создание заказа
 - Склад: быстрый приход
 - Модель чатов
@@ -61,11 +61,11 @@
 - money_income_bloc.dart
 - SIP UA: сообщения и регистрация
 - Деньги: модели документов
-- salary_report_content.dart
-- image_message_bubble.dart
+- IconData
+- FormState
 - deal/deal_screen
 - contact_person_event.dart
-- src/message.dart
+- my_task_screen.dart
 - page_2/incoming_document_model
 - details/refusal_reasons_details_screen
 - chats/chat_appearance
@@ -76,13 +76,13 @@
 - lib/custom_dropdown
 - lead_to_1c.dart
 - page_2/expense_details_document_model
-- sip_history_screen.dart
+- sales_funnel_model.dart
 - order_status_model.dart
 - telephony_events_chart.dart
 - analytics/analytics_screen
 - tabBar/deal_details_screen
 - absence/absence_models
-- task_add.dart
+- chats_items.dart
 - complex_chess_screen.dart
 - SupplierOpeningsBloc
 - rmk/rmk_screen
@@ -104,26 +104,26 @@
 - widgets/apartment_form_sheet
 - messaging/messaging_cubit
 - pricing/pricing_screen
-- create_add_myTask.dart
+- money_income_screen.dart
 - lead_deal_add_screen.dart
-- localization_service.dart
+- static const String
 - money/money_income_document_model
 - widgets/full_video_screen_viewer
 - profile_widget/edit_profile
 - message_bubble.dart
-- chat_sync_tabs_sheet.dart
-- dart:convert
+- package:flutter/services.dart
+- package:shared_preferences/shared_preferences.dart
 - category/category_event
-- screens/home_screen
-- goods_screen.dart
+- callscreen.dart
+- GetAllManagerBloc
 - tabBar/deal_edit_screen
 - rmk/rmk_payment_screen
 - media_group_message_bubble.dart
 - src/sip_message
 - advertising/advertising_screen
 - client_return_bloc.dart
-- TaskBloc
-- package:flutter/material.dart
+- sanity_check.dart
+- Widget
 - my_task_details/my_task_details_screen
 - chats/chats_bloc
 - chats_widgets/chatById_screen
@@ -131,15 +131,15 @@
 - event_screen.dart
 - page_2/goods_model
 - page_2/order_card
-- chess_grid_settings_view.dart
+- shake_settings_screen.dart
 - advertising/advertising_models
 - page_2/good_variants_model
 - model3d/chess_grid_3d_view
 - task_details/task_copy_screen
-- ApiService
+- movement_edit.dart
 - chats_widgets/chat_media_preview_sheet
 - tabBar/lead_add_screen
-- goods/goods_openings_state
+- GoodsOpeningsBloc
 - crash_reporting/crash_reporter
 - event_details/event_details_screen
 - profile_screen.dart
@@ -155,17 +155,17 @@
 - subCategory/subCategory_details_screen
 - deal/manager_app_bar_deal
 - detailed_report/detailed_report_screen
-- add_money_income_supplier_return.dart
-- package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart
+- edit_money_income_from_another_cash_register.dart
+- chess_grid_screen.dart
 - global_search_screen.dart
 - sales_dashboard_bloc.dart
 - leads/api_leads
 - notifications_screen.dart
-- speed_gauge.dart
+- telegram_chat_app_bar.dart
 - order_details/residential_deal_fields
 - sales_plan/sales_plan_model
-- GoodsDialogBloc
-- order_create_dialog.dart
+- supplier_return_document_details_screen.dart
+- task/task_bloc.dart
 - order/order_screen
 - lead/chat_lead_filter_screen
 - crm_task_manager/NativeSipForegroundService
@@ -180,13 +180,13 @@
 - chess_grid_admin_view.dart
 - DealBloc
 - one_user_list_.dart
-- task_navigate_to_chat.dart
+- lead_green_api_chat.dart
 - incoming/incoming_document_create_screen
 - edit_expense_screen.dart
 - custom_textfield_withPriority.dart
 - chats/location_picker_screen
-- task/task_bloc.dart
-- package:crm_task_manager/utils/safe_converters.dart
+- TaskBloc
+- List
 - lead_bloc.dart
 - client_return/client_return_create
 - dialog.dart
@@ -196,15 +196,15 @@
 - incoming/incoming_document_update_screen
 - supplier_return_document/supplier_return_document_edit_screen
 - crm_task_manager/NativeSipBridge
-- GetAllLeadBloc
+- search_dropdown.dart
 - money_outcome/money_outcome_event
 - lead/leadById_model
 - page_2/call_center_by_id_model
 - supplier_return_document/supplier_return_document_create_screen
 - src/subscriber
 - profile_widget/profile_photo_editor
-- rmk_quantity_screen.dart
-- package:crm_task_manager/core/theme/helpers/theme_context_extension.dart
+- event_bloc.dart
+- package:flutter/material.dart
 - lead_details/lead_deal_screen
 - incoming/filter_app_bar_incoming
 - goods/goods_add_screen
@@ -212,22 +212,22 @@
 - movement_details.dart
 - income_model.dart
 - manufacture/manufacture_create
-- Map
+- ScrollController
 - client_sale/edit_client_sales_document_screen
 - absence/absence_logic
 - controllers/chess_grid_v2_controller
 - Flutter/GeneratedPluginRegistrant
 - contents/goods_content
-- GetAllRegionBloc
+- references_screen.dart
 - api_chats.dart
 - chess_grid/api_chess_grid
 - sales_dashboard_creditors_bloc.dart
-- my_task_screen.dart
+- goods_opening_filter_screen.dart
 - absence_list_pane.dart
 - dropdown_overlay/dropdown_overlay
-- CreateMoneyOutcome
+- add_money_outcome_from_client.dart
 - user_data_response.dart
-- package:crm_task_manager/models/page_2/incoming_document_model.dart
+- templates_panel.dart
 - custom_widget/custom_app_bar_reports
 - lead_bloc.dart
 - package:crm_task_manager/custom_widget/app_field_style.dart
@@ -235,7 +235,7 @@
 - auth/pin_screen
 - task/project_screen
 - Runner/IOSNativeSipManager
-- references_screen.dart
+- IncomingBloc
 - event/event_model
 - order_details/chess_deal_details_screen
 - chats/chat_appearance_sheet
@@ -246,13 +246,13 @@
 - deal_details/deal_name_list
 - manufacture/manufacture_details
 - screens/MyNavBar
-- file_message_bubble.dart
+- variant_selection_bottom_sheet.dart
 - goods_details/goods_details_screen
 - charts/refusal_reasons_chart
 - task/taskbyId_model
 - deal/dealById_model
 - income/income_screen
-- State
+- dart:io
 - lead/lead_model
 - openings/client_openings_model
 - package:crm_task_manager/models/sales_plan/sales_plan_model.dart
@@ -267,7 +267,7 @@
 - deal/deal_event
 - order_details/delivery_address_dropdown
 - order_status/order_status_event
-- contact_list_screen.dart
+- package:crm_task_manager/core/theme/background/app_background_preset.dart
 - orders/filter_app_bar_orders
 - client_sale/clien_sales_document_detail
 - page_2/order_payment_model
@@ -280,29 +280,29 @@
 - details/online_store_orders_details_screen
 - deal_status_edit.dart
 - task/chat_task_filter_screen
-- add_money_income_from_client.dart
+- complex_chess_v2_screen.dart
 - complex_add_sheet.dart
 - widgets/liquid_pin_key
 - call_center_screen.dart
 - contents/goods_expiration_content
 - chess_grid_filter_dialog.dart
 - api_orders.dart
-- package:flutter/services.dart
+- movement_create.dart
 - absence_detail_view.dart
-- top_selling_products_chart.dart
+- order_quantity_chart.dart
 - contents/top_selling_goods_content
-- app_bootstrap.dart
-- incoming_screen.dart
+- call_center_bloc.dart
+- api_tasks.dart
 - income/filter_app_bar_income
 - chat_unread_counter_service.dart
 - provider/sound_record_notifier
-- IncomingBloc
+- MaterialPageRoute
 - navigation/app_swipe_back
-- create_add_task.dart
+- task_status_edit.dart
 - theme/theme_extensions
 - event/event_by_Id_model
 - write_off_create.dart
-- components/rich_text_field.dart
+- advertising_image_viewer.dart
 - branch_dropdown_list.dart
 - absence_widgets.dart
 - chats_widgets/chat_folder_select_chats_sheet
@@ -313,9 +313,9 @@
 - edit_money_income_from_client.dart
 - core/api_http
 - good_dashboard_warehouse/good_dashboard_warehouse_bloc
-- SalesFunnelBloc
+- State
 - lead/source_list_model
-- task_status_edit.dart
+- chess_deal_goods_sheet.dart
 - widget_service.dart
 - chat_html_formatter.dart
 - api_cash.dart
@@ -328,14 +328,14 @@
 - logic/sip_screen_call_state
 - sip/sip_call_overlay_host
 - dialogs/user_overdue_task_dialog
-- order_quantity_chart.dart
+- order_dashboard_model.dart
 - package:intl/intl.dart
 - kpi_chart.dart
 - task_details/task_history_dialog
-- event_edit_screen.dart
+- salary_accrual_details.dart
 - client_return_details.dart
 - order_payments/order_payments_filter_screen
-- dialpad.dart
+- timesheet_screen.dart
 - speed_gauge.dart
 - profile_widget/workday_card
 - crm_task_manager/SipConnectionService
@@ -355,9 +355,9 @@
 - my_dropdown_history_task.dart
 - notice_subject_list.dart
 - chat_draft_store.dart
-- money_income_screen.dart
+- get_all_author_bloc.dart
 - lead/lead_list_model
-- task_status_add.dart
+- task_status_list.dart
 - order_payments/order_payments_screen
 - widgets/sound_recorder_when_locked_design
 - debug/http_request_detail_screen
@@ -365,22 +365,22 @@
 - package:flutter_test/flutter_test.dart
 - softtech/crm_task_manager/MainActivity.kt
 - supplier/create_supplier_opening_dialog
-- role_list.dart
+- pin_change_screen.dart
 - deal_details/deal_task_screen
 - chat_folder_form_sheet.dart
 - goods/filter_app_bar_goods
-- background_data_loader_service.dart
+- task_status_list_edit.dart
 - order_payments/create_order_payment_screen
 - charts/advertising_roi_chart
 - contact_person_update_screen.dart
 - tool/orig_deal_crop
 - money_outcome/money_outcome_screen
-- templates_panel.dart
-- timesheet_detail_screen.dart
+- print_template_settings.dart
+- lead_status_list_edit.dart
 - sip/ТЗ_ios
 - call_center/call_center_filter_screen
 - page_2/salary_accrual_document_model
-- MoneyOutcomeBloc
+- PermissionsBloc
 - category_details/category_subcategory_screen
 - chess_grid/chess_grid_access
 - profile_photo_viewer.dart
@@ -398,71 +398,71 @@
 - history_dialog.dart
 - rendered-v4/page-1
 - goods_details/attributes_handler
-- active_chat_tracker.dart
+- task_column.dart
 - analytics/api_analytics
-- lead_green_api_chat.dart
+- compact_textfield.dart
 - expense_article_dashboard_warehouse/expense_article_dashboard_warehouse_state
 - lead/multi_directory_dropdown_widget.dart
 - components/button_theme
-- print_template_settings.dart
+- project_task_model.dart
 - StatefulWidget
 - widgets/sip_main_views
-- complex_chess_v2_screen.dart
-- my-task_model.dart
+- app_bootstrap.dart
+- manager_list.dart
 - lead/multi_channel_list
-- api_tasks.dart
+- package:crm_task_manager/core/theme/background/app_background_preset.dart
 - deal/deal_model
-- chat_delete_dialog.dart
+- api_dashboards.dart
 - task/task_model
 - add_income_screen.dart
 - widgets/advertising_details_sheet
 - change_password/forgot_password_screen
 - animated_text_field.dart
 - create_cash_register_opening_dialog.dart
-- LoginBloc
+- source_bloc.dart
 - page_2/variant_model
 - call_center/call_details_screen
 - dashboard/dashboard_top
 - rendered-minimal-v3/page-5
-- GoodsBloc
+- goods_event.dart
 - deeplink_widget/deeplink_widget
 - task_details/department_list
-- Equatable
-- custom_textfield.dart
+- dashboard/charts/dealStats/dealStats_state.dart
+- goods_screen.dart
 - workday/timesheet_models
 - write_off_screen.dart
 - task_card.dart
-- register.dart
+- Duration
 - utils.dart
-- task_column.dart
-- udp_socket.dart
-- wallpaper_carousel_card.dart
+- lead_card.dart
+- notice_dropdown_history.dart
+- lead_link_coordinator.dart
 - widgets/apartment_room_layout_view
-- category_screen.dart
-- GetAllClientBloc
+- snackbar_widget.dart
+- ware_house_screen.dart
 - call_center/operator_multi_select_widget
 - dashboard_for_manager/process_speed
-- GroupChatBloc
+- global_search_service.dart
 - order_details/order_history_widget
-- app_providers.dart
+- dashboard/charts/conversion/conversion_bloc.dart
 - users_chart_model.dart
 - rmk_sales_screen.dart
 - edit_money_income_supplier_return.dart
 - order_details/deal_installment_section
-- add_expense_screen.dart
-- app_logout_service.dart
+- order_column.dart
+- chart_request_policy.dart
 - order_column.dart
 - lead_details/lead_sms_modal
 - crm_task_manager/ChatQuickReplyManager
 - debug/http_inspector_screen
-- MaterialPageRoute
+- home_screen.dart
 - screen/social_media_recorder
 - ios/Runner/AppDelegate.swift
-- package:crm_task_manager/custom_widget/custom_textfield.dart
-- TaskCompletionBloc
+- active_chat_tracker.dart
+- package:flutter_bloc/flutter_bloc.dart
 - client_sales_screen.dart
 - lead_details/lead_navigate_to_chat
-- chart_request_policy.dart
+- my-task_model.dart
 - custom_widget/custom_app_bar_simple
 - order_payments/order_payment_details_screen
 - order_details/residential_deal_store
@@ -473,35 +473,35 @@
 - full_image_screen_viewer.dart
 - deeplink_widget/accounting_widget
 - dashboard/graphic_dashboard
-- subCategoryById.dart
-- variant_bottom_sheet_bloc.dart
-- shake_settings_screen.dart
+- subCategoryAttribute_model.dart
+- registrator.dart
+- pin_adaptive_contrast_test.dart
 - incoming/units_widget
-- edit_money_outcome_other_outcome.dart
+- online_shop.dart
 - salary_accrual_screen.dart
-- package:shared_preferences/shared_preferences.dart
+- package:flutter/foundation.dart
 - widgets/chess_deal_filter_screen
-- widgets/chess_deal_goods_sheet
+- supplier_return_document_card_screen.dart
 - search_commands.dart
 - runner/win32_window
 - Runner/IOSNativeSipManager
-- targeted_ads_chart.dart
+- lead_state.dart
 - profile_button_1c.dart
-- lead_column.dart
-- full_emoji_picker_sheet.dart
+- My-Task_Status_Name/statusName_state.dart
+- reaction_picker_panel.dart
 - printing/accounting_print_service
 - chat/chatById_model
 - dashboard/net_profit_model
 - deal_card.dart
 - task/overdue_task_response
-- add_income_screen.dart
-- GoodsByIdBloc
+- task_status_add.dart
+- package:crm_task_manager/models/page_2/goods_model.dart
 - tabBar/deal_column
 - absence_filter_screen.dart
 - goods/goods_card
 - interactive_facade_view.dart
-- details/cash_register_details.dart
-- api_dashboards.dart
+- components/rich_text_field.dart
+- chat_message_cache_repository.dart
 - dashboard_for_manager/task_chart
 - qr_scanner_screen.dart
 - api_deals.dart
@@ -510,11 +510,11 @@
 - dashboard/top_selling_model
 - widgets/sales_plan_filters_sheet
 - GoodsBloc
-- create_chat.dart
+- add_user_to_group.dart
 - custom_chat_styles.dart
 - goods_dialog_bloc.dart
-- package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart
-- registrator.dart
+- Offset
+- ProfileBloc
 - widgets/undo_snackbar
 - widgets/dropdown_field
 - incoming/article_widget
@@ -523,24 +523,24 @@
 - printing/print_template_settings_sheet
 - dashboard/cash_register_details_model
 - dashboard/profitability_dashboard_model
-- chat_message_cache_repository.dart
+- call_rating_dialog.dart
 - api_init.dart
-- manager_list.dart
-- pin_change_screen.dart
+- TaskByIdBloc
+- _
 - task_details/user_list
 - sales_plan_dashboard_widget.dart
 - add_goods_opening_screen.dart
 - net_profit/sales_dashboard_net_profit_state
 - order_quantity/sales_dashboard_order_quantity_state
 - reports/orders_quantity_filter
-- order_status_edit.dart
+- HistoryLeadsBloc
 - chat_media_download_manager.dart
 - sales_dashboard_manufacture_materials_bloc.dart
 - cash_desk/add_cash_desk_screen
 - my_task_details/my_task_status_add
 - category_dashboard_warehouse/category_dashboard_warehouse_state
 - storage_dashboard/storage_dashboard_state
-- package:crm_task_manager/models/user/user_data_response.dart
+- lead_history_model.dart
 - sales_plan/sales_plan_leaderboard_state
 - sales_model.dart
 - call/call_center_model
@@ -551,20 +551,20 @@
 - profitability/sales_dashboard_profitability_state
 - sales_dynamics/sales_dashboard_sales_dynamics_state
 - chats_widgets/rich_text_field.dart
-- ware_house_screen.dart
-- biometric_toggle.dart
+- WareHouseBloc
+- task_details/animation.dart
 - tool/generate_master_iphone17_assets
 - dashboard/task_chart
-- reaction_picker_panel.dart
-- edit_employee_screen.dart
+- global_fun.dart
+- employee_screen.dart
 - navigation/lead_deep_link
 - reports/expense_structure_filter
 - reports/top_selling_goods_filter
 - user/user
-- contact_person_add_screen.dart
+- task/task_state.dart
 - widgets/advertising_lead_form_dialog
 - models/advertising_roi_model
-- directory_model.dart
+- package:crm_task_manager/models/task/task_model.dart
 - user_realtime_socket.dart
 - tool/split_api_service
 - utils/chess_grid_localizations
@@ -574,25 +574,25 @@
 - AppIcon.appiconset/1024
 - device/biometric_service
 - lead/multi_advertising_campaign_list
-- variant_bottom_sheet_bloc/variant_bottom_sheet_state
+- variant_bottom_sheet_state.dart
 - palette/app_palette_presets
 - custom_widget/ul_helper
 - template_model.dart
 - my_task/history_model_my-task
 - page_2/call_center_model
-- task/task_state.dart
+- manager_bloc.dart
 - dashboard/manufacture_report_model
 - absence/absence_form_sheet
 - dashboard_goods_report.dart
 - utils/responsive_helper
-- dart:async
-- widgets/snackbar_widget
+- in_app_update_service.dart
+- OrganizationBloc
 - profile_corporate_screen.dart
 - AppIcon 1.appiconset/1024
 - AppIcon.appiconset/87 1
 - chat_ai_generate_button.dart
 - measue_units_screen.dart
-- custom_dropdown_decoration.dart
+- MeasureUnitsBloc
 - palette/dark_palette
 - palette/light_palette
 - common/reason_for_refusal_dropdown
@@ -600,30 +600,30 @@
 - page_2/lead_order_model
 - models/controllers
 - sip_ua/analysis_options
-- sanity_check.dart
+- task_status_edit.dart
 - fon/IMG_1580
 - order_details/order_column_model
 - palette/app_palette
 - dashboard_charts_models_manager/stats_model
-- TextInputFormatter
+- custom_phone_edit_profile.dart
 - managers_chart.dart
 - add_supplier_screen.dart
 - absence_screen.dart
-- mytask_status_list_edit.dart
+- my_task_card.dart
 - chat_offline_repository.dart
 - chart_scale.dart
-- theme_context_extension.dart
+- @immutable
 - chat_corporate_filter_screen.dart
 - order_details/deal_contracts_section
-- dashboard_for_manager/deal_stats.dart
+- state_single_select_widget.dart
 - AccountingWidgetProvider.kt
-- create_goods_opening_dialog.dart
+- String get
 - docs/theme_system_migration_tz
-- api_absence.dart
+- top_selling_products_chart.dart
 - internal_dial_number.dart
 - supplier_openings_model.dart
-- pricetype_creen.dart
-- navigation/lead_link_coordinator
+- bloc/price_type_bloc.dart
+- chess_matrix_canvas_test.dart
 - palette/blue_palette
 - deal_status_add.dart
 - data/emoji_data
@@ -633,10 +633,10 @@
 - order_details/goods_details_by_order_screen
 - goods_screen.dart
 - category_card.dart
-- supplier_creen.dart
-- building_form_sheet.dart
+- tcp_socket.dart
+- order_create_dialog.dart
 - category_list.dart
-- package:test/test.dart
+- String?
 - AppIcon.appiconset/Icon-App-29x29@1x
 - salary_report_content.dart
 - Runner/IOSNativeSipManager
@@ -661,10 +661,10 @@
 - IncomingCallActivity.kt
 - example/windows/runner/utils.cpp
 - analytics/clarity_host
-- int? get
-- dashboard/expense_structure_content.dart
-- apartment_index_3d.dart
-- SupplierBloc
+- user_goal_model.dart
+- debtors_model.dart
+- date_picker_input_mask.dart
+- return_highlight.dart
 - reports/net_profit_filter
 - reports/sales_dynamics_filter
 - field_configuration.dart
@@ -684,71 +684,71 @@
 - common/integration_model
 - sip_ua/example/ios/Runner/GeneratedPluginRegistrant.m
 - edit_cash_desk_screen.dart
-- label_list.dart
+- supplier_bloc.dart
 - manufacture_goods/sales_dashboard_manufacture_goods_state
 - MainFieldBloc
-- targeted_ads_model.dart
+- auth_screen.dart
 - reports/manufacture_reports_filter
-- cash_register/cash_register_details.dart
+- ../../../../screens/profile/languages/app_localizations.dart
 - chat/msg_data_in_socket
-- dealById_bloc.dart
 - category_model.dart
-- sales_dashboard_goods_movement_bloc.dart
+- edit_supplier_screen.dart
+- FetchDealStatuses
 - workday/workday_status_model
 - call_center/operator_chart_3
 - chat_tab_model.dart
 - character_list.dart
 - show_mic_with_text.dart
 - profile_photo_crop.dart
-- variant_bottom_sheet_event.dart
+- forgot_auth_bloc.dart
 - animated_custom_dropdown/README
 - log
-- add_supplier_opening_screen.dart
-- My-Task_Status_Name/statusName_state.dart
-- cash_desk_bloc.dart
-- custom_field_multi_select.dart
 - error_interceptor.dart
-- call_center_state.dart
-- message_cache_service.dart
+- package:equatable/equatable.dart
+- cash_desk_screen.dart
+- mytask_status_list_edit.dart
+- expense_bloc.dart
+- income_bloc.dart
+- hold_to_read_text.dart
 - details/goods_movement_details
 - analytics_filter_sheet.dart
-- page_2/online_shop
+- package:crm_task_manager/models/page_2/goods_model.dart
 - incoming/info_panel
 - absence/absence_settings_sheet
 - profile_widget/http_inspector_toggle
 - sip_journal_search_views.dart
 - utils/safe_converters
 - project_model.dart
-- add_file_tile.dart
-- chatById_state.dart
+- targeted_ads_model.dart
+- chatById_bloc.dart
 - advertising_period_filter.dart
-- channel_source_style.dart
+- profile_details.dart
 - organization/api_organization
 - delete_message/delete_message_state
-- create_client_bloc.dart
+- package:test/test.dart
 - price_type_widget.dart
 - api_salary_document.dart
-- static const int
-- cash_desk_bloc.dart
+- timers.dart
+- employee_screen.dart
 - outbox_service.dart
 - dart:async
 - contact_person_screen.dart
 - deal/deal_cache
-- cash_register_openings_model.dart
-- native_internet_aware_wrapper_WITH_GAME.dart
+- PriceTypeScreenBloc
+- chat_unread_counter_service.dart
 - api_validation_message.dart
 - pubspec
 - animated_custom_dropdown/pubspec
 - order_cache.dart
 - tool/crop_live_cal_actual3
 - MyNavBar/chess_OFF
-- package:crm_task_manager/widgets/helpful_empty_state.dart
+- scene_3d_state.dart
 - task_cache.dart
 - lead_order_bloc.dart
-- LeadToChatBloc
-- lead_card.dart
-- my_task_card.dart
-- AnimationController
+- supplier_creen.dart
+- lead_column.dart
+- goods_bloc.dart
+- variant_bottom_sheet_event.dart
 - task_status_add/task_event
 - lead/chat_label_multi_select_widget
 - forgot_pin.dart
@@ -757,157 +757,157 @@
 - sales_plan/sales_plan_filter_field
 - reconciliation_act_details.dart
 - _
-- custom_textf.dart
+- group_chat_bloc.dart
 - package:crm_task_manager/models/lead/lead_model.dart
 - logic/sip_screen_search
 - widgets/update_dialog
-- supllier_card.dart
+- client_sales_card.dart
 - api_my_tasks.dart
 - db/app_database.g
 - offline_telemetry_service.dart
 - order_mini_app_integration_store.dart
 - events/api_events
-- catalog_list_view_v2.dart
+- user_byId_model..dart
 - bloc/client_sale_document_history_state
 - lead/multi_city_list
-- apartment_detail_sheet.dart
+- required_field_slot.dart
 - chatById_task_screen.dart
 - page_2/opening_supplier_model
 - warehouse_card.dart
-- outcome_category_list_state.dart
+- order_history_model.dart
 - operator_chart_2.dart
-- chat_heartbeat_service.dart
+- bloc/price_type_state.dart
 - lead/lead_navigate_to_chat.dart
-- package:crm_task_manager/models/page_2/supplier_model.dart
+- supplier_widget.dart
 - connected_accounts_model.dart
-- chess_cell_v2.dart
-- expense_model.dart
+- VoidCallback
+- channel_source_style.dart
 - sound_recorder_when_locked_design.dart
 - identity_document_rules.dart
-- net_profit_content_model.dart
+- label_list.dart
 - lldb
 - example/pubspec
 - sip_ua/CHANGELOG
 - deeplink_widget/rmk_widget
 - document_action_buttons.dart
 - shared_preferences_helper.dart
-- source_list_model.dart
+- sip_history_screen.dart
 - deal/multi_executor_list
 - top_selling_products_model.dart
-- chat_sync_tabs_sheet.dart
-- package:flutter_bloc/flutter_bloc.dart
-- chats_widgets/multi_user_list.dart
-- _ProfileScreenState
-- dtmf.dart
+- search_text.dart
+- cash_desk_bloc.dart
+- goods_units_dropdown.dart
+- Bloc
+- dart:async
 - city_bloc.dart
-- background_data_loader_service.dart
-- call_screen.dart
-- l10n.dart
-- widgets/return_highlight
+- ApiService
+- online_store_orders_model.dart
+- add_file_tile.dart
+- bloc/storage_bloc.dart
 - FlutterWindow
 - icons/Icon-512
 - tool/live_landing_complete
 - tool/vid1_frame_0
-- package:bloc/bloc.dart
+- money_bloc.dart
 - files/pdf
 - Runner/IOSNativeSipManager
 - docs/shamcrm_uchet_offline_tz
 - ShamCRMWidget/ShamCRMWidget
-- profile_1c_integration.dart
-- call_type_multi_select_widget.dart
-- deal/multi_directory_dropdown_widget.dart
+- branch_method_dropdown.dart
+- pie_chart_waiting.dart
+- dual_storage_widget.dart
 - telephony_by_hour_model.dart
 - money/outcome_model
-- employee_remaining_model.dart
-- DomainBloc
-- goods_expiration_filter.dart
-- money_document_create_actions.dart
-- supplier_widget.dart
+- apartment_index_3d.dart
+- @immutable
+- dashboard_for_manager/deal_stats.dart
+- message_cache_service.dart
+- native_internet_monitor_simple.dart
 - http_log_model.dart
 - AppIcon.appiconset/Icon-App-1024x1024@1x
 - FlutterWindow
 - crm_task_manager/SipCallAudio
-- hold_to_read_text.dart
-- biometric_dialogs.dart
+- lead_details/dropdown_history.dart
+- create_client_bloc.dart
 - docs/ios_voip_backend_pbx_contract
-- domain_bloc.dart
-- status.dart
-- lead_history_model.dart
+- DomainBloc
+- chat_voice_mini_player.dart
+- notice_history_model.dart
 - reports/order_status_warehouse_widget
 - variant_bloc/variant_event
 - digest_authentication.dart
-- edit_cash_desk_bloc.dart
+- deals_by_managers_model.dart
 - message_reaction_model.dart
-- salary_accrual_card.dart
+- catalog_list_view_v2.dart
 - lead_sms_model.dart
-- login_bloc.dart
+- LoginBloc
 - page_2/order_status_warehouse_model
-- category/category_add_character.dart
+- user_model.dart
 - api_fcm_voip.dart
 - call_rating_widget.dart
-- money_approve_permission_gate.dart
-- multi_reason_for_refusal_list.dart
-- app_field_style.dart
-- lead_multi_model.dart
-- delivery_address_model.dart
-- order_history_model.dart
+- package:crm_task_manager/utils/user_friendly_error.dart
+- premium_haptic_wrapper.dart
+- section_3d_painter.dart
+- call_screen.dart
+- app_logout_service.dart
+- pricetype_creen.dart
 - sales_planning/sales_plan_labels
 - widgets/animated_section
-- goods_movement_content.dart
+- sales_dashboard_goods_movement_bloc.dart
 - WidgetKit
-- api_misc.dart
+- custom_textf.dart
 - monthly_call_stats.dart
 - history_labels.dart
 - source_model.dart
-- goods_dialog_state.dart
-- deal_task_model.dart
-- pagination_dto.dart
+- task_add_from_deal_event.dart
+- deal/multi_directory_dropdown_widget.dart
+- subCategoryById.dart
 - detailed_report/report_tab_catalog
-- order_payments_card.dart
+- TextInputFormatter
 - status_color_picker.dart
 - field_position_update.dart
 - animated_custom_dropdown/example/lib/main.dart
 - widgets/overlay_builder
 - tool/check_screen_deal_v2
 - SceneDelegate
-- edit_supplier_screen.dart
+- edit_warehouse_screen.dart
 - status_multi_select_widget.dart
 - salary_month_picker.dart
 - reason_for_refusal_modal.dart
 - TutorialStyleWidget.dart
-- return
+- chat_sync_tabs_sheet.dart
 - call_statistics1_model.dart
 - city_model.dart
 - notification/notifications_model
-- auth_screen.dart
-- List
-- full_color_wheel_dialog.dart
-- api_sales_plan.dart
-- sales_funnel_model.dart
-- http_inspector_fab.dart
+- change_password_screen.dart
+- _SipScreenState
+- edit_cash_desk_screen.dart
+- profile_1c_integration.dart
+- app_radius_tokens.dart
+- http_logger.dart
 - lead_channels_model.dart
-- client_sales_card.dart
-- dashboard_goods_movement_history_model.dart
+- client_return_card.dart
+- package:bloc/bloc.dart
 - models/sip_contact_models
 - my_app.dart
-- models/lead_chart_model.dart
+- goods_expiration_filter.dart
 - fon/IMG_1500
 - lead/contact_person_model
 - lead_process_speed_model.dart
 - ic_chats.imageset/ic_chats
 - labels_multi_select_widget.dart
 - disabled_decoration.dart
-- lead_conversion_by_statuses_model.dart
+- login_model.dart
 - network_profile_service.dart
 - AnalyticsScreen
-- package:crm_task_manager/models/lead/lead_list_model.dart
-- api_advertising.dart
-- action_button.dart
-- supplier_bloc.dart
-- edited_message_socket_payload.dart
+- lead_multi_model.dart
+- Animation
+- dashboard/users_chart.dart
+- add_measure_unit_screen.dart
+- dashboard_goods_movement_history_model.dart
 - _KeepAliveChartState
-- SalesDashboardGoodsMovementBloc
-- order_column.dart
+- category_list_subcategory.dart
+- FetchOrderStatuses
 - sales_planning/sales_plan_colors
 - remark_text_field_widget.dart
 - widgets/neighbor_pager
@@ -916,15 +916,15 @@
 - ConfigurationAppIntent
 - scripts/add-line
 - AppIcon.appiconset/Icon-App-20x20@3x
-- branch_model.dart
+- domain_state.dart
 - ContactPersonBloc
-- task_stats_by_project_model.dart
+- api_misc.dart
 - TextEditingController
-- goods_units_dropdown.dart
-- openings_pagination.dart
+- advertising_campaign_model.dart
+- app_bar_selection_mode.dart
 - absence_reject_dialog.dart
-- chat_ai_settings_sheet.dart
-- UserOverdueTaskBloc
+- package:crm_task_manager/models/page_2/order_card.dart
+- app_theme_data.dart
 - utils/document_date_period
 - models/search_field_decoration
 - widgets/items_list
@@ -934,38 +934,38 @@
 - images/ChatAva1
 - docs/shamcrm_ideal_tz_2026_04_08
 - dashboard/order_quantity_content.dart
-- dashboard_charts_models_manager/project_chart_model.dart
-- sales_plan_filter_field_loader.dart
+- chat_ai_settings_sheet.dart
+- poly_3d.dart
 - lead/lead_filter_channel_model
 - dropdown_history_task.dart
 - contact_person_bloc.dart
-- field_type_list.dart
-- dashboard_charts_models/deal_stats_model.dart
-- calendar_model.dart
+- voice_duration_resolver.dart
+- api_advertising.dart
+- api_auth.dart
 - supplier_model.dart
-- Duration
-- api_workday.dart
-- dashboard_charts_models/project_chart_model.dart
+- call_type_multi_select_widget.dart
+- source_list_model.dart
+- call_center_item.dart
 - pubspec
 - web/manifest
-- package:crm_task_manager/models/chat/chats_model.dart
+- chat_messages_page.dart
 - web/manifest
 - web/manifest
 - .tmp_frames/IMG_1665.MP4
 - crm_task_manager/ShamcrmFirebaseMessagingReceiver
 - Table
-- category_dashboard_warehouse_model.dart
+- models/lead_chart_model.dart
 - telephony_events_model.dart
-- batch_model.dart
+- warehouse_card.dart
 - api_session.dart
-- sales_dashboard_goods_movement_event.dart
-- money_bloc.dart
-- change_local.dart
-- app_platform.dart
-- replies_messages_model.dart
-- analytics_localization.dart
+- task_stats_by_project_model.dart
+- employee_model.dart
+- edit_pricetype_screen.dart
+- UserOverdueTaskBloc
+- my_task_status_edit.dart
+- return
 - ReferencesWidgetProvider.kt
-- task_chart_v2_model.dart
+- Duration
 - runner/win32_window
 - tool/generate_full_assets
 - runner/win32_window
@@ -976,15 +976,15 @@
 - converted/shamcrm_offline_tz_23dbea61
 - label_multiselect_list.dart
 - order_status_warehouse/order_status_warehouse_state
-- dashboard_charts_models/lead_chart_model.dart
-- dashboard_charts_models_manager/lead_chart_model.dart
-- app_spacing_tokens.dart
+- api_sales_plan.dart
+- measure_unit_card.dart
+- api_workday.dart
 - page_2/order_internet_store_model
-- user_task _model.dart
+- pricetype_card.dart
 - user/role_model
-- ChartReadyNotification
-- models/lead_conversion_model.dart
-- debug_test_login_checkbox.dart
+- full_color_wheel_dialog.dart
+- deal_history_model.dart
+- page_2/price_type_model.dart
 - src/transport_constants
 - flutter/CMakeLists
 - AppIcon.appiconset/Icon-App-60x60@2x
@@ -992,21 +992,21 @@
 - plans/android-accounting-widget-148504c6.plan
 - analysis_options
 - drawable/sham_crm_logo
-- my-task_Status_Name_model.dart
+- dart:convert
 - wallpaper_rotation_mode.dart
 - src/parser_error
 - drawable/ic_supplier_return
 - docs/offline_first_phase1
-- goods_expiration_report.dart
+- Pagination
 - order_status_warehouse/order_status_warehouse_bloc
 - contact_person_delete.dart
 - dashboard/report_catalog_item
-- api_pricing.dart
+- chat_delete_dialog.dart
 - models/dashboard_setting_item
 - all_test.dart
 - data/sip_message
 - tool/v3_card1
-- workday_capture_service.dart
+- analytics_localization.dart
 - rendered-minimal-v3/Инструкция_Телефония_SHAMCRM
 - _AddPaymentSheet
 - auth/email_verification_response
@@ -1098,12 +1098,15 @@
 - docs/design_prompt
 - docs/empty_section_texts
 - LinphoneSDKPackage/Package
+- api_exception_model.dart
+- package:crm_task_manager/utils/safe_converters.dart
 - deal_directory_dropdown_widget.dart
-- api_service_base.dart
-- WorkScheduleSelector
+- ground_grid_painter.dart
+- list_item_decoration.dart
+- leadById_state.dart
 - LeadBloc
-- add_cash_desk_model.dart
-- change_password_screen.dart
+- status.dart
+- event_cache.dart
 - fix/task_status_loading_fix
 - Flutter/flutter_export_environment
 - Flutter/flutter_export_environment
@@ -1151,17 +1154,33 @@
 - LaunchImage.imageset/LaunchImage@2x
 - LaunchImage.imageset/LaunchImage@3x
 - LaunchImage.imageset/LaunchImage
-- local_operation_status.dart
-- login_model.dart
+- file_helper.dart
+- category/category_add_character.dart
+- dashboard_statistics_model.dart
+- measure_units_state.dart
+- dashboard_charts_models_manager/project_chart_model.dart
 - Iterable
-- required_field_slot.dart
-- app_radius_tokens.dart
-- deals_by_managers_model.dart
-- user_model.dart
+- measure_unit_model.dart
+- edit_measure_unit_screen.dart
+- dashboard_charts_models/project_chart_model.dart
+- sip_settings_sheet.dart
+- WorkScheduleSelector
+- LeadStatusForFilter.dart
+- money/price_type_model.dart
+- api_service_base.dart
+- api_pricing.dart
+- login_bloc.dart
+- process_speed_manager_cache.dart
+- domain_check.dart
+- add_cash_desk_model.dart
 - CLAUDE.md
-- user_friendly_error.dart
-- user_overdue_task_state.dart
-- manager_model.dart
+- local_operation_status.dart
+- ChartReadyNotification
+- api_localization.dart
+- return
+- user_overdue_task_bloc.dart
+- _ChatMediaPickerSheet
+- LeadSmsModal
 - api_call_center.dart
 
 ## God Nodes (most connected - your core abstractions)
@@ -1266,7 +1285,7 @@
 - **ShamCRM app branding assets (logo, launcher icons, splash)** — android_app_src_main_res_drawable_sham_crm_logo_image, android_app_src_main_res_mipmap_hdpi_ic_launcher_image, android_app_src_main_res_mipmap_mdpi_ic_launcher_image, android_app_src_main_res_mipmap_xhdpi_ic_launcher_image, android_app_src_main_res_mipmap_xxhdpi_ic_launcher_image, android_app_src_main_res_mipmap_xxxhdpi_ic_launcher_image, android_app_src_main_res_mipmap_launch_image_image [INFERRED 0.95]
 - **SIP Softphone Tab Bar Icons (on/off states)** — assets_icons_sip_contact_off_contact_off_icon, assets_icons_sip_contact_on_contact_on_icon, assets_icons_sip_keypad_off_keypad_off_icon, assets_icons_sip_keypad_on_keypad_on_icon, assets_icons_sip_recents_off_recents_off_icon, assets_icons_sip_recents_on_recents_on_icon [INFERRED 0.95]
 
-## Communities (1220 total, 188 thin omitted)
+## Communities (1239 total, 191 thin omitted)
 
 ### Community 0 - "SIP UA: парсер грамматики"
 Cohesion: 0.00
@@ -1274,7 +1293,7 @@ Nodes (614): _addToCache, _ascii, _cache, _cacheable, _cachePos, _ch, _cursor, d
 
 ### Community 1 - "sources_chart.dart"
 Cohesion: 0.01
-Nodes (288): background, build, ChannelSourceIcon, leadSourceAsset, size, sourceName, CallAnalyticsResult, CallStatistics (+280 more)
+Nodes (327): assets, ProjectWallpapers, background, build, ChannelSourceIcon, leadSourceAsset, size, sourceName (+319 more)
 
 ### Community 2 - "SipService (звонки)"
 Cohesion: 0.01
@@ -1282,11 +1301,11 @@ Nodes (282): acceptCall, _activeCall, _activeIncomingCallId, _activeIncomingCall
 
 ### Community 3 - "api_documents.dart"
 Cohesion: 0.02
-Nodes (178): _adminbiovecotjSubdomains, _analyticsFilters, _analyticsInFlight, _analyticsResponseCache, at, clearAnalyticsCacheForPrefix, clearAnalyticsFilters, clearAnalyticsResponseCache (+170 more)
+Nodes (169): _adminbiovecotjSubdomains, _analyticsFilters, _analyticsInFlight, _analyticsResponseCache, at, clearAnalyticsCacheForPrefix, clearAnalyticsFilters, clearAnalyticsResponseCache (+161 more)
 
-### Community 4 - "VoidCallback"
-Cohesion: 0.01
-Nodes (123): AppBarSelectionMode, build, _buildAction, onApprove, onDelete, onDisapprove, onDismiss, onRestore (+115 more)
+### Community 4 - "rmk_quantity_screen.dart"
+Cohesion: 0.03
+Nodes (77): _activeField, _ActiveFieldPanel, _baseTotal, build, _calculatedTotal, _clearCurrentField, controller, createState (+69 more)
 
 ### Community 5 - "Чат SMS-экран"
 Cohesion: 0.01
@@ -1294,23 +1313,23 @@ Nodes (213): MessagingCubit, apiService, apiServiceDownload, _applyChatDraft, _a
 
 ### Community 6 - "CustomAppBar"
 Cohesion: 0.01
-Nodes (194): activeFilterCount, _apiService, _areFiltersActive, _audioPlayer, _blinkAnimation, _blinkController, _buildAppBarAssetIcon, _buildAvatarImage (+186 more)
+Nodes (192): activeFilterCount, _apiService, _areFiltersActive, _audioPlayer, _blinkAnimation, _blinkController, _buildAppBarAssetIcon, _buildAvatarImage (+184 more)
 
 ### Community 7 - "task_edit_screen.dart"
 Cohesion: 0.02
 Nodes (87): _addCustomField, _addFieldButtonKey, _apiService, _areFieldConfigurationsEqual, _askReasonForRefusal, _buildConfiguredFieldWidgets, _buildDefaultTaskWidgets, _buildFieldWidget (+79 more)
 
 ### Community 8 - "Деньги: поставщики/расходы"
-Cohesion: 0.02
-Nodes (121): _checkInternetConnection, _getSuppliers, _loadedOrganizationId, dataSuppliers, GetAllSupplierError, GetAllSupplierInitial, GetAllSupplierLoading, GetAllSupplierState (+113 more)
+Cohesion: 0.01
+Nodes (176): dataSuppliers, GetAllSupplierError, GetAllSupplierInitial, GetAllSupplierLoading, GetAllSupplierState, GetAllSupplierSuccess, message, AppBackgroundPreset (+168 more)
 
 ### Community 9 - "app_database.g.dart"
 Cohesion: 0.02
 Nodes (87): attemptCount, cacheKey, categoryId, categoryName, chatId, conflictPayload, createdAt, customTotal (+79 more)
 
-### Community 10 - "Календарь и детальные отчёты"
-Cohesion: 0.02
-Nodes (128): AddEventDialog, _CalendarDayCell, _CalendarDayKind, calendarFormat, CalendarSelectedDateTitle, CalendarTodayButton, CalendarViewDropdown, CalendarWidget (+120 more)
+### Community 10 - "StatelessWidget"
+Cohesion: 0.01
+Nodes (192): build, error, ErrorApp, AddEventDialog, _CalendarDayCell, _CalendarDayKind, calendarFormat, CalendarSelectedDateTitle (+184 more)
 
 ### Community 11 - "Шахматка: платежи"
 Cohesion: 0.01
@@ -1321,8 +1340,8 @@ Cohesion: 0.01
 Nodes (157): clearOfflineCache, data, GetAllLeadEv, GetAllLeadEvent, showDebt, UpdateLeadsInBackground, ActFilterScreen, _ActFilterScreenState (+149 more)
 
 ### Community 13 - "lead_list.dart"
-Cohesion: 0.03
-Nodes (73): apiService, _cachedLeadsWithDebt, _cachedLeadsWithoutDebt, _cacheExpiration, _checkInternetConnection, getCachedLeads, _getLeads, _isCacheValid (+65 more)
+Cohesion: 0.02
+Nodes (103): apiService, _cachedLeadsWithDebt, _cachedLeadsWithoutDebt, _cacheExpiration, _checkInternetConnection, getCachedLeads, _getLeads, _isCacheValid (+95 more)
 
 ### Community 14 - "Заказ: редактирование"
 Cohesion: 0.01
@@ -1330,71 +1349,71 @@ Nodes (140): _addCustomField, _addFieldButtonKey, _apiService, _applyCachedInteg
 
 ### Community 15 - "Заказ: создание"
 Cohesion: 0.01
-Nodes (148): _addCustomField, _addFieldButtonKey, _apiService, _applyCachedIntegration, _applyClientPhone, baseUrl, _branchBloc, branches (+140 more)
+Nodes (190): orderBloc, statusId, statusName, _addCustomField, _addFieldButtonKey, _apiService, _applyCachedIntegration, _applyClientPhone (+182 more)
 
 ### Community 16 - "Шахматка: модели"
 Cohesion: 0.01
 Nodes (144): address, ApartmentExtras, apartmentId, apartments, apartmentTypes, apartsPerFloor, area, areaLabel (+136 more)
 
 ### Community 17 - "ClientOpeningsBloc"
-Cohesion: 0.03
-Nodes (106): _allItems, _apiService, ClientOpeningsBloc, _currentPage, _hasReachedMax, _isLoadingMore, _loadToken, _onCreateClientOpening (+98 more)
+Cohesion: 0.02
+Nodes (120): _allItems, _apiService, ClientOpeningsBloc, _currentPage, _hasReachedMax, _isLoadingMore, _loadToken, _onCreateClientOpening (+112 more)
 
 ### Community 18 - "incoming_bloc.dart"
-Cohesion: 0.05
-Nodes (56): _allData, apiService, _currentPage, _filters, _onCreateIncoming, _onDeleteIncoming, _onFetchIncoming, _onMassApproveIncomingDocuments (+48 more)
+Cohesion: 0.03
+Nodes (86): _allData, apiService, _currentPage, _filters, _onCreateIncoming, _onDeleteIncoming, _onFetchIncoming, _onMassApproveIncomingDocuments (+78 more)
 
 ### Community 19 - "Деньги: категории доходов"
 Cohesion: 0.03
 Nodes (87): _checkInternetConnection, GetAllIncomeCategoryBloc, _getIncomeCategories, GetAllIncomeCategoryEv, GetAllIncomeCategoryEvent, dataIncomeCategories, GetAllIncomeCategoryError, GetAllIncomeCategoryInitial (+79 more)
 
-### Community 20 - "../../../../screens/profile/languages/app_localizations.dart"
-Cohesion: 0.03
-Nodes (63): showFullTextDialog, ClientOpening, SupplierOpening, build, client, ClientCard, isSelected, isSelectionMode (+55 more)
+### Community 20 - "edit_supplier_opening_screen.dart"
+Cohesion: 0.02
+Nodes (77): showFullTextDialog, ClientOpening, SupplierOpening, build, documentId, MoneyIncomeDeleteDialog, AddCashRegisterOpeningScreen, _AddCashRegisterOpeningScreenState (+69 more)
 
 ### Community 21 - "SIP UA: RTC-сессия"
 Cohesion: 0.01
 Nodes (126): _acceptAndTerminate, _accepted, ackTimer, answer, _audioMuted, C, _cancel_reason, causes (+118 more)
 
-### Community 22 - "callscreen.dart"
-Cohesion: 0.03
-Nodes (56): _audioMuted, _backToDialPad, build, _buildActionButtons, _buildContent, _buildNumPad, _call, _callConfirmed (+48 more)
+### Community 22 - "GetAllLeadBloc"
+Cohesion: 0.07
+Nodes (77): GetAllAuthorBloc, GetAllCashRegisterBloc, GetAllCashRegisterEv, GetAllCashRegisterEvent, useAll, dataCashRegisters, GetAllCashRegisterError, GetAllCashRegisterInitial (+69 more)
 
-### Community 23 - "my_task_edit_screen.dart"
-Cohesion: 0.03
-Nodes (77): apiService, FieldConfigurationBloc, _onFetchFieldConfiguration, FetchFieldConfiguration, FieldConfigurationEvent, tableName, FieldConfigurationError, FieldConfigurationInitial (+69 more)
+### Community 23 - "Color"
+Cohesion: 0.04
+Nodes (48): assetPath, background, build, color, darkAssetPath, invertOnDark, kInvertIconFilter, size (+40 more)
 
 ### Community 24 - "SIP UA: события и опции"
 Cohesion: 0.03
-Nodes (126): DialogRequestSender, accept, ack, aor, audio, CallEvent, cause, EventCallAccepted (+118 more)
+Nodes (131): Owner, DialogRequestSender, accept, ack, aor, audio, CallEvent, cause (+123 more)
 
 ### Community 25 - "Экран лидов"
 Cohesion: 0.01
-Nodes (129): _activeFilterCount, _apiService, _appliedTabMemory, _applyLeadTabMemory, _buildCustomTabBar, _buildTabButton, _buildTabButtonUI, _canCreateLeadStatus (+121 more)
+Nodes (130): _activeFilterCount, _apiService, _appliedTabMemory, _applyLeadTabMemory, _buildCustomTabBar, _buildTabButton, _buildTabButtonUI, _canCreateLeadStatus (+122 more)
 
-### Community 26 - "dart:math"
+### Community 26 - "thanos_delete_wrapper.dart"
 Cohesion: 0.02
-Nodes (124): _BarcodeScannerScreen, _BarcodeScannerScreenState, ScanFramePainter, ScanOverlayPainter, animationValue, build, _buildBottomPanel, _buildTopBar (+116 more)
+Nodes (98): ScanFramePainter, ScanOverlayPainter, animationValue, build, _buildBottomPanel, _buildTopBar, _controller, createState (+90 more)
 
 ### Community 27 - "Детали лида"
 Cohesion: 0.02
-Nodes (120): _addContact, _apiService, birthday, build, _buildAcceptDeclineActions, _buildAppBar, _buildDetailItem, _buildDetailsList (+112 more)
+Nodes (121): _addContact, _apiService, birthday, build, _buildAcceptDeclineActions, _buildAppBar, _buildDetailItem, _buildDetailsList (+113 more)
 
 ### Community 28 - "AppColors"
 Cohesion: 0.02
 Nodes (126): AppColors, appCustomDividerBlack, appCustomDividerColor, appCustomDividerGreen, appCustomDividerOrange, appCustomTabBarActiveColor, appCustomTabBarInActiveColor, appFlightTicketBackgroundGrayColor (+118 more)
 
 ### Community 29 - "task_add.dart"
-Cohesion: 0.03
-Nodes (70): _addCustomField, _addFieldButtonKey, _buildConfiguredFieldWidgets, _buildFieldWidget, _buildFileSelection, _buildSettingsMode, _buildStandardField, _buildStatusField (+62 more)
+Cohesion: 0.02
+Nodes (97): _addCustomField, _buildActionButtons, _buildFileIcon, _buildFileSelection, controller, createState, CustomField, customFields (+89 more)
 
 ### Community 30 - "Экран SIP-звонка"
 Cohesion: 0.02
 Nodes (122): _adaptiveContrast, _allowRoutePop, _apiService, autoCallDisplayName, autoCallNumber, _autoCallScheduled, _backNavigationInProgress, _bottomTabIndex (+114 more)
 
 ### Community 31 - "salary_payment_form.dart"
-Cohesion: 0.04
-Nodes (52): prefsPrefix, showClient, showSenderRecipient, showSupplier, showWarehouse, WarehouseDocumentFilterType, WarehouseDocumentFilterTypeX, _amountController (+44 more)
+Cohesion: 0.02
+Nodes (81): _amountController, build, _commentController, createState, _dateController, dispose, document, _formatApiDate (+73 more)
 
 ### Community 32 - "iOS нативный SIP"
 Cohesion: 0.07
@@ -1402,7 +1421,7 @@ Nodes (5): IOSNativeSipManager, .account, .desiredSpeakerOn, .isCallAudioActive,
 
 ### Community 33 - "Экран задач"
 Cohesion: 0.02
-Nodes (116): _activeFilterCount, _apiService, _appliedTabMemory, _applyTaskTabMemory, authors, _buildCustomTabBar, _buildTabButton, _buildTabButtonUI (+108 more)
+Nodes (115): _activeFilterCount, _apiService, _appliedTabMemory, _applyTaskTabMemory, authors, _buildCustomTabBar, _buildTabButton, _buildTabButtonUI (+107 more)
 
 ### Community 34 - "Чат: шаблоны"
 Cohesion: 0.03
@@ -1410,9 +1429,9 @@ Nodes (66): ListenSenderFileCubit, ListenSenderTextCubit, ListenSenderVoiceCubit
 
 ### Community 35 - "Детали задачи"
 Cohesion: 0.02
-Nodes (108): apiService, _checkInternetConnection, _getTaskById, TaskByIdBloc, FetchTaskByIdEvent, TaskByIdEvent, taskId, message (+100 more)
+Nodes (87): _apiService, build, _buildAppBar, _buildDetailItem, _buildDetailsList, _buildExecutionActions, _buildExpandableText, _buildForReviewButton (+79 more)
 
-### Community 36 - "Склад: справочники"
+### Community 36 - "warehouse_screen.dart"
 Cohesion: 0.03
 Nodes (63): _apiService, _applySavedDocumentOrder, build, _buildDetailedReportButton, _buildDocumentCard, _buildDocumentGrid, _buildNoPermissionsWidget, _buildReferencesButton (+55 more)
 
@@ -1422,7 +1441,7 @@ Nodes (121): active, _addDealField, _addFieldButtonKey, _addressController, apar
 
 ### Community 38 - "Склад: быстрый приход"
 Cohesion: 0.02
-Nodes (118): _apiService, _AppBarSearchField, approve, build, _buildCategoryStatusItems, _categoryId, _CategoryStatusBar, _CategoryStatusChip (+110 more)
+Nodes (126): build, _formatMoney, _formatQuantity, good, onTap, _ProductImage, RmkProductCard, selectedQuantity (+118 more)
 
 ### Community 39 - "Модель чатов"
 Cohesion: 0.02
@@ -1438,35 +1457,35 @@ Nodes (95): _addCustomField, _addFieldButtonKey, _apiService, authorController, 
 
 ### Community 42 - "money_income_bloc.dart"
 Cohesion: 0.04
-Nodes (110): _allData, apiService, _buildLoadedState, _currentPage, _datePeriod, _filters, _search, _showTotal (+102 more)
+Nodes (111): _allData, apiService, _buildLoadedState, _currentPage, _datePeriod, _filters, _search, _showTotal (+103 more)
 
 ### Community 43 - "SIP UA: сообщения и регистрация"
 Cohesion: 0.02
-Nodes (102): addSipUaHelperListener, allowBadCertificate, answer, audio, authorizationUser, buildCallOptions, Call, _calls (+94 more)
+Nodes (106): EventNewMessage, message, originator, request, addSipUaHelperListener, allowBadCertificate, answer, audio (+98 more)
 
 ### Community 44 - "Деньги: модели документов"
 Cohesion: 0.02
 Nodes (92): activeScenarioExecutionId, address, amount, approved, authorId, autoResponder, birthday, bonus (+84 more)
 
-### Community 45 - "salary_report_content.dart"
+### Community 45 - "IconData"
 Cohesion: 0.03
-Nodes (72): ChatAdvertising, build, currency, currencyTotals, icon, label, PinnedReportCurrencyTotal, PinnedReportTotal (+64 more)
+Nodes (62): build, currency, currencyTotals, icon, label, PinnedReportCurrencyTotal, PinnedReportTotal, showPrimaryTotal (+54 more)
 
-### Community 46 - "image_message_bubble.dart"
-Cohesion: 0.05
-Nodes (43): _apiService, baseUrl, build, _buildUrlPending, _cachedFileFuture, createState, didUpdateWidget, dispose (+35 more)
+### Community 46 - "FormState"
+Cohesion: 0.02
+Nodes (125): _apiService, body, createState, date, _formKey, _handleTemplateSelected, initialDate, initState (+117 more)
 
 ### Community 47 - "deal/deal_screen"
 Cohesion: 0.02
-Nodes (107): _activeFilterCount, _apiService, _appliedTabMemory, _applyDealTabMemory, _buildCustomTabBar, _buildTabButtonUI, _canCreateDealStatus, _canDeleteDealStatus (+99 more)
+Nodes (106): _activeFilterCount, _apiService, _appliedTabMemory, _applyDealTabMemory, _buildCustomTabBar, _buildTabButtonUI, _canCreateDealStatus, _canDeleteDealStatus (+98 more)
 
 ### Community 48 - "contact_person_event.dart"
-Cohesion: 0.15
-Nodes (15): address, ContactPersonEvent, contactpersonId, CreateContactPerson, DeleteContactPerson, email, leadId, name (+7 more)
+Cohesion: 0.13
+Nodes (17): address, ContactPersonEvent, contactpersonId, CreateContactPerson, DeleteContactPerson, email, leadId, name (+9 more)
 
-### Community 49 - "src/message.dart"
-Cohesion: 0.04
-Nodes (54): OfflineModule, OfflineModuleX, value, accept, close, _closed, _data, _direction (+46 more)
+### Community 49 - "my_task_screen.dart"
+Cohesion: 0.03
+Nodes (49): build, ClientSaleDeleteDocumentDialog, documentId, _apiService, createState, didUpdateWidget, dispose, initState (+41 more)
 
 ### Community 50 - "page_2/incoming_document_model"
 Cohesion: 0.02
@@ -1474,7 +1493,7 @@ Nodes (111): approved, article, ArticleGood, Attribute, attributeId, AttributeMo
 
 ### Community 51 - "details/refusal_reasons_details_screen"
 Cohesion: 0.02
-Nodes (112): _actionButtonStyle, _apiDate, _apply, _applyDashboardPeriod, _bodyController, build, _buildAppBar, _buildBody (+104 more)
+Nodes (111): _actionButtonStyle, _apiDate, _apply, _applyDashboardPeriod, _bodyController, build, _buildAppBar, _buildBody (+103 more)
 
 ### Community 52 - "chats/chat_appearance"
 Cohesion: 0.04
@@ -1482,7 +1501,7 @@ Nodes (55): accentColor, appearance, backgroundOpacity, _BackgroundOrb, borderCo
 
 ### Community 53 - "MyTaskBloc"
 Cohesion: 0.04
-Nodes (90): allMyTasksFetched, apiService, _checkInternetConnection, _createMyTask, _deleteMyTask, _deleteMyTaskStatuses, _fetchMoreMyTasks, _fetchMyTasks (+82 more)
+Nodes (94): allMyTasksFetched, apiService, _checkInternetConnection, _createMyTask, _deleteMyTask, _deleteMyTaskStatuses, _fetchMoreMyTasks, _fetchMyTasks (+86 more)
 
 ### Community 54 - "chats/chats_screen"
 Cohesion: 0.02
@@ -1497,20 +1516,20 @@ Cohesion: 0.02
 Nodes (104): approved, article, ArticleGood, Attribute, attributeId, AttributeModel, attributes, AttributeValue (+96 more)
 
 ### Community 57 - "lib/custom_dropdown"
-Cohesion: 0.03
-Nodes (75): animated_custom_dropdown, _borderSideFromBoxBorder, closedHeaderPadding, closeDropDownOnClearFilterSearch, controller, CustomDropdown, CustomDropdownPaginatedResponse, _CustomDropdownState (+67 more)
+Cohesion: 0.02
+Nodes (88): animated_custom_dropdown, _borderSideFromBoxBorder, closedHeaderPadding, closeDropDownOnClearFilterSearch, controller, CustomDropdown, CustomDropdownPaginatedResponse, _CustomDropdownState (+80 more)
 
 ### Community 58 - "lead_to_1c.dart"
-Cohesion: 0.08
-Nodes (26): apiService, _checkInternetConnection, LeadToCBloc, _onFetchLeadToC, FetchLeadToC, leadId, LeadToCEvent, props (+18 more)
+Cohesion: 0.05
+Nodes (24): createAppProviders, LeadToCBloc, FetchLeadToC, leadId, LeadToCEvent, props, leadData, LeadToCError (+16 more)
 
 ### Community 59 - "page_2/expense_details_document_model"
 Cohesion: 0.02
 Nodes (106): approved, article, ArticleGood, Attribute, attributeId, AttributeModel, attributes, AttributeValue (+98 more)
 
-### Community 60 - "sip_history_screen.dart"
-Cohesion: 0.11
-Nodes (18): SipCallLogEntry, apiService, build, _calls, createState, _currentPage, entry, _error (+10 more)
+### Community 60 - "sales_funnel_model.dart"
+Cohesion: 0.18
+Nodes (10): acceptLeadStatusId, createdAt, fromJson, id, isActive, name, organizationId, showAcceptDeclineButton (+2 more)
 
 ### Community 61 - "order_status_model.dart"
 Cohesion: 0.11
@@ -1526,23 +1545,23 @@ Nodes (85): _allPeriodKey, _applyAnalyticsFilters, _availableChartKeys, batchRev
 
 ### Community 64 - "tabBar/deal_details_screen"
 Cohesion: 0.02
-Nodes (76): _apiService, build, _buildDealNoteCard, _buildDealNoticeCreateBlock, _buildDealNoticesList, _buildDetailItem, _buildDetailsList, _buildLabel (+68 more)
+Nodes (92): apiService, _checkInternetConnection, DealByIdBloc, _getDealById, DealByIdEvent, dealId, FetchDealByIdEvent, deal (+84 more)
 
 ### Community 65 - "absence/absence_models"
 Cohesion: 0.02
 Nodes (104): absenceErrorFromBody, absenceErrorFromDecoded, AbsenceLimitWarning, AbsencePage, AbsenceSettings, approved, authorId, authorName (+96 more)
 
-### Community 66 - "task_add.dart"
-Cohesion: 0.03
-Nodes (74): apiService, _checkInternetConnection, _createTaskFromDeal, TaskAddFromDealBloc, CreateTaskFromDeal, customFields, dealId, description (+66 more)
+### Community 66 - "chats_items.dart"
+Cohesion: 0.04
+Nodes (45): ChatAdvertising, _ActionTile, advertising, build, ChatTargetDetailsScreen, icon, _InfoChip, label (+37 more)
 
 ### Community 67 - "complex_chess_screen.dart"
 Cohesion: 0.03
-Nodes (62): _appBarHeight, build, _buildAppBar, _buildComplexActionsMenu, _buildComplexSwitchCapsule, _buildCreateMenuItem, _buildEmptyBuildingsState, _buildMatrix (+54 more)
+Nodes (57): _appBarHeight, build, _buildAppBar, _buildComplexActionsMenu, _buildComplexSwitchCapsule, _buildCreateMenuItem, _buildCurrentViewBody, _buildEmptyBuildingsState (+49 more)
 
 ### Community 68 - "SupplierOpeningsBloc"
 Cohesion: 0.04
-Nodes (69): _allItems, _apiService, _currentPage, _hasReachedMax, _isLoadingMore, _loadToken, _onCreateSupplierOpening, _onDeleteSupplierOpening (+61 more)
+Nodes (72): _allItems, _apiService, _currentPage, _hasReachedMax, _isLoadingMore, _loadToken, _onCreateSupplierOpening, _onDeleteSupplierOpening (+64 more)
 
 ### Community 69 - "rmk/rmk_screen"
 Cohesion: 0.02
@@ -1566,19 +1585,19 @@ Nodes (95): address, approved, article, articleId, Attribute, attributeId, Attri
 
 ### Community 74 - "movement_screen.dart"
 Cohesion: 0.03
-Nodes (121): _allData, apiService, _currentPage, _filters, isLastElement, ls, MovementBloc, _onCreateMovementDocument (+113 more)
+Nodes (126): _allData, apiService, _currentPage, _filters, isLastElement, ls, MovementBloc, _onCreateMovementDocument (+118 more)
 
 ### Community 75 - "client_sale_bloc.dart"
 Cohesion: 0.05
-Nodes (91): _allData, apiService, _buildLoadedState, ClientSaleBloc, _currentPage, _datePeriod, _filters, _search (+83 more)
+Nodes (89): _allData, apiService, _buildLoadedState, ClientSaleBloc, _currentPage, _datePeriod, _filters, _search (+81 more)
 
 ### Community 76 - "SupplierReturnBloc"
 Cohesion: 0.03
 Nodes (115): _allData, apiService, _currentPage, _filters, _onCreateSupplierReturn, _onDeleteSupplierReturn, _onFetchSupplierReturn, _onMassApproveSupplierReturnDocuments (+107 more)
 
 ### Community 77 - "write_off/write_off_state"
-Cohesion: 0.05
-Nodes (94): _allData, apiService, _currentPage, _filters, _search, isLastElement, ls, _onCreateWriteOffDocument (+86 more)
+Cohesion: 0.06
+Nodes (89): _allData, apiService, _currentPage, _filters, _search, isLastElement, ls, _onCreateWriteOffDocument (+81 more)
 
 ### Community 78 - "pubspec"
 Cohesion: 0.02
@@ -1589,24 +1608,24 @@ Cohesion: 0.02
 Nodes (78): _auth, _challenged, clientTransaction, _eventHandlers, _method, _receiveResponse, _request, send (+70 more)
 
 ### Community 80 - "ManufactureBloc"
-Cohesion: 0.03
-Nodes (121): _allData, apiService, _currentPage, _filters, ManufactureBloc, _onCreateManufactureDocument, _onDeleteManufactureDocument, _onFetchManufactures (+113 more)
+Cohesion: 0.02
+Nodes (126): _allData, apiService, _currentPage, _filters, ManufactureBloc, _onCreateManufactureDocument, _onDeleteManufactureDocument, _onFetchManufactures (+118 more)
 
 ### Community 81 - "package:animated_custom_dropdown/custom_dropdown.dart"
-Cohesion: 0.01
-Nodes (181): apiService, GetAllAuthorBloc, _getAuthors, _apiService, build, _buildSwitchTile, CalendarFilterScreen, _CalendarFilterScreenState (+173 more)
+Cohesion: 0.02
+Nodes (96): _apiService, build, _buildSwitchTile, CalendarFilterScreen, _CalendarFilterScreenState, _canReadUserList, createState, _getSelectedTypes (+88 more)
 
 ### Community 82 - "custom_widget/custom_app_bar_page_2"
 Cohesion: 0.02
-Nodes (84): animationValue, _apiService, _blinkAnimation, _blinkController, build, _buildActionButton, _buildActionGroupCapsule, _buildAppBarAssetIcon (+76 more)
+Nodes (86): animationValue, _apiService, _BarcodeScannerScreen, _BarcodeScannerScreenState, _blinkAnimation, _blinkController, build, _buildActionButton (+78 more)
 
 ### Community 83 - "controllers/chess_grid_controller"
 Cohesion: 0.02
 Nodes (92): access, accessReady, addApartment, addBuilding, addComplex, addCustomField, addParkingSpot, allStatsLoaded (+84 more)
 
 ### Community 84 - "CalendarBloc"
-Cohesion: 0.03
-Nodes (79): CalendarBloc, CalendarBlocEvent, FetchCalendarEvents, month, search, types, usersId, year (+71 more)
+Cohesion: 0.05
+Nodes (57): CalendarBloc, CalendarBlocEvent, FetchCalendarEvents, month, search, types, usersId, year (+49 more)
 
 ### Community 85 - "widgets/apartment_form_sheet"
 Cohesion: 0.02
@@ -1620,15 +1639,15 @@ Nodes (91): _activeChatId, addLocalMessage, addMessageFormSocket, apiService, ap
 Cohesion: 0.02
 Nodes (101): _api, _apply, _applyPriceFilter, _applyRuleToAllPrices, _authorId, _authors, _authorsLoading, autofocus (+93 more)
 
-### Community 88 - "create_add_myTask.dart"
-Cohesion: 0.03
-Nodes (53): ClarityScreenObserver, appRouteObserver, navigatorKey, scaffoldMessengerKey, _buildActionButtons, _buildFileIcon, _buildFileSelection, CreateMyTaskFromCalendare (+45 more)
+### Community 88 - "money_income_screen.dart"
+Cohesion: 0.04
+Nodes (39): _apiService, _buildMoneyIncomeCard, _checkPermissions, createState, _currentFilters, dispose, _focusNode, _hasApprovePermission (+31 more)
 
 ### Community 89 - "lead_deal_add_screen.dart"
 Cohesion: 0.02
-Nodes (70): _checkInternetConnection, _fetchMainFields, controller, copyWith, CustomField, directoryId, dispose, entryId (+62 more)
+Nodes (119): ClarityScreenObserver, appRouteObserver, navigatorKey, scaffoldMessengerKey, _checkInternetConnection, _fetchMainFields, _addCustomField, _addFieldButtonKey (+111 more)
 
-### Community 90 - "localization_service.dart"
+### Community 90 - "static const String"
 Cohesion: 0.11
 Nodes (17): applyLocalizationSettings, _currencyDigitalCodeKey, _currencyIdKey, _currencyJsonKey, _currencyNameKey, _currencySymbolCodeKey, _dialCodeKey, getCurrency (+9 more)
 
@@ -1641,44 +1660,44 @@ Cohesion: 0.02
 Nodes (84): _brightness, _brightnessReady, build, _buildBottomBar, _buildError, _buildTopBar, _buildVideo, burst (+76 more)
 
 ### Community 93 - "profile_widget/edit_profile"
-Cohesion: 0.02
-Nodes (101): ProfileBloc, email, image, login, name, phone, pname, ProfileEvent (+93 more)
+Cohesion: 0.03
+Nodes (63): animation, _buildAvatarContent, _buildDefaultAvatar, _buildDefaultFullScreenAvatar, _buildFullScreenImage, _buildSvgAvatar, _buildSvgFullScreen, createState (+55 more)
 
 ### Community 94 - "message_bubble.dart"
-Cohesion: 0.02
-Nodes (78): MessageDeliveryStatus, avatar, build, _buildAvatar, _buildLabelChip, _buildPreview, chatId, ChatListItem (+70 more)
+Cohesion: 0.04
+Nodes (47): MessageDeliveryStatus, build, _buildAiBadge, _buildDeliveryIcon, _buildMenuItem, _buildMessageWithHtml, _buildReplyPreview, deliveryStatus (+39 more)
 
-### Community 95 - "chat_sync_tabs_sheet.dart"
+### Community 95 - "package:flutter/services.dart"
 Cohesion: 0.05
 Nodes (38): AddToFolderSheet, _AddToFolderSheetState, _apiService, _attachToTab, build, createState, currentTabId, _detachFromCurrentTab (+30 more)
 
-### Community 96 - "dart:convert"
-Cohesion: 0.02
-Nodes (95): AdvertisingCampaignData, advertisingCampaignsFromJson, createdAt, fromJson, id, name, source, status (+87 more)
+### Community 96 - "package:shared_preferences/shared_preferences.dart"
+Cohesion: 0.05
+Nodes (35): allowsHeavyBackgroundWork, isOnline, lowBandwidthMode, maxParallelRequests, NetworkProfile, NetworkType, offline, type (+27 more)
 
 ### Community 97 - "category/category_event"
-Cohesion: 0.04
-Nodes (74): apiService, _categories, CategoryBloc, _categoryCache, _checkInternetConnection, _createCategory, _currentQuery, _deleteCategory (+66 more)
-
-### Community 98 - "screens/home_screen"
 Cohesion: 0.03
-Nodes (57): DealScreen, _activeIconsGroup1, _activeIconsGroup2, _buildEmbeddedProfileOverlay, _buildProfileHeaderAvatar, _consumePendingWorkdayProfileRequest, createState, _currentSectionTitle (+49 more)
+Nodes (89): apiService, _categories, CategoryBloc, _categoryCache, _checkInternetConnection, _createCategory, _currentQuery, _deleteCategory (+81 more)
 
-### Community 99 - "goods_screen.dart"
-Cohesion: 0.08
-Nodes (24): FilterGoods, _apiService, _buildGoodsList, _buildSortHeader, _buildTojsokhtmontjDirectoryToolbar, _canCreateProduct, _checkPermissions, createState (+16 more)
+### Community 98 - "callscreen.dart"
+Cohesion: 0.02
+Nodes (117): SipService, build, _helper, main, MyApp, _onGenerateRoute, PageContentBuilder, routes (+109 more)
+
+### Community 99 - "GetAllManagerBloc"
+Cohesion: 0.03
+Nodes (118): FetchMoreEvents, _checkInternetConnection, GetAllManagerBloc, _getManagers, _checkInternetConnection, GetAllRegionBloc, _getRegions, apiService (+110 more)
 
 ### Community 100 - "tabBar/deal_edit_screen"
 Cohesion: 0.02
-Nodes (89): _addCustomField, _addFieldButtonKey, _apiService, _askReasonForRefusal, build, _buildFieldWidget, _buildFileSelection, _buildSettingsMode (+81 more)
+Nodes (125): build, dealStatusId, DeleteDealStatusDialog, build, _confirmDeferredDelete, dealId, DeleteDealDialog, leadId (+117 more)
 
 ### Community 101 - "rmk/rmk_payment_screen"
 Cohesion: 0.02
 Nodes (86): _amount, _amountController, _AmountField, _amountFocusNode, _apiService, build, _buildLeadInfo, _clearClientIfNotNeeded (+78 more)
 
 ### Community 102 - "media_group_message_bubble.dart"
-Cohesion: 0.04
-Nodes (56): MessageMediaItem, _apiService, _baseUrl, build, _buildLayout, _buildMediaContent, _buildMediaUrl, _buildRemoteUrl (+48 more)
+Cohesion: 0.02
+Nodes (126): MessageMediaItem, build, _buildFallbackIconPath, _buildPrimaryIconPath, _extractFileExtension, FileMessageBubble, fileName, filePath (+118 more)
 
 ### Community 103 - "src/sip_message"
 Cohesion: 0.04
@@ -1686,39 +1705,39 @@ Nodes (55): addHeader, body, call_id, cancel, clone, cseq, data, event (+47 more
 
 ### Community 104 - "advertising/advertising_screen"
 Cohesion: 0.02
-Nodes (83): _ads, _adsets, AdvertisingMainTab, _apiService, _budgetText, build, _buildAdCard, _buildAdSetCard (+75 more)
+Nodes (86): _ads, _adsets, AdvertisingMainTab, AdvertisingScreen, _AdvertisingScreenState, _apiService, _budgetText, build (+78 more)
 
 ### Community 105 - "client_return_bloc.dart"
+Cohesion: 0.04
+Nodes (111): _allData, apiService, ClientReturnBloc, _currentPage, _filters, _onMassApproveClientReturnDocuments, _onMassDeleteClientReturnDocuments, _onMassDisapproveClientReturnDocuments (+103 more)
+
+### Community 106 - "sanity_check.dart"
+Cohesion: 0.07
+Nodes (23): call_id, contentLength, cseq, fromTag, len, mandatoryHeaders, message, minimumHeaders (+15 more)
+
+### Community 107 - "Widget"
 Cohesion: 0.03
-Nodes (120): _allData, apiService, ClientReturnBloc, _currentPage, _filters, _onMassApproveClientReturnDocuments, _onMassDeleteClientReturnDocuments, _onMassDisapproveClientReturnDocuments (+112 more)
-
-### Community 106 - "TaskBloc"
-Cohesion: 0.08
-Nodes (46): TaskBloc, CreateTaskStatus, DeleteTask, DeleteTaskStatuses, FetchMoreTasks, FetchTasks, FetchTaskStatuses, FetchTaskStatusesWithFilters (+38 more)
-
-### Community 107 - "package:flutter/material.dart"
-Cohesion: 0.01
-Nodes (120): rmk_widget, build, error, ErrorApp, assetPath, background, build, color (+112 more)
+Nodes (68): rmk_widget, borderColor, borderWidth, build, buttonColor, buttonText, child, createState (+60 more)
 
 ### Community 108 - "my_task_details/my_task_details_screen"
-Cohesion: 0.02
-Nodes (74): apiService, _checkInternetConnection, _getMyTaskById, MyTaskByIdBloc, FetchMyTaskByIdEvent, MyTaskByIdEvent, taskId, message (+66 more)
+Cohesion: 0.03
+Nodes (73): apiService, _checkInternetConnection, _getMyTaskById, MyTaskByIdBloc, FetchMyTaskByIdEvent, MyTaskByIdEvent, taskId, message (+65 more)
 
 ### Community 109 - "chats/chats_bloc"
-Cohesion: 0.06
-Nodes (60): apiService, _applyLocalUnreadOverrides, ChatsBloc, _chatTracker, _checkInternetConnection, _clearChatsEvent, _currentFilters, _currentQuery (+52 more)
+Cohesion: 0.05
+Nodes (77): apiService, _applyLocalUnreadOverrides, ChatsBloc, _chatTracker, _checkInternetConnection, _clearChatsEvent, _currentFilters, _currentQuery (+69 more)
 
 ### Community 110 - "chats_widgets/chatById_screen"
 Cohesion: 0.04
-Nodes (64): apiService, ChatProfileBloc, ChatProfileEvent, FetchChatProfile, ChatProfileError, ChatProfileInitial, ChatProfileLoaded, ChatProfileLoading (+56 more)
+Nodes (49): apiService, ChatProfileBloc, chatId, ChatProfileEvent, FetchChatProfile, props, ChatProfileError, ChatProfileInitial (+41 more)
 
 ### Community 111 - "cash_register/cash_register_openings_state"
-Cohesion: 0.04
-Nodes (70): _allItems, _apiService, CashRegisterOpeningsBloc, _currentPage, _hasReachedMax, _isLoadingMore, _loadToken, _onCreateCashRegisterOpening (+62 more)
+Cohesion: 0.03
+Nodes (92): _allItems, _apiService, CashRegisterOpeningsBloc, _currentPage, _hasReachedMax, _isLoadingMore, _loadToken, _onCreateCashRegisterOpening (+84 more)
 
 ### Community 112 - "event_screen.dart"
-Cohesion: 0.02
-Nodes (154): allEventsFetched, apiService, _checkInternetConnection, clearAllCountsAndCache, _createNotice, _currentDateType, _currentFromDate, _currentManagerIds (+146 more)
+Cohesion: 0.03
+Nodes (62): _activeFilterCount, _apiService, build, _buildCustomTabBar, _buildEventsList, _buildTabButton, _buildTitleWidget, _checkPermissions (+54 more)
 
 ### Community 113 - "page_2/goods_model"
 Cohesion: 0.02
@@ -1728,9 +1747,9 @@ Nodes (81): amount, article, Attribute, attributes, AttributeValue, attributeVal
 Cohesion: 0.02
 Nodes (81): address, authorId, authorName, availabilityStatus, birthday, branchId, branchName, channels (+73 more)
 
-### Community 115 - "chess_grid_settings_view.dart"
-Cohesion: 0.08
-Nodes (22): chessCurrentPosition, fail, build, _buildCard, _buildTextField, ChessGridSettingsView, _ChessGridSettingsViewState, _compAddrController (+14 more)
+### Community 115 - "shake_settings_screen.dart"
+Cohesion: 0.04
+Nodes (44): _adaptiveContrast, build, canImportContacts, createState, didChangeDependencies, oneCOrganization, OtherSettingsScreen, _OtherSettingsScreenState (+36 more)
 
 ### Community 116 - "advertising/advertising_models"
 Cohesion: 0.02
@@ -1746,39 +1765,39 @@ Nodes (72): allApartments, _animateCameraTo, _animController, _animStartCamera, 
 
 ### Community 119 - "task_details/task_copy_screen"
 Cohesion: 0.02
-Nodes (80): _addCustomField, _addFieldButtonKey, _apiService, _areFieldConfigurationsEqual, _buildConfiguredFieldWidgets, _buildDefaultTaskWidgets, _buildFieldWidget, _buildFileSelection (+72 more)
+Nodes (79): _addCustomField, _addFieldButtonKey, _apiService, _areFieldConfigurationsEqual, _buildConfiguredFieldWidgets, _buildDefaultTaskWidgets, _buildFieldWidget, _buildFileSelection (+71 more)
 
-### Community 120 - "ApiService"
-Cohesion: 0.03
-Nodes (63): ApiService, _adaptiveContrast, _animationController, _biometricPromptShownKey, _biometricService, build, _buildPinRow, _confirmPin (+55 more)
+### Community 120 - "movement_edit.dart"
+Cohesion: 0.04
+Nodes (46): build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildGoodsTab, _buildMainTab, _buildSelectedItemCard (+38 more)
 
 ### Community 121 - "chats_widgets/chat_media_preview_sheet"
 Cohesion: 0.03
-Nodes (75): action, _applyAssetSelection, asset, _assets, _AssetThumbnail, background, _bannerIsError, _bannerMessage (+67 more)
+Nodes (73): action, _applyAssetSelection, asset, _assets, _AssetThumbnail, background, _bannerIsError, _bannerMessage (+65 more)
 
 ### Community 122 - "tabBar/lead_add_screen"
 Cohesion: 0.03
-Nodes (76): _addCustomField, _addFieldButtonKey, _apiService, birthdayController, _buildCurrencyField, _buildFieldWidget, _buildFileSelection, _buildSettingsMode (+68 more)
+Nodes (75): _addCustomField, _addFieldButtonKey, _apiService, birthdayController, _buildCurrencyField, _buildFieldWidget, _buildFileSelection, _buildSettingsMode (+67 more)
 
-### Community 123 - "goods/goods_openings_state"
-Cohesion: 0.02
-Nodes (145): _allItems, _apiService, _currentPage, _filters, GoodsOpeningsBloc, _hasReachedMax, _isLoadingMore, _loadToken (+137 more)
+### Community 123 - "GoodsOpeningsBloc"
+Cohesion: 0.04
+Nodes (72): _allItems, _apiService, _currentPage, _filters, GoodsOpeningsBloc, _hasReachedMax, _isLoadingMore, _loadToken (+64 more)
 
 ### Community 124 - "crash_reporting/crash_reporter"
 Cohesion: 0.03
 Nodes (76): badge, buffer, _buildIssueContext, _buildTelegramHtmlMessage, category, categoryLabel, _categoryLabelFor, _classifyIssueSeverity (+68 more)
 
 ### Community 125 - "event_details/event_details_screen"
-Cohesion: 0.02
-Nodes (80): apiService, _getNoticeById, NoticeBloc, FetchNoticeEvent, NoticeEvent, noticeId, message, notice (+72 more)
+Cohesion: 0.03
+Nodes (66): apiService, _getNoticeById, NoticeBloc, FetchNoticeEvent, NoticeEvent, noticeId, message, notice (+58 more)
 
 ### Community 126 - "profile_screen.dart"
 Cohesion: 0.04
-Nodes (43): apiService, _checkInternetConnection, OrganizationBloc, FetchOrganizations, OrganizationEvent, props, message, OrganizationError (+35 more)
+Nodes (35): _adaptiveContrast, _apiService, _appVersion, build, _canOpenAbsence, _checkPermission, createState, didChangeDependencies (+27 more)
 
 ### Community 127 - "order_status_bloc.dart"
-Cohesion: 0.05
-Nodes (42): _addMiniAppAddress, allOrders, allOrdersFetched, apiService, _bushOrderStatus, _changeOrderStatus, _checkInternetConnection, _chessFilters (+34 more)
+Cohesion: 0.04
+Nodes (44): _addMiniAppAddress, allOrders, allOrdersFetched, apiService, _bushOrderStatus, _changeOrderStatus, _checkInternetConnection, _chessFilters (+36 more)
 
 ### Community 128 - "lead/manager_app_bar_lead"
 Cohesion: 0.03
@@ -1786,11 +1805,11 @@ Nodes (76): _apiService, _askReasonForRefusal, build, _buildActionButtonStyle, _
 
 ### Community 129 - "sales_plan_details/sales_plan_constructor_screen"
 Cohesion: 0.03
-Nodes (66): SalesPlanAggregation, SalesPlanObjectType, SalesPlanPeriodType, SalesPlanRecurrence, _addFilter, _aggReady, _aggregation, _api (+58 more)
+Nodes (73): SalesPlanAggregation, SalesPlanObjectType, SalesPlanPeriodType, SalesPlanRecurrence, _addFilter, _aggReady, _aggregation, _api (+65 more)
 
 ### Community 130 - "product_network_image.dart"
 Cohesion: 0.03
-Nodes (61): build, periodLabel, PinnedOrderPaymentTotal, total, _autoFill, baseUrl, borderRadius, build (+53 more)
+Nodes (64): allSelected, build, _buildListItem, createState, CustomFieldMultiSelect, _CustomFieldMultiSelectState, didUpdateWidget, hintText (+56 more)
 
 ### Community 131 - "rmk/rmk_repository"
 Cohesion: 0.03
@@ -1801,8 +1820,8 @@ Cohesion: 0.03
 Nodes (50): _activeDashboard, _analyticsChartSettingsTrigger, _analyticsFilterTrigger, _apiService, _areDashboardPermissionsReady, build, _buildAccountingChartSlot, _buildAccountingLoadingCharts (+42 more)
 
 ### Community 133 - "premium_context_menu.dart"
-Cohesion: 0.06
-Nodes (32): _animation, build, _buildMenuCard, _buildMenuColumn, _buildMenuItemWidget, _buildReactionPanel, channelKey, _close (+24 more)
+Cohesion: 0.03
+Nodes (63): active, activeColor, AiMessageRatingBar, alignEnd, baseColor, build, controller, icon (+55 more)
 
 ### Community 134 - "websocket_dart_impl.dart"
 Cohesion: 0.03
@@ -1820,13 +1839,13 @@ Nodes (70): _apiService, _askReasonForRefusal, build, _buildActionButtonStyle, _
 Cohesion: 0.03
 Nodes (52): _apiService, build, _buildCustomTabBar, _buildTabBarView, _buildTabButton, _buildTabContent, _cashBalanceBloc, createState (+44 more)
 
-### Community 139 - "add_money_income_supplier_return.dart"
-Cohesion: 0.02
-Nodes (95): CashRegisterCurrency, CashRegisterData, cashRegistersDataResponseFromJson, cashRegistersDataResponseToJson, currency, currencyId, errors, fromJson (+87 more)
+### Community 139 - "edit_money_income_from_another_cash_register.dart"
+Cohesion: 0.03
+Nodes (57): CashRegisterCurrency, CashRegisterData, cashRegistersDataResponseFromJson, cashRegistersDataResponseToJson, currency, currencyId, errors, fromJson (+49 more)
 
-### Community 140 - "package:crm_task_manager/screens/chess_grid/utils/chess_grid_localizations.dart"
-Cohesion: 0.04
-Nodes (46): build, _buildSummaryStrip, _buildTopDivider, _buildTopStat, ChessGridScreen, _ChessGridScreenState, ChessGridTab, _controller (+38 more)
+### Community 140 - "chess_grid_screen.dart"
+Cohesion: 0.02
+Nodes (75): build, ChatAiInstructSheet, _ChatAiInstructSheetState, createState, dispose, _focusNode, _handleInstruct, _instructionController (+67 more)
 
 ### Community 141 - "global_search_screen.dart"
 Cohesion: 0.03
@@ -1844,9 +1863,9 @@ Nodes (75): acceptLead, addLeadsFromContacts, ApiLeadsX, body, checkIfStatusHasL
 Cohesion: 0.04
 Nodes (61): allNotificationsFetched, apiService, _checkInternetConnection, _deleteAllNotification, _deleteNotification, _fetchMoreNotifications, _fetchNotifications, _mapNotificationDeleteError (+53 more)
 
-### Community 145 - "speed_gauge.dart"
+### Community 145 - "telegram_chat_app_bar.dart"
 Cohesion: 0.03
-Nodes (52): AppBarShell, build, capsule, center, leading, orbSize, radius, trailing (+44 more)
+Nodes (51): AppBarShell, build, capsule, center, leading, orbSize, radius, trailing (+43 more)
 
 ### Community 146 - "order_details/residential_deal_fields"
 Cohesion: 0.03
@@ -1856,21 +1875,21 @@ Nodes (73): _addressController, apartmentArea, _apiDate, _applyApartmentNumbers,
 Cohesion: 0.03
 Nodes (67): actualValue, aggregation, aggregationField, apiValue, avgField, children, comment, count (+59 more)
 
-### Community 148 - "GoodsDialogBloc"
-Cohesion: 0.24
-Nodes (14): GoodsDialogBloc, categoryId, currentPage, data, GoodsDialogEvent, LoadGoodVariantsForDialog, loadId, RefreshGoodVariantsForDialog (+6 more)
+### Community 148 - "supplier_return_document_details_screen.dart"
+Cohesion: 0.04
+Nodes (43): _apiService, _approveDocument, baseUrl, build, _buildActionButton, _buildAppBar, _buildDetailItem, _buildDetailsList (+35 more)
 
-### Community 149 - "order_create_dialog.dart"
-Cohesion: 0.02
-Nodes (76): ChessGridController, ParkingSpot, build, _buildChip, ChessGridCatalogView, controller, onOpenDeal, onSelectApartment (+68 more)
+### Community 149 - "task/task_bloc.dart"
+Cohesion: 0.04
+Nodes (47): allTasksFetched, apiService, _cachedInternetStatus, _checkInternetConnection, clearAllCountsAndCache, _createTask, _currentAuthors, _currentCompletedFromDate (+39 more)
 
 ### Community 150 - "order/order_screen"
 Cohesion: 0.03
-Nodes (62): FetchOrderStatuses, FetchOrderStatusesWithFilters, _apiService, _bindDealFilter, build, _buildCustomTabBar, _buildEmbeddedSearchBar, _buildFilteredView (+54 more)
+Nodes (53): _apiService, _bindDealFilter, _buildCustomTabBar, _buildEmbeddedSearchBar, _buildFilteredView, _buildTabButton, _buildTabButtonUI, _canCreateOrderStatus (+45 more)
 
 ### Community 151 - "lead/chat_lead_filter_screen"
 Cohesion: 0.03
-Nodes (84): _checkInternetConnection, GetAllSourceBloc, _getSources, build, _buildActionButton, _buildDateRangeCard, _buildSectionCard, _buildSwitchTile (+76 more)
+Nodes (56): build, _buildActionButton, _buildDateRangeCard, _buildSectionCard, _buildSwitchTile, createState, _daysWithoutActivity, _directoryLinks (+48 more)
 
 ### Community 153 - "firebase/firebase_api"
 Cohesion: 0.03
@@ -1886,7 +1905,7 @@ Nodes (69): canSendMessage, channelName, chatId, chatItem, chatUniqueId, chatVoi
 
 ### Community 157 - "client_sale/create_clien_sales_document_screen"
 Cohesion: 0.03
-Nodes (63): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildExchangeRateField, _buildGoodsTab (+55 more)
+Nodes (65): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildExchangeRateField, _buildGoodsTab (+57 more)
 
 ### Community 158 - "task/user_app_bar_task"
 Cohesion: 0.03
@@ -1901,72 +1920,72 @@ Cohesion: 0.03
 Nodes (61): build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildGoodsTab, _buildMainTab, _buildMaterialsFromDocumentGood (+53 more)
 
 ### Community 161 - "chess_grid_admin_view.dart"
-Cohesion: 0.05
-Nodes (39): _applyComplex, _boundComplexId, build, _buildBuildingsTab, _buildCard, _buildComplexTab, _buildNomenclatureTab, _buildNomRow (+31 more)
+Cohesion: 0.04
+Nodes (42): _applyComplex, _boundComplexId, build, _buildBuildingsTab, _buildCard, _buildComplexTab, _buildNomenclatureTab, _buildNomRow (+34 more)
 
 ### Community 162 - "DealBloc"
-Cohesion: 0.05
-Nodes (68): DealBloc, CreateDeal, CreateDealStatus, DealCreatedFromSocket, DealEvent, DeleteDeal, DeleteDealStatuses, FetchDeals (+60 more)
+Cohesion: 0.10
+Nodes (33): DealBloc, CreateDeal, CreateDealStatus, copyWith, createdId, currentPage, dealCounts, DealDataLoaded (+25 more)
 
 ### Community 163 - "one_user_list_.dart"
-Cohesion: 0.06
-Nodes (30): build, buildUserAvatar, ClientRadioGroupWidget, _ClientRadioGroupWidgetState, createState, errorText, extractBackgroundColorFromSvg, extractImageUrlFromSvg (+22 more)
+Cohesion: 0.03
+Nodes (95): apiService, GetAllClientBloc, _getAnotherUsers, _getUsers, _getUsersNotInChat, _getUsersWithoutCorporateChat, ChatTaskFilterScreen, _ChatTaskFilterScreenState (+87 more)
 
-### Community 164 - "task_navigate_to_chat.dart"
-Cohesion: 0.14
-Nodes (11): build, ChatVoiceMiniPlayerHost, child, _openActiveVoiceChat, build, canSendMessage, chatId, createState (+3 more)
+### Community 164 - "lead_green_api_chat.dart"
+Cohesion: 0.05
+Nodes (33): apiService, _checkInternetConnection, _createTaskFromDeal, build, canSendMessage, initialChannelName, IntegrationListDialog, integrations (+25 more)
 
 ### Community 165 - "incoming/incoming_document_create_screen"
 Cohesion: 0.03
-Nodes (70): _allowIncomingPop, _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildExchangeRateField (+62 more)
+Nodes (72): _allowIncomingPop, _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildExchangeRateField (+64 more)
 
 ### Community 166 - "edit_expense_screen.dart"
-Cohesion: 0.09
-Nodes (27): apiService, EditExpenseBloc, EditExpenseStatus, props, props, AddExpenseModel, name, toJson (+19 more)
+Cohesion: 0.04
+Nodes (64): AddExpenseBloc, AddExpenseStatus, apiService, props, props, apiService, EditExpenseBloc, EditExpenseStatus (+56 more)
 
 ### Community 167 - "custom_textfield_withPriority.dart"
 Cohesion: 0.08
 Nodes (26): _animationController, build, _buildAnimatedFireIcon, controller, createState, CustomTextFieldWithPriority, _CustomTextFieldWithPriorityState, didUpdateWidget (+18 more)
 
 ### Community 168 - "chats/location_picker_screen"
-Cohesion: 0.04
-Nodes (48): accuracy, _BottomLocationPanel, build, _buildSearchQueries, createState, dispose, error, _fallbackCenter (+40 more)
+Cohesion: 0.03
+Nodes (62): build, isGroupChat, isHighlighted, isLeadChat, isRead, isSender, latitude, LocationMessageBubble (+54 more)
 
-### Community 169 - "task/task_bloc.dart"
-Cohesion: 0.04
-Nodes (47): allTasksFetched, apiService, _cachedInternetStatus, _checkInternetConnection, clearAllCountsAndCache, _createTask, _currentAuthors, _currentCompletedFromDate (+39 more)
+### Community 169 - "TaskBloc"
+Cohesion: 0.09
+Nodes (45): TaskBloc, CreateTask, DeleteTask, DeleteTaskStatuses, FetchTasks, FetchTaskStatus, FetchTaskStatuses, FetchTaskStatusesWithFilters (+37 more)
 
-### Community 170 - "package:crm_task_manager/utils/safe_converters.dart"
-Cohesion: 0.04
-Nodes (39): data, DealStatsResponseManager, fromJson, MonthData, successfulSum, toJson, totalSum, data (+31 more)
+### Community 170 - "List"
+Cohesion: 0.03
+Nodes (52): clean, countries, Country, countryCodes, dialCode, flag, fullname, name (+44 more)
 
 ### Community 171 - "lead_bloc.dart"
 Cohesion: 0.03
-Nodes (82): activeStatusId, advertisingCampaignIds, birthday, channelIds, cityId, cityIds, color, count (+74 more)
+Nodes (68): activeStatusId, advertisingCampaignIds, birthday, channelIds, cityId, cityIds, color, count (+60 more)
 
 ### Community 172 - "client_return/client_return_create"
-Cohesion: 0.03
-Nodes (68): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildExchangeRateField, _buildGoodsTab (+60 more)
+Cohesion: 0.02
+Nodes (82): CustomAppBar, _CustomAppBarState, _apiService, build, _buildReportsTab, _buildStatisticsTab, createState, DashboardScreen (+74 more)
 
 ### Community 173 - "dialog.dart"
-Cohesion: 0.04
-Nodes (42): _ack_seqnum, call_id, _checkInDialogRequest, _createRequest, DialogStatus, fromMap, Id, local_seqnum (+34 more)
+Cohesion: 0.03
+Nodes (71): _limit, read, RecentSearchStore, remember, _ack_seqnum, call_id, _checkInDialogRequest, _createRequest (+63 more)
 
 ### Community 174 - "custom_create_field_widget.dart"
-Cohesion: 0.04
-Nodes (44): autovalidateMode, build, CustomFieldWidget, fieldName, inputFormattersOverride, isCustomField, isDirectory, keyboardTypeOverride (+36 more)
+Cohesion: 0.03
+Nodes (67): autovalidateMode, build, CustomFieldWidget, fieldName, inputFormattersOverride, isCustomField, isDirectory, keyboardTypeOverride (+59 more)
 
 ### Community 175 - "task/task_event.dart"
 Cohesion: 0.04
-Nodes (46): authors, checkingStep, color, completedFromDate, completedToDate, currentPage, customFields, deadlinefromDate (+38 more)
+Nodes (47): authors, checkingStep, color, completedFromDate, completedToDate, CreateTaskStatus, currentPage, customFields (+39 more)
 
 ### Community 176 - "tabBar/deal_add_screen"
-Cohesion: 0.03
-Nodes (67): _addCustomField, _addFieldButtonKey, _apiService, _buildConfiguredFieldWidgets, _buildDealNameField, _buildDefaultDealWidgets, _buildDescriptionField, _buildEndDateField (+59 more)
+Cohesion: 0.02
+Nodes (113): apiService, FieldConfigurationBloc, _onFetchFieldConfiguration, FetchFieldConfiguration, FieldConfigurationEvent, tableName, FieldConfigurationError, FieldConfigurationInitial (+105 more)
 
 ### Community 177 - "incoming/incoming_document_update_screen"
 Cohesion: 0.03
-Nodes (63): AppBackgroundPreset, AppBackgroundPresetX, fromStorageKey, opacity, storageKey, title, build, _buildActionButtons (+55 more)
+Nodes (59): build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildExchangeRateField, _buildGoodsTab, _buildMainTab (+51 more)
 
 ### Community 178 - "supplier_return_document/supplier_return_document_edit_screen"
 Cohesion: 0.03
@@ -1976,13 +1995,13 @@ Nodes (59): build, _buildActionButtons, _buildAppBar, _buildCommentField, _build
 Cohesion: 0.07
 Nodes (3): NativeSipBootReceiver, NativeSipBridge, NativeSipStoredConfig
 
-### Community 180 - "GetAllLeadBloc"
-Cohesion: 0.07
-Nodes (68): GetAllCashRegisterBloc, GetAllCashRegisterEv, GetAllCashRegisterEvent, useAll, dataCashRegisters, GetAllCashRegisterError, GetAllCashRegisterInitial, GetAllCashRegisterLoading (+60 more)
+### Community 180 - "search_dropdown.dart"
+Cohesion: 0.29
+Nodes (7): build, createState, _list, MultiSelectSearchDropdown, SearchDropdown, _SearchDropdownState, selectedItem
 
 ### Community 181 - "money_outcome/money_outcome_event"
-Cohesion: 0.05
-Nodes (65): _allData, apiService, _buildLoadedState, _currentPage, _datePeriod, _filters, _search, _showTotal (+57 more)
+Cohesion: 0.04
+Nodes (117): _allData, apiService, _buildLoadedState, _currentPage, _datePeriod, _filters, _search, _showTotal (+109 more)
 
 ### Community 182 - "lead/leadById_model"
 Cohesion: 0.03
@@ -1994,7 +2013,7 @@ Nodes (66): AdditionalData, address, answered, birthday, bonus, callAnsweredAt, 
 
 ### Community 184 - "supplier_return_document/supplier_return_document_create_screen"
 Cohesion: 0.03
-Nodes (71): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildExchangeRateField, _buildGoodsTab (+63 more)
+Nodes (73): apiService, _onFetch, _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField (+65 more)
 
 ### Community 185 - "src/subscriber"
 Cohesion: 0.03
@@ -2002,19 +2021,19 @@ Nodes (58): Dialog, _dialog, _eventHandlers, _reattempt, _reattemptTimer, _recei
 
 ### Community 186 - "profile_widget/profile_photo_editor"
 Cohesion: 0.04
-Nodes (49): applyLabel, build, _compressAvatar, _confirm, createState, cropLabel, dispose, _EditorStage (+41 more)
+Nodes (50): applyLabel, build, _compressAvatar, _confirm, createState, cropLabel, dispose, _EditorStage (+42 more)
 
-### Community 187 - "rmk_quantity_screen.dart"
+### Community 187 - "event_bloc.dart"
 Cohesion: 0.03
-Nodes (77): _activeField, _ActiveFieldPanel, _baseTotal, build, _calculatedTotal, _clearCurrentField, controller, createState (+69 more)
+Nodes (90): allEventsFetched, apiService, _checkInternetConnection, clearAllCountsAndCache, _createNotice, _currentDateType, _currentFromDate, _currentManagerIds (+82 more)
 
-### Community 188 - "package:crm_task_manager/core/theme/helpers/theme_context_extension.dart"
-Cohesion: 0.02
-Nodes (101): backgroundColor, borderColor, buildDropDownStyles, selectedColor, textColor, dropdownDecoration, MyTaskCardStyles, priorityContainerDecoration (+93 more)
+### Community 188 - "package:flutter/material.dart"
+Cohesion: 0.01
+Nodes (236): backgroundColor, borderColor, buildDropDownStyles, selectedColor, textColor, dropdownDecoration, MyTaskCardStyles, priorityContainerDecoration (+228 more)
 
 ### Community 189 - "lead_details/lead_deal_screen"
 Cohesion: 0.05
-Nodes (54): allLeadDealsFetched, apiService, _fetchLeadDeals, _fetchMoreLeadDeals, LeadDealsBloc, currentPage, dealId, FetchLeadDeals (+46 more)
+Nodes (47): allLeadDealsFetched, apiService, _fetchLeadDeals, _fetchMoreLeadDeals, LeadDealsBloc, currentPage, dealId, FetchLeadDeals (+39 more)
 
 ### Community 190 - "incoming/filter_app_bar_incoming"
 Cohesion: 0.03
@@ -2026,11 +2045,11 @@ Nodes (61): addTableRow, _apiService, attributeControllers, barcodeController, b
 
 ### Community 192 - "client_return/client_return_edit"
 Cohesion: 0.03
-Nodes (65): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildExchangeRateField, _buildGoodsTab (+57 more)
+Nodes (64): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildExchangeRateField, _buildGoodsTab (+56 more)
 
 ### Community 193 - "movement_details.dart"
 Cohesion: 0.03
-Nodes (62): _apiService, _approveDocument, baseUrl, build, _buildActionButton, _buildAppBar, _buildDetailItem, _buildDetailsList (+54 more)
+Nodes (75): IncomingDocument, build, createState, currencyId, document, _formatDate, _formatSum, _getLocalizedStatus (+67 more)
 
 ### Community 194 - "income_model.dart"
 Cohesion: 0.11
@@ -2038,15 +2057,15 @@ Nodes (17): count, createdAt, currentPage, data, fromJson, id, IncomeModel, Inco
 
 ### Community 195 - "manufacture/manufacture_create"
 Cohesion: 0.03
-Nodes (74): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildGoodsTab, _buildMainTab (+66 more)
+Nodes (63): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildGoodsTab, _buildMainTab (+55 more)
 
-### Community 196 - "Map"
-Cohesion: 0.03
-Nodes (62): GoodsVariant, _apiService, baseUrl, build, _buildAppBar, _buildDetailItem, _buildDetailsList, _buildImageSlider (+54 more)
+### Community 196 - "ScrollController"
+Cohesion: 0.05
+Nodes (31): build, _buildContentWithTotal, _buildDebtorsList, _buildEmptyState, _buildLoadingState, createState, dispose, initState (+23 more)
 
 ### Community 197 - "client_sale/edit_client_sales_document_screen"
 Cohesion: 0.03
-Nodes (74): _apiService, build, _buildReportsTab, _buildStatisticsTab, createState, DashboardScreen, _DashboardScreenState, dispose (+66 more)
+Nodes (63): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildExchangeRateField, _buildGoodsTab (+55 more)
 
 ### Community 198 - "absence/absence_logic"
 Cohesion: 0.03
@@ -2061,28 +2080,28 @@ Cohesion: 0.04
 Nodes (46): audio_service, audio_session, audioplayers_darwin, Cocoa, connectivity_plus, device_info_plus, file_picker, file_selector_macos (+38 more)
 
 ### Community 201 - "contents/goods_content"
-Cohesion: 0.05
-Nodes (54): apiService, SalesDashboardGoodsBloc, filter, props, search, filter, props, search (+46 more)
+Cohesion: 0.06
+Nodes (51): apiService, SalesDashboardGoodsBloc, filter, props, search, filter, props, search (+43 more)
 
-### Community 202 - "GetAllRegionBloc"
-Cohesion: 0.05
-Nodes (60): _checkInternetConnection, GetAllRegionBloc, _getRegions, allSelected, build, _buildListItem, createState, initState (+52 more)
+### Community 202 - "references_screen.dart"
+Cohesion: 0.04
+Nodes (37): _apiService, _applySavedReferenceOrder, build, _buildNoPermissionsWidget, _buildReferenceCard, _buildReferencesLayout, _checkPermissions, color (+29 more)
 
 ### Community 203 - "api_chats.dart"
-Cohesion: 0.03
-Nodes (61): addUserToGroup, _aiDraftErrorText, attachChatsToTab, bulkMoveChats, closeChatSocket, _corporateInactivityDays, createChatTab, createGroupChat (+53 more)
+Cohesion: 0.02
+Nodes (83): _absenceDecode, _absenceEnsureSuccess, _absenceSend, addUserToGroup, _aiDraftErrorText, ApiAbsenceX, ApiChatsX, approveAbsenceRequest (+75 more)
 
 ### Community 204 - "chess_grid/api_chess_grid"
 Cohesion: 0.03
 Nodes (62): ApiChessGridX, _apiMap, _apiMapList, _apiResult, changeOrderContractStatus, _chessApiText, _chessGoodError, confirmInstallmentPayment (+54 more)
 
 ### Community 205 - "sales_dashboard_creditors_bloc.dart"
-Cohesion: 0.06
+Cohesion: 0.07
 Nodes (45): apiService, _currentFilter, _currentSearch, SalesDashboardCreditorsBloc, props, props, build, _buildContentWithTotal (+37 more)
 
-### Community 206 - "my_task_screen.dart"
-Cohesion: 0.04
-Nodes (39): _buildCustomTabBar, _buildTabButton, _buildUserView, createState, _currentTabIndex, _deletedIndex, dispose, _editMyTaskStatus (+31 more)
+### Community 206 - "goods_opening_filter_screen.dart"
+Cohesion: 0.05
+Nodes (43): _actionStyle, _api, _applyAuthors, _authors, _authorsRestored, build, _buildFilter, _card (+35 more)
 
 ### Community 207 - "absence_list_pane.dart"
 Cohesion: 0.04
@@ -2092,17 +2111,17 @@ Nodes (44): AbsenceListPane, _AbsenceListPaneState, access, _api, _applyFilters,
 Cohesion: 0.03
 Nodes (61): build, canCloseOutsideBounds, createState, decoration, dispose, dropdownType, futureRequestDelay, headerBuilder (+53 more)
 
-### Community 209 - "CreateMoneyOutcome"
-Cohesion: 0.40
-Nodes (5): AddMoneyOutcomeAnotherCashRegister, _AddMoneyOutcomeAnotherCashRegisterState, AddMoneyOutcomeFromClient, _AddMoneyOutcomeFromClientState, CreateMoneyOutcome
+### Community 209 - "add_money_outcome_from_client.dart"
+Cohesion: 0.06
+Nodes (31): AddMoneyOutcomeFromClient, _AddMoneyOutcomeFromClientState, _amountController, _amountValue, build, _buildAmountField, _buildAppBar, _buildCommentField (+23 more)
 
 ### Community 210 - "user_data_response.dart"
-Cohesion: 0.10
-Nodes (19): email, errors, fromJson, hashCode, id, image, lastname, login (+11 more)
+Cohesion: 0.11
+Nodes (18): email, errors, fromJson, hashCode, id, image, lastname, login (+10 more)
 
-### Community 211 - "package:crm_task_manager/models/page_2/incoming_document_model.dart"
-Cohesion: 0.02
-Nodes (99): actualLocale, availableLocale, _deferredLibraries, _findExact, _findGeneratedMessagesFor, initializeMessages, lib, LibraryLoader (+91 more)
+### Community 211 - "templates_panel.dart"
+Cohesion: 0.07
+Nodes (33): apiService, _onFetchTemplates, _onFilterTemplates, TemplateBloc, FetchTemplates, FilterTemplates, query, TemplateEvent (+25 more)
 
 ### Community 212 - "custom_widget/custom_app_bar_reports"
 Cohesion: 0.03
@@ -2117,12 +2136,12 @@ Cohesion: 0.10
 Nodes (21): build, code, createState, didUpdateWidget, hashCode, _includeInstallment, initState, kOrderInstallmentPaymentType (+13 more)
 
 ### Community 215 - "tabBar/deal_status_list_edit"
-Cohesion: 0.05
-Nodes (37): DealStatus, contract, dealStatus, description, endDate, fromJson, id, lastseen (+29 more)
+Cohesion: 0.09
+Nodes (23): allSelected, build, _buildListItem, _buildMultiSelectDropdown, _buildSingleSelectDropdown, createState, DealStatusEditWidget, _DealStatusEditWidgetState (+15 more)
 
 ### Community 216 - "auth/pin_screen"
-Cohesion: 0.03
-Nodes (58): _adaptiveContrast, _animationController, _authenticate, _biometricAvailability, _biometricService, build, _checkAccountAccess, _checkSavedPin (+50 more)
+Cohesion: 0.04
+Nodes (56): _adaptiveContrast, _animationController, _authenticate, _biometricAvailability, _biometricService, build, _checkAccountAccess, _checkSavedPin (+48 more)
 
 ### Community 217 - "task/project_screen"
 Cohesion: 0.03
@@ -2132,9 +2151,9 @@ Nodes (58): _apiDate, _apiService, build, _buildAppBar, _buildProjectCard, _canC
 Cohesion: 0.08
 Nodes (4): IOSCallKitManager, IOSCallKitManagerDelegate, VoIPIncomingPayload, .isTerminationEvent
 
-### Community 219 - "references_screen.dart"
-Cohesion: 0.04
-Nodes (37): _apiService, _applySavedReferenceOrder, build, _buildNoPermissionsWidget, _buildReferenceCard, _buildReferencesLayout, _checkPermissions, color (+29 more)
+### Community 219 - "IncomingBloc"
+Cohesion: 0.11
+Nodes (40): IncomingBloc, data, docNumber, documentId, hasReachedMax, IncomingApproveMassError, IncomingApproveMassLoading, IncomingApproveMassSuccess (+32 more)
 
 ### Community 220 - "event/event_model"
 Cohesion: 0.03
@@ -2149,8 +2168,8 @@ Cohesion: 0.03
 Nodes (58): appearance, _bubbleLabel, _BubbleMiniPreview, _BubbleStyleCard, build, _buildBubbleColorSection, _buildBubbleGrid, _buildButtons (+50 more)
 
 ### Community 223 - "OrderBloc"
-Cohesion: 0.08
-Nodes (43): OrderBloc, AddMiniAppAddress, ChangeOrderStatus, CreateOrder, DeleteOrder, DeleteOrderStatus, FetchOrderDetails, OrderEvent (+35 more)
+Cohesion: 0.11
+Nodes (32): OrderBloc, CreateOrder, FetchOrderDetails, UpdateOrder, address, addressId, message, newStatusId (+24 more)
 
 ### Community 224 - "create_client_opening_dialog.dart"
 Cohesion: 0.07
@@ -2176,9 +2195,9 @@ Nodes (55): _apiService, _approveDocument, baseUrl, build, _buildActionButton, _
 Cohesion: 0.04
 Nodes (56): activeIcon, activeIconsGroup1, activeIconsGroup2, build, createState, currentIndexGroup1, currentIndexGroup2, data (+48 more)
 
-### Community 230 - "file_message_bubble.dart"
-Cohesion: 0.04
-Nodes (36): build, _buildFallbackIconPath, _buildPrimaryIconPath, _extractFileExtension, FileMessageBubble, fileName, filePath, isGroupChat (+28 more)
+### Community 230 - "variant_selection_bottom_sheet.dart"
+Cohesion: 0.05
+Nodes (40): SearchAll, _onSearchChanged, _bloc, _bottomSheetHeight, build, _buildAllVariants, _buildCategories, _buildCategoryBreadcrumb (+32 more)
 
 ### Community 231 - "goods_details/goods_details_screen"
 Cohesion: 0.04
@@ -2197,12 +2216,12 @@ Cohesion: 0.04
 Nodes (55): author, AuthorDeal, color, copyWith, createdAt, customField, customFieldId, CustomFieldInfo (+47 more)
 
 ### Community 235 - "income/income_screen"
-Cohesion: 0.07
-Nodes (48): apiService, IncomeBloc, _onDeleteIncome, _onFetchIncomes, _onLoadMoreIncomes, _onRefreshIncomes, _onSearchIncomes, props (+40 more)
+Cohesion: 0.10
+Nodes (28): IncomeBloc, _apiService, build, _buildIncomeCard, _checkPermissions, createState, dispose, _hasCreatePermission (+20 more)
 
-### Community 236 - "State"
-Cohesion: 0.08
-Nodes (36): _CustomPhoneNumberInputState, _CustomPhoneNumberInputState, _CustomPhoneNumberInputState, _CustomPhoneNumberInputState, _MultiDirectoryDropdownWidgetState, _MultiDirectoryDropdownWidgetState, _StatusMethodDropdownState, _StatusMethodDropdownState (+28 more)
+### Community 236 - "dart:io"
+Cohesion: 0.01
+Nodes (163): _buildActionButtons, _buildFileIcon, _buildFileSelection, CreateMyTaskFromCalendare, _CreateMyTaskFromCalendareState, createState, descriptionController, endDateController (+155 more)
 
 ### Community 237 - "lead/lead_model"
 Cohesion: 0.04
@@ -2233,36 +2252,36 @@ Cohesion: 0.04
 Nodes (54): active, amount, approved, Article, author, balance, CashBalanceSummary, CashRegister (+46 more)
 
 ### Community 244 - "contents/debtors_content"
-Cohesion: 0.06
-Nodes (48): apiService, _currentFilter, _currentSearch, SalesDashboardDebtorsBloc, props, props, DebtorsResponse, build (+40 more)
+Cohesion: 0.09
+Nodes (36): apiService, _currentFilter, _currentSearch, SalesDashboardDebtorsBloc, props, props, DebtorsResponse, _buildErrorState (+28 more)
 
 ### Community 245 - "openings/openings_screen"
-Cohesion: 0.05
-Nodes (31): build, _buildCustomTabBar, _buildTabBarView, _buildTabButton, _buildTabContent, _cashRegisterBloc, _clientBloc, createState (+23 more)
+Cohesion: 0.04
+Nodes (42): authorIds, categoryIds, dateFrom, dateTo, empty, goodIds, GoodsOpeningFilter, isActive (+34 more)
 
 ### Community 246 - "expense/expense_screen"
-Cohesion: 0.07
-Nodes (48): apiService, ExpenseBloc, _onDeleteExpense, _onFetchExpenses, _onLoadMoreExpenses, _onRefreshExpenses, _onSearchExpenses, props (+40 more)
+Cohesion: 0.11
+Nodes (28): ExpenseBloc, _apiService, build, _buildExpenseCard, _checkPermissions, createState, dispose, ExpenseScreen (+20 more)
 
 ### Community 247 - "languages/app_localizations"
-Cohesion: 0.06
-Nodes (31): AppLocalizations, chats, close, dashboard, deals, _defaultLanguageCode, delegate, english (+23 more)
+Cohesion: 0.04
+Nodes (45): AppLocalizationDelegate, _current, delegate, isSupported, load, maybeOf, of, S (+37 more)
 
 ### Community 248 - "deal/deal_event"
-Cohesion: 0.04
-Nodes (55): activeStatusId, changeStatusUserIds, cityIds, color, currentPage, customFieldFilters, customFields, day (+47 more)
+Cohesion: 0.03
+Nodes (63): activeStatusId, changeStatusUserIds, cityIds, color, currentPage, customFieldFilters, customFields, day (+55 more)
 
 ### Community 249 - "order_details/delivery_address_dropdown"
-Cohesion: 0.08
-Nodes (31): apiService, DeliveryAddressBloc, _onFetchDeliveryAddresses, dealId, DeliveryAddressEvent, FetchDeliveryAddresses, leadId, addresses (+23 more)
+Cohesion: 0.05
+Nodes (43): apiService, DeliveryAddressBloc, _onFetchDeliveryAddresses, dealId, DeliveryAddressEvent, FetchDeliveryAddresses, leadId, addresses (+35 more)
 
 ### Community 250 - "order_status/order_status_event"
 Cohesion: 0.04
 Nodes (48): address, branchId, chessFilters, commentToCourier, customFieldFilters, customFields, dealId, delivery (+40 more)
 
-### Community 251 - "contact_list_screen.dart"
-Cohesion: 0.04
-Nodes (47): createState, EmptyScreen, _EmptyScreenState, isClickAvatarIcon, apiService, build, _buildStatRow, _cardDecoration (+39 more)
+### Community 251 - "package:crm_task_manager/core/theme/background/app_background_preset.dart"
+Cohesion: 0.03
+Nodes (69): actions, build, onBack, preferredSize, subtitle, title, _checkPinSetupStatus, apiService (+61 more)
 
 ### Community 252 - "orders/filter_app_bar_orders"
 Cohesion: 0.04
@@ -2293,16 +2312,16 @@ Cohesion: 0.04
 Nodes (51): _activeFetchDealsEvent, allDealsFetched, apiService, _checkInternetConnection, clearAllCountsAndCache, _createDeal, _createDealStatus, _currentCityIds (+43 more)
 
 ### Community 259 - "widgets/dual_storage_widget"
-Cohesion: 0.06
-Nodes (46): allStorageFetched, apiService, _checkInternetConnection, _fetchStorage, StorageBloc, FetchStorage, StorageEvent, useAll (+38 more)
+Cohesion: 0.09
+Nodes (28): allStorageFetched, apiService, _checkInternetConnection, _fetchStorage, StorageBloc, FetchStorage, StorageEvent, useAll (+20 more)
 
 ### Community 260 - "order_details/order_details_screen"
 Cohesion: 0.04
 Nodes (49): _apiService, _appendDetailIfMissing, build, _buildBody, _buildDetailItem, _buildDetailsList, _buildFilesSection, _buildLabel (+41 more)
 
 ### Community 261 - "details/online_store_orders_details_screen"
-Cohesion: 0.04
-Nodes (51): apiFormat, build, CompactExpirationDateField, onChanged, _pickDate, toApiDate, toUiDate, uiFormat (+43 more)
+Cohesion: 0.05
+Nodes (42): _accent, _apiDateFormat, build, _buildBody, _buildPeriodChips, _clearPeriod, createState, _error (+34 more)
 
 ### Community 262 - "deal_status_edit.dart"
 Cohesion: 0.07
@@ -2312,57 +2331,57 @@ Nodes (32): FetchDealStatus, UpdateDealStatusEdit, _buildCheckbox, _buildTextFie
 Cohesion: 0.04
 Nodes (44): build, _buildActionButton, _buildDateRangeCard, _buildSectionCard, _buildSwitchTile, _convertIdsToUsers, createState, _deadlinefromDate (+36 more)
 
-### Community 264 - "add_money_income_from_client.dart"
+### Community 264 - "complex_chess_v2_screen.dart"
 Cohesion: 0.05
-Nodes (40): AddMoneyIncomeFromClient, _AddMoneyIncomeFromClientState, _amountController, _amountValue, build, _buildAmountField, _buildAppBar, _buildCommentField (+32 more)
+Nodes (30): ApartmentStatus, ApartmentStatusX, build, _buildAppBar, _buildCellSlot, _buildCurrentView, _buildModeAndZoomBar, _buildModeSegment (+22 more)
 
 ### Community 265 - "complex_add_sheet.dart"
-Cohesion: 0.02
-Nodes (79): ResidentialComplex, build, ChessGridComplexSelector, complex, _ComplexCard, complexes, isSelected, onSelected (+71 more)
+Cohesion: 0.04
+Nodes (52): _addBuilding, _addressController, build, _buildBuildingsSection, _buildingCard, _buildingCountController, _BuildingDraft, _buildings (+44 more)
 
 ### Community 266 - "widgets/liquid_pin_key"
 Cohesion: 0.04
 Nodes (49): activeColor, _activePointers, build, child, _controller, createState, didUpdateWidget, digit (+41 more)
 
 ### Community 267 - "call_center_screen.dart"
-Cohesion: 0.03
-Nodes (84): allCallsFetched, apiService, CallCenterBloc, _callsForTab, _checkInternetConnection, _currentCallType, _currentFilters, _currentSearchQuery (+76 more)
+Cohesion: 0.04
+Nodes (61): CallCenterBloc, LoadCalls, LoadMoreCalls, ResetFilters, call, CallByIdLoaded, CallCenterEmpty, CallCenterError (+53 more)
 
 ### Community 268 - "contents/goods_expiration_content"
 Cohesion: 0.08
 Nodes (39): apiService, _onLoad, SalesDashboardGoodsExpirationBloc, filter, props, search, filter, props (+31 more)
 
 ### Community 269 - "chess_grid_filter_dialog.dart"
-Cohesion: 0.05
-Nodes (35): ApartmentStatus, ApartmentStatusX, _applyFilters, build, _buildActionButtonStyle, _buildBuildingsField, _buildingKey, _buildingKeys (+27 more)
+Cohesion: 0.06
+Nodes (30): _applyFilters, build, _buildActionButtonStyle, _buildBuildingsField, _buildingKey, _buildingKeys, _buildingsSummary, ChessGridFilterDialog (+22 more)
 
 ### Community 270 - "api_orders.dart"
-Cohesion: 0.06
-Nodes (35): changeOrderStatus, checkIfStatusHasOrders, createDeliveryAddress, createOrder, createOrderStatus, createPriceType, deleteOrder, deleteOrderFile (+27 more)
+Cohesion: 0.05
+Nodes (36): ApiWarehouseOrdersX, changeOrderStatus, checkIfStatusHasOrders, createDeliveryAddress, createOrder, createOrderStatus, createPriceType, deleteOrder (+28 more)
 
-### Community 271 - "package:flutter/services.dart"
-Cohesion: 0.02
-Nodes (102): formatEditUpdate, maxLength, _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField (+94 more)
+### Community 271 - "movement_create.dart"
+Cohesion: 0.04
+Nodes (49): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildGoodsTab, _buildMainTab (+41 more)
 
 ### Community 272 - "absence_detail_view.dart"
 Cohesion: 0.06
 Nodes (35): AbsenceDetailBody, _AbsenceDetailBodyState, AbsenceDetailScreen, _AbsenceDetailScreenState, _access, actionKey, _api, _approve (+27 more)
 
-### Community 273 - "top_selling_products_chart.dart"
+### Community 273 - "order_quantity_chart.dart"
 Cohesion: 0.04
-Nodes (48): TopSellingTimePeriod, build, _buildPeriodDropdown, createState, _exampleMonths, _getCurrentPeriodData, getPeriodText, initState (+40 more)
+Nodes (46): build, _buildPeriodDropdown, createState, _exampleMonths, _getCurrentPeriodData, getPeriodText, initState, isDownloading (+38 more)
 
 ### Community 274 - "contents/top_selling_goods_content"
 Cohesion: 0.11
 Nodes (27): apiService, SalesDashboardTopSellingGoodsBloc, props, props, build, _buildEmptyState, _buildErrorState, _buildLoadingState (+19 more)
 
-### Community 275 - "app_bootstrap.dart"
-Cohesion: 0.07
-Nodes (19): initializeFirebase, initialMessage, null, _prepareSessionInBackground, requestTrackingAuthorizationIfNeeded, safeConfigureSystemUi, safeInitializeApiService, safeInitializeFirebase (+11 more)
-
-### Community 276 - "incoming_screen.dart"
+### Community 275 - "call_center_bloc.dart"
 Cohesion: 0.06
-Nodes (33): FetchIncoming, createState, DeleteDocumentDialog, _DeleteDocumentDialogState, documentId, _isDeleting, _apiService, _checkPermissions (+25 more)
+Nodes (37): allCallsFetched, apiService, _callsForTab, _checkInternetConnection, _currentCallType, _currentFilters, _currentSearchQuery, _fetchCalls (+29 more)
+
+### Community 276 - "api_tasks.dart"
+Cohesion: 0.05
+Nodes (37): ApiTasksX, checkIfStatusHasTasks, checkOverdueTasks, clearTaskStatusesPersistentCache, createProject, createTask, deleteProject, deleteTask (+29 more)
 
 ### Community 277 - "income/filter_app_bar_income"
 Cohesion: 0.04
@@ -2376,17 +2395,17 @@ Nodes (35): _activeChatTracker, _apiService, _asInt, _buildFingerprint, ChatUnre
 Cohesion: 0.04
 Nodes (47): abortPendingSend, amplitudeSamples, _amplitudeSub, buttonPressed, _clearAmplitude, _counter, currentAmplitude, currentButtonHeihtPlace (+39 more)
 
-### Community 280 - "IncomingBloc"
-Cohesion: 0.11
-Nodes (40): IncomingBloc, data, docNumber, documentId, hasReachedMax, IncomingApproveMassError, IncomingApproveMassLoading, IncomingApproveMassSuccess (+32 more)
+### Community 280 - "MaterialPageRoute"
+Cohesion: 0.06
+Nodes (32): navigateToAbsenceScreen, navigateToDealScreen, navigateToEventScreen, navigateToLeadScreen, navigateToMyTaskScreen, navigateToOrdersScreen, navigateToTaskScreen, build (+24 more)
 
 ### Community 281 - "navigation/app_swipe_back"
 Cohesion: 0.04
-Nodes (40): _AppBackGestureController, AppCupertinoPageTransitionsBuilder, _backGestureController, build, _canStartBackGesture, child, controller, _convertToLogical (+32 more)
+Nodes (42): _AppBackGestureController, _AppBackGestureDetector, _AppBackGestureDetectorState, AppCupertinoPageTransitionsBuilder, _backGestureController, build, _canStartBackGesture, child (+34 more)
 
-### Community 282 - "create_add_task.dart"
-Cohesion: 0.02
-Nodes (124): _checkInternetConnection, _getMoreProjects, _getProjects, GetTaskProjectBloc, GetTaskProjectEv, GetTaskProjectEvent, GetTaskProjectMoreEv, page (+116 more)
+### Community 282 - "task_status_edit.dart"
+Cohesion: 0.05
+Nodes (60): _checkInternetConnection, _getMoreProjects, _getProjects, GetTaskProjectBloc, GetTaskProjectEv, GetTaskProjectEvent, GetTaskProjectMoreEv, page (+52 more)
 
 ### Community 283 - "theme/theme_extensions"
 Cohesion: 0.04
@@ -2398,67 +2417,67 @@ Nodes (49): author, body, Call, callDuration, caller, callRecordPath, callRecord
 
 ### Community 285 - "write_off_create.dart"
 Cohesion: 0.02
-Nodes (93): _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField, _buildGoodsTab, _buildMainTab (+85 more)
+Nodes (95): formatEditUpdate, maxLength, _apiService, build, _buildActionButtons, _buildAppBar, _buildCommentField, _buildDateField (+87 more)
 
-### Community 286 - "components/rich_text_field.dart"
-Cohesion: 0.07
-Nodes (26): borderRadius, build, contentPadding, controller, createState, dispose, fillColor, focusNode (+18 more)
+### Community 286 - "advertising_image_viewer.dart"
+Cohesion: 0.06
+Nodes (30): _activeUrl, _AdvertisingPhotoViewerScreen, _AdvertisingPhotoViewerScreenState, build, _canDismiss, createState, dispose, _dragOffset (+22 more)
 
 ### Community 287 - "branch_dropdown_list.dart"
-Cohesion: 0.06
-Nodes (36): _apiService, BranchBloc, _onFetchBranches, BranchEvent, FetchBranches, BranchError, branches, BranchInitial (+28 more)
+Cohesion: 0.08
+Nodes (27): _apiService, BranchBloc, _onFetchBranches, BranchEvent, FetchBranches, BranchError, branches, BranchInitial (+19 more)
 
 ### Community 288 - "absence_widgets.dart"
 Cohesion: 0.04
 Nodes (44): absenceFieldDecoration, AbsenceFieldLabel, absencePickerTheme, absencePrimaryButton, absenceSecondaryButton, AbsenceSheetHeader, AbsenceSkeletonList, AbsenceStatusBadge (+36 more)
 
 ### Community 289 - "chats_widgets/chat_folder_select_chats_sheet"
-Cohesion: 0.06
-Nodes (36): _apiService, build, _buildChatList, ChatFolderSelectChatsSheet, _ChatFolderSelectChatsSheetState, ChatFolderSelectResult, _chats, _chatsMap (+28 more)
+Cohesion: 0.04
+Nodes (46): Chats, count, currentPage, data, fromJson, merge, PaginationDTO, perPage (+38 more)
 
 ### Community 290 - "Equatable"
-Cohesion: 0.04
-Nodes (42): actualDebt, author, currency, currencyId, current, currentPage, DateRange, debtAmount (+34 more)
+Cohesion: 0.03
+Nodes (68): Article, Author, CashRegister, Document, ExchangeRate, Model, MoneyIncomeDocumentModel, MoneyOrganization (+60 more)
 
 ### Community 291 - "logic/sip_screen_dialer"
 Cohesion: 0.04
-Nodes (46): _backspaceDial, _callLogDialTarget, _clearDial, _clipboardDialText, _copyDial, _cutDial, _dialContextMenuBuilder, _dialHeaderMenuAnchor (+38 more)
+Nodes (47): _backspaceDial, _callLogDialTarget, _clearDial, _clipboardDialText, _copyDial, _cutDial, _dialContextMenuBuilder, _dialHeaderMenuAnchor (+39 more)
 
 ### Community 292 - "src/data"
 Cohesion: 0.04
 Nodes (47): algorithm, auth_params, branch, call_id, cause, cseq, display_name, early_only (+39 more)
 
 ### Community 293 - "dialogs/dialog_cash_balance_info"
-Cohesion: 0.05
-Nodes (51): apiService, SalesDashboardCashBalanceBloc, props, props, CashBalanceResponse, CashRegisters, build, cashRegister (+43 more)
+Cohesion: 0.07
+Nodes (41): apiService, SalesDashboardCashBalanceBloc, props, props, CashBalanceResponse, build, _buildCashBalanceList, _buildEmptyState (+33 more)
 
 ### Community 294 - "edit_money_income_from_client.dart"
-Cohesion: 0.04
-Nodes (48): _amountController, _amountValue, build, _buildActionButtons, _buildAmountField, _buildAppBar, _buildApproveButton, _buildCommentField (+40 more)
+Cohesion: 0.02
+Nodes (101): _amountController, _amountValue, build, _buildActionButtons, _buildAmountField, _buildAppBar, _buildApproveButton, _buildCommentField (+93 more)
 
 ### Community 295 - "core/api_http"
 Cohesion: 0.07
-Nodes (27): _analyticsRequest, _appendAnalyticsFiltersToPath, _appendQueryParams, _applySelectedOrganizationToBody, _boolToMultipartFlag, _buildGoodsRequestBody, _deleteRequest, _deleteRequestWithBody (+19 more)
+Nodes (28): _analyticsRequest, ApiHttpX, _appendAnalyticsFiltersToPath, _appendQueryParams, _applySelectedOrganizationToBody, _boolToMultipartFlag, _buildGoodsRequestBody, _deleteRequest (+20 more)
 
 ### Community 296 - "good_dashboard_warehouse/good_dashboard_warehouse_bloc"
 Cohesion: 0.07
 Nodes (40): apiService, _cachedGoods, _cacheExpiration, _checkInternetConnection, _fetchGoodDashboardWarehouse, _fetchRemainingPages, getCachedGoods, GoodDashboardWarehouseBloc (+32 more)
 
-### Community 297 - "SalesFunnelBloc"
-Cohesion: 0.06
-Nodes (49): apiService, _checkInternetConnection, SalesFunnelBloc, FetchSalesFunnels, funnel, props, SalesFunnelEvent, SelectSalesFunnel (+41 more)
+### Community 297 - "State"
+Cohesion: 0.09
+Nodes (34): _MyAppState, _CustomPhoneNumberInputState, _CustomPhoneNumberInputState, _CustomPhoneNumberInputState, _CustomPhoneNumberInputState, _StatusMethodDropdownState, _StatusMethodDropdownState, _StatusMethodDropdownState (+26 more)
 
 ### Community 298 - "lead/source_list_model"
 Cohesion: 0.10
 Nodes (25): allSourceLeadFetched, apiService, _checkInternetConnection, _fetchSourceLead, SourceLeadBloc, FetchSourceLead, SourceLeadEvent, message (+17 more)
 
-### Community 299 - "task_status_edit.dart"
-Cohesion: 0.09
-Nodes (24): FetchTaskStatus, UpdateTaskStatusEdit, _buildCheckbox, _buildTextFieldWithLabel, checkingStep, createState, _dataLoaded, dispose (+16 more)
+### Community 299 - "chess_deal_goods_sheet.dart"
+Cohesion: 0.06
+Nodes (34): _apartmentCard, _apartments, _api, build, _buildAddButton, _buildBody, _buildHeader, _building (+26 more)
 
 ### Community 300 - "widget_service.dart"
-Cohesion: 0.05
-Nodes (33): _checkPendingNavigation, clearAndroidWidgetVisibility, _clearPersistedPendingNavigation, _consumePendingLeadLink, _consumePendingNativePush, consumePendingNavigation, _handleMethodCall, initialize (+25 more)
+Cohesion: 0.09
+Nodes (19): _checkPendingNavigation, clearAndroidWidgetVisibility, _clearPersistedPendingNavigation, _consumePendingLeadLink, _consumePendingNativePush, consumePendingNavigation, _handleMethodCall, initialize (+11 more)
 
 ### Community 301 - "chat_html_formatter.dart"
 Cohesion: 0.06
@@ -2466,11 +2485,11 @@ Nodes (32): applyLink, _blockTags, bold, buildTextSpan, char, ChatComposerContro
 
 ### Community 302 - "api_cash.dart"
 Cohesion: 0.03
-Nodes (57): dateFrom, dateTo, path, _appendCheckingAccountFilters, asDate, authorId, cashRegisterId, createCashRegisterOpening (+49 more)
+Nodes (58): dateFrom, dateTo, path, ApiCashX, _appendCheckingAccountFilters, asDate, authorId, cashRegisterId (+50 more)
 
 ### Community 303 - "dashboard_for_manager/graphic_dashboard"
-Cohesion: 0.07
-Nodes (32): _apiService, _areChartDataEqual, _areDataListsEqual, _checkInternetConnection, DashboardChartBlocManager, _onLoadLeadChartDataManager, DashboardChartEventManager, LoadLeadChartDataManager (+24 more)
+Cohesion: 0.06
+Nodes (37): _apiService, _areChartDataEqual, _areDataListsEqual, _checkInternetConnection, DashboardChartBlocManager, _onLoadLeadChartDataManager, DashboardChartEventManager, LoadLeadChartDataManager (+29 more)
 
 ### Community 304 - "deal/multi_lead_status_list"
 Cohesion: 0.07
@@ -2481,12 +2500,12 @@ Cohesion: 0.06
 Nodes (37): apiService, _onFetchArchive, _onFetchDetail, SalesPlanDetailBloc, FetchSalesPlanDailyArchive, FetchSalesPlanDetail, id, nameHint (+29 more)
 
 ### Community 306 - "incoming_document_details_screen.dart"
-Cohesion: 0.02
-Nodes (109): build, _buildGoodsItem, _buildGoodsList, _buildImageWidget, _buildInfoRow, _buildTitleRow, CategoryGoodsAddScreen, createState (+101 more)
+Cohesion: 0.04
+Nodes (43): _apiService, _approveDocument, baseUrl, build, _buildActionButton, _buildAppBar, _buildDetailItem, _buildDetailsList (+35 more)
 
 ### Community 307 - "api_catalog.dart"
 Cohesion: 0.06
-Nodes (34): addCallReport, _categoryListFromResponse, createCategory, createEmployee, createGoods, createRmkSale, deleteCategory, deleteEmployee (+26 more)
+Nodes (35): addCallReport, ApiWarehouseCatalogX, _categoryListFromResponse, createCategory, createEmployee, createGoods, createRmkSale, deleteCategory (+27 more)
 
 ### Community 308 - "custom_textfield.dart"
 Cohesion: 0.05
@@ -2504,13 +2523,13 @@ Nodes (42): _activeCallMiniOverlay, build, _callLabel, child, _connectedAt, _con
 Cohesion: 0.07
 Nodes (21): _allTasks, _buildDetailRow, _buildDivider, _buildOverdueBadge, _buildTaskCard, _buildTasksList, compact, createState (+13 more)
 
-### Community 312 - "order_quantity_chart.dart"
-Cohesion: 0.05
-Nodes (37): AllOrdersData, amount, chartData, ChartResult, data, DataPoint, errors, fromJson (+29 more)
+### Community 312 - "order_dashboard_model.dart"
+Cohesion: 0.11
+Nodes (17): AllOrdersData, amount, chartData, ChartResult, data, DataPoint, errors, fromJson (+9 more)
 
 ### Community 313 - "package:intl/intl.dart"
-Cohesion: 0.02
-Nodes (106): allNotesFetched, apiService, _createNotes, _deleteNote, _fetchMoreNotes, _fetchNotes, NotesBloc, _updateNotes (+98 more)
+Cohesion: 0.04
+Nodes (69): allNotesFetched, apiService, _createNotes, _deleteNote, _fetchMoreNotes, _fetchNotes, NotesBloc, _updateNotes (+61 more)
 
 ### Community 314 - "kpi_chart.dart"
 Cohesion: 0.05
@@ -2520,21 +2539,21 @@ Nodes (37): anchor, build, _buildPieCallout, _buildSliceToggle, _calloutMaxWidth
 Cohesion: 0.06
 Nodes (38): apiService, _onFetchTaskOverdueHistory, TaskOverdueHistoryBloc, FetchTaskOverdueHistory, props, taskId, TaskOverdueHistoryEvent, history (+30 more)
 
-### Community 316 - "event_edit_screen.dart"
-Cohesion: 0.02
-Nodes (110): build, hasError, selectedSubject, TematikaListWidget, actions, build, onBack, preferredSize (+102 more)
+### Community 316 - "salary_accrual_details.dart"
+Cohesion: 0.06
+Nodes (27): SalaryAccrualDocument, build, document, isSelected, isSelectionMode, onLongPress, onTap, SalaryAccrualCard (+19 more)
 
 ### Community 317 - "client_return_details.dart"
 Cohesion: 0.04
-Nodes (45): _apiService, _approveDocument, baseUrl, build, _buildActionButton, _buildAppBar, _buildDetailItem, _buildDetailsList (+37 more)
+Nodes (46): documentId, _apiService, _approveDocument, baseUrl, build, _buildActionButton, _buildAppBar, _buildDetailItem (+38 more)
 
 ### Community 318 - "order_payments/order_payments_filter_screen"
 Cohesion: 0.04
 Nodes (45): _apartment, _apartments, _api, _apply, _authorIds, build, _building, _buildings (+37 more)
 
-### Community 319 - "dialpad.dart"
-Cohesion: 0.05
-Nodes (31): build, _helper, main, MyApp, _onGenerateRoute, PageContentBuilder, routes, _bindEventListeners (+23 more)
+### Community 319 - "timesheet_screen.dart"
+Cohesion: 0.06
+Nodes (31): TimesheetEntry, _apiService, _applyFilter, build, _buildBody, _buildFilterPanel, _CompactInfo, createState (+23 more)
 
 ### Community 320 - "speed_gauge.dart"
 Cohesion: 0.05
@@ -2542,7 +2561,7 @@ Nodes (38): accentColor, accentForegroundColor, _animateNeedle, baseArcColor, bu
 
 ### Community 321 - "profile_widget/workday_card"
 Cohesion: 0.06
-Nodes (30): _ActionButton, _apiService, backgroundColor, build, _buildSubtitle, _captureService, createState, _deleteTempFile (+22 more)
+Nodes (31): _ActionButton, _apiService, backgroundColor, build, _buildSubtitle, _captureService, createState, _deleteTempFile (+23 more)
 
 ### Community 322 - "crm_task_manager/SipConnectionService"
 Cohesion: 0.09
@@ -2557,8 +2576,8 @@ Cohesion: 0.05
 Nodes (41): AllExpensesData, articleName, articleType, data, errors, ExpenseDashboard, ExpenseItem, ExpensePeriod (+33 more)
 
 ### Community 325 - "edit_money_outcome_other_outcome.dart"
-Cohesion: 0.05
-Nodes (40): GetAllOutcomeCategoryBloc, GetAllOutcomeCategoryEv, GetAllOutcomeCategoryEvent, AddMoneyOutcomeOtherOutcome, _AddMoneyOutcomeOtherOutcomeState, _amountController, build, _buildAmountField (+32 more)
+Cohesion: 0.02
+Nodes (110): GetAllOutcomeCategoryBloc, GetAllOutcomeCategoryEv, GetAllOutcomeCategoryEvent, dataOutcomeCategories, GetAllOutcomeCategoryError, GetAllOutcomeCategoryInitial, GetAllOutcomeCategoryLoading, GetAllOutcomeCategoryState (+102 more)
 
 ### Community 326 - "openings/client_dialog_model"
 Cohesion: 0.04
@@ -2578,7 +2597,7 @@ Nodes (45): crop_live_chess.png — Landing section: Interactive 3D & 2D chess g
 
 ### Community 330 - "orders_widget.dart"
 Cohesion: 0.06
-Nodes (38): apiService, _onFetchOrdersByLead, OrderByLeadBloc, entityId, FetchOrdersByLead, OrderByLeadEvent, page, perPage (+30 more)
+Nodes (42): FetchNotes, apiService, _onFetchOrdersByLead, OrderByLeadBloc, entityId, FetchOrdersByLead, OrderByLeadEvent, page (+34 more)
 
 ### Community 331 - "dashboard/act_of_reconciliation_model"
 Cohesion: 0.05
@@ -2610,27 +2629,27 @@ Nodes (35): GetAllSubjectBloc, _getSubjects, GetAllSubjectEv, GetAllSubjectEvent
 
 ### Community 338 - "chat_draft_store.dart"
 Cohesion: 0.05
-Nodes (35): allowAddFcmTokenUpload, debugTestLogin, _debugTestLoginLoad, debugTestLoginPrefsKey, ensureDebugTestLoginLoaded, prefs, _readDebugTestLogin, setBool (+27 more)
+Nodes (34): allowAddFcmTokenUpload, debugTestLogin, _debugTestLoginLoad, debugTestLoginPrefsKey, ensureDebugTestLoginLoaded, prefs, _readDebugTestLogin, setBool (+26 more)
 
-### Community 339 - "money_income_screen.dart"
-Cohesion: 0.05
-Nodes (29): _apiService, _buildMoneyIncomeCard, _checkPermissions, createState, _currentFilters, dispose, _focusNode, _hasApprovePermission (+21 more)
+### Community 339 - "get_all_author_bloc.dart"
+Cohesion: 0.10
+Nodes (29): apiService, _getAuthors, AuthorsDataResponse, authorsDataResponseFromJson, authorsDataResponseToJson, email, errors, fromJson (+21 more)
 
 ### Community 340 - "lead/lead_list_model"
-Cohesion: 0.04
-Nodes (42): count, createdAt, currency, currencyId, currentPage, debt, digitalCode, errors (+34 more)
+Cohesion: 0.06
+Nodes (31): count, createdAt, currency, currencyId, currentPage, debt, digitalCode, errors (+23 more)
 
-### Community 341 - "task_status_add.dart"
-Cohesion: 0.04
-Nodes (50): apiService, _checkInternetConnection, RoleBloc, FetchRoles, props, RoleEvent, message, props (+42 more)
+### Community 341 - "task_status_list.dart"
+Cohesion: 0.11
+Nodes (20): apiService, _checkInternetConnection, TaskStatusNameBloc, FetchStatusNames, props, StatusNameEvent, message, props (+12 more)
 
 ### Community 342 - "order_payments/order_payments_screen"
 Cohesion: 0.05
 Nodes (39): _apiService, approve, build, _checkPermissions, _clearSearch, create, createState, _currentPage (+31 more)
 
 ### Community 343 - "widgets/sound_recorder_when_locked_design"
-Cohesion: 0.09
-Nodes (21): barCount, barGap, build, color, compact, counterBackGroundColor, counterTextStyle, currentAmplitude (+13 more)
+Cohesion: 0.05
+Nodes (37): _ChartRevealController, ThemeController, ChangeNotifier, ChatMediaDownloadManager, ChatVoicePlayerService, SoundRecordNotifier, _bounce, build (+29 more)
 
 ### Community 344 - "debug/http_request_detail_screen"
 Cohesion: 0.05
@@ -2641,16 +2660,16 @@ Cohesion: 0.05
 Nodes (42): allServerCallLogsFetched, callLogs, callStatus, copyWith, dialTarget, direction, duration, endReason (+34 more)
 
 ### Community 346 - "package:flutter_test/flutter_test.dart"
-Cohesion: 0.04
-Nodes (31): main, editMessage, _FakeApiService, getDynamicBaseUrl, getMessagesPage, hashCode, initialize, isMyMessage (+23 more)
+Cohesion: 0.02
+Nodes (45): apiService, ChatFileSendContext, ChatFileSendService, chatId, instagramResponseType, isInstagramCommentChannel, myDisplayName, _prepareFileForSending (+37 more)
 
 ### Community 348 - "supplier/create_supplier_opening_dialog"
 Cohesion: 0.07
 Nodes (31): _apiService, _onLoadSuppliersForDialog, _onSearchSuppliersForDialog, SupplierDialogBloc, LoadSuppliersForDialog, search, SearchSuppliersForDialog, SupplierDialogEvent (+23 more)
 
-### Community 349 - "role_list.dart"
-Cohesion: 0.07
-Nodes (25): email, fromJson, id, image, internalNumber, lastname, lastSeen, login (+17 more)
+### Community 349 - "pin_change_screen.dart"
+Cohesion: 0.06
+Nodes (29): _adaptiveContrast, _animationController, build, _buildDeleteButton, _buildNumberButton, _buildPinRow, _confirmPin, createState (+21 more)
 
 ### Community 350 - "deal_details/deal_task_screen"
 Cohesion: 0.07
@@ -2662,11 +2681,11 @@ Nodes (32): _apiService, _assignExistingChats, _autoAssignType, build, _buildCha
 
 ### Community 352 - "goods/filter_app_bar_goods"
 Cohesion: 0.05
-Nodes (39): FetchSubCategories, _apiService, build, _buildTenantCategoryField, categories, createState, discountPercentController, dispose (+31 more)
+Nodes (34): _apiService, _buildTenantCategoryField, categories, createState, discountPercentController, dispose, GoodsFilterScreen, _handleStatusChanged (+26 more)
 
-### Community 353 - "background_data_loader_service.dart"
-Cohesion: 0.05
-Nodes (36): build, createState, selectedStatus, selectedStatusData, statusList, statusTextStyle, TaskStatusRadioGroupWidget, TaskStatus (+28 more)
+### Community 353 - "task_status_list_edit.dart"
+Cohesion: 0.04
+Nodes (46): build, createState, selectedStatus, selectedStatusData, statusList, statusTextStyle, TaskStatusRadioGroupWidget, TaskStatus (+38 more)
 
 ### Community 354 - "order_payments/create_order_payment_screen"
 Cohesion: 0.05
@@ -2686,15 +2705,15 @@ Nodes (43): Deal amount renders full Currency object instead of symbol, Deals, D
 
 ### Community 358 - "money_outcome/money_outcome_screen"
 Cohesion: 0.06
-Nodes (31): _apiService, build, _buildMoneyOutcomeCard, _checkPermissions, createState, _currentFilters, dispose, _focusNode (+23 more)
+Nodes (30): _apiService, build, _checkPermissions, createState, _currentFilters, dispose, _focusNode, _hasApprovePermission (+22 more)
 
-### Community 359 - "templates_panel.dart"
-Cohesion: 0.08
-Nodes (30): apiService, _onFetchTemplates, _onFilterTemplates, TemplateBloc, FetchTemplates, FilterTemplates, query, TemplateEvent (+22 more)
+### Community 359 - "print_template_settings.dart"
+Cohesion: 0.06
+Nodes (32): copyWith, customHeightMm, customTitle, customWidthMm, fontScale, footerText, fromJson, goodsColumnTitle (+24 more)
 
-### Community 360 - "timesheet_detail_screen.dart"
-Cohesion: 0.03
-Nodes (72): TimesheetEntry, _apiService, build, _buildBody, _buildEmptyPhoto, _buildPhotoUrl, createState, _entries (+64 more)
+### Community 360 - "lead_status_list_edit.dart"
+Cohesion: 0.06
+Nodes (29): LeadStatus, _apiService, build, _confirmDeferredDelete, createState, DeleteLeadDialog, _DeleteLeadDialogState, _isDeleting (+21 more)
 
 ### Community 361 - "sip/ТЗ_ios"
 Cohesion: 0.06
@@ -2702,15 +2721,15 @@ Nodes (39): Asterisk AMI -> Laravel /api/telephony/webhook/asterisk call_start f
 
 ### Community 362 - "call_center/call_center_filter_screen"
 Cohesion: 0.05
-Nodes (36): build, _buildSwitchTile, CallCache, CallCenterFilterScreen, clearAllCalls, createState, dispose, endDate (+28 more)
+Nodes (37): build, _buildSwitchTile, CallCache, CallCenterFilterScreen, CallCenterFilterScreenState, clearAllCalls, createState, dispose (+29 more)
 
 ### Community 363 - "page_2/salary_accrual_document_model"
 Cohesion: 0.05
 Nodes (41): approved, authorName, bonus, buffer, comment, copyWith, createdAt, currentPage (+33 more)
 
-### Community 364 - "MoneyOutcomeBloc"
-Cohesion: 0.09
-Nodes (47): MoneyOutcomeBloc, datePeriod, showTotal, totalSum, props, EditMoneyOutcomeAnotherCashRegister, _EditMoneyOutcomeAnotherCashRegisterState, _saveDocument (+39 more)
+### Community 364 - "PermissionsBloc"
+Cohesion: 0.06
+Nodes (44): apiService, _fetchAndApplyLocalization, _fetchPermissions, getAllPermissions, hasPermission, _isNetworkError, PermissionsBloc, CheckPermissionEvent (+36 more)
 
 ### Community 365 - "category_details/category_subcategory_screen"
 Cohesion: 0.05
@@ -2721,8 +2740,8 @@ Cohesion: 0.04
 Nodes (44): _allow, canAccessOrders, canBookApartment, canConfirmPayment, canCreateApartment, canCreateBuilding, canCreateComplex, canCreateContract (+36 more)
 
 ### Community 367 - "profile_photo_viewer.dart"
-Cohesion: 0.03
-Nodes (71): _activeUrl, _AdvertisingPhotoViewerScreen, _AdvertisingPhotoViewerScreenState, build, _canDismiss, createState, dispose, _dragOffset (+63 more)
+Cohesion: 0.05
+Nodes (41): build, _canDismiss, createState, dispose, _dragOffset, _fallback, fallbackIconSize, fit (+33 more)
 
 ### Community 368 - "widgets/document_viewer_screen"
 Cohesion: 0.05
@@ -2733,19 +2752,19 @@ Cohesion: 0.05
 Nodes (3): fl_register_plugins(), RegisterPlugins(), RegisterPlugins()
 
 ### Community 370 - "add_custom_directory_dialog.dart"
-Cohesion: 0.08
-Nodes (31): _checkInternetConnection, _getDirectories, GetDirectoryBloc, GetDirectoryEv, GetDirectoryEvent, dataDirectory, GetDirectoryError, GetDirectoryInitial (+23 more)
+Cohesion: 0.04
+Nodes (54): _checkInternetConnection, _getDirectories, GetDirectoryBloc, GetDirectoryEv, GetDirectoryEvent, dataDirectory, GetDirectoryError, GetDirectoryInitial (+46 more)
 
 ### Community 371 - "shake_action_service.dart"
-Cohesion: 0.06
-Nodes (31): action, anyOf, category, _cooldown, fromId, icon, id, instance (+23 more)
+Cohesion: 0.05
+Nodes (33): action, anyOf, category, _cooldown, fromId, icon, id, instance (+25 more)
 
 ### Community 372 - "dashboard_for_manager/users_chart"
 Cohesion: 0.06
 Nodes (33): apiService, _getUserById, UserByIdBloc, FetchUserByIdEvent, UserByIdEvent, userId, message, user (+25 more)
 
 ### Community 373 - "user_realtime_socket.dart"
-Cohesion: 0.07
+Cohesion: 0.06
 Nodes (26): _api, authUrl, _client, close, _connect, _ensure, ensureReady, _established (+18 more)
 
 ### Community 374 - "chat/chatGetId_model"
@@ -2769,28 +2788,28 @@ Cohesion: 0.05
 Nodes (36): activeColor, animationDuration, backgroundColor, blurRadius, borderRadius, bottom_navy_bar, BottomNavyBar, BottomNavyBarItem (+28 more)
 
 ### Community 379 - "history_dialog.dart"
-Cohesion: 0.03
-Nodes (81): apiService, _checkInternetConnection, HistoryBloc, HistoryLoaded, apiService, HistoryLeadsBloc, _onFetchLeadHistory, _onFetchNoticeHistory (+73 more)
+Cohesion: 0.06
+Nodes (32): _border, build, _buildChanges, _buildContent, _buildDealHistoryContent, _buildDealHistoryItem, _buildHeader, _buildLeadHistoryContent (+24 more)
 
 ### Community 380 - "rendered-v4/page-1"
 Cohesion: 0.09
 Nodes (37): Guide v1 contact sheet (7 pages overview), Guide original revision (7 pages), Guide v1 p1: Cover — Подключение телефонии, Guide v1 p2: Step 1 open Телефония (text only, mostly blank page), Guide v1 p3: Menu screenshot with Телефония highlighted, Guide v1 p4: Step 2 get parameters (callout split across pages), Guide v1 p5: Step 3 annotated settings form, Guide v1 p6: Six numbered field explanations (+29 more)
 
 ### Community 381 - "goods_details/attributes_handler"
-Cohesion: 0.05
-Nodes (34): pick, SingleImageSourcePicker, addTableRow, attributeControllers, AttributesHandler, _AttributesHandlerState, build, createState (+26 more)
+Cohesion: 0.06
+Nodes (31): pick, SingleImageSourcePicker, addTableRow, attributeControllers, AttributesHandler, _AttributesHandlerState, build, createState (+23 more)
 
-### Community 382 - "active_chat_tracker.dart"
-Cohesion: 0.07
-Nodes (23): canZoomIn, canZoomOut, cellHeight, cellWidth, floorWidth, headerHeight, isDefaultPreset, label (+15 more)
+### Community 382 - "task_column.dart"
+Cohesion: 0.06
+Nodes (32): _apiService, _checkPermission, createState, didChangeDependencies, didUpdateWidget, dispose, _hasPermissionToAddTask, initState (+24 more)
 
 ### Community 383 - "analytics/api_analytics"
 Cohesion: 0.05
-Nodes (39): applyAnalyticsFiltersV2, currentRefusalDateRange, getAdvertisingRoiChartV2, getCompletedTasksChartV2, getConnectedAccountsChartV2, getDashboardRefusalDetails, getDashboardRefusals, getDashboardSettingsV2 (+31 more)
+Nodes (40): ApiAnalyticsX, applyAnalyticsFiltersV2, currentRefusalDateRange, getAdvertisingRoiChartV2, getCompletedTasksChartV2, getConnectedAccountsChartV2, getDashboardRefusalDetails, getDashboardRefusals (+32 more)
 
-### Community 384 - "lead_green_api_chat.dart"
-Cohesion: 0.11
-Nodes (15): canOfferGreenApiWhatsApp, channels, fetchAndCacheUserData, findWhatsAppLeadChat, firstLeadPhone, hasLeadPhoneNumber, hydrateFromPrefs, isWhatsAppChannelName (+7 more)
+### Community 384 - "compact_textfield.dart"
+Cohesion: 0.07
+Nodes (27): build, _buildKeyboardToolbar, CompactTextField, _CompactTextFieldState, contentPadding, controller, createState, decoration (+19 more)
 
 ### Community 385 - "expense_article_dashboard_warehouse/expense_article_dashboard_warehouse_state"
 Cohesion: 0.07
@@ -2802,51 +2821,51 @@ Nodes (18): allSelected, build, _buildListItem, _buildSelectAllTile, createState
 
 ### Community 387 - "components/button_theme"
 Cohesion: 0.06
-Nodes (22): AppAppBarTheme, build, AppBottomSheetTheme, build, AppButtonTheme, elevated, fab, outlined (+14 more)
+Nodes (27): AppAppBarTheme, build, AppBottomSheetTheme, build, AppButtonTheme, elevated, fab, outlined (+19 more)
 
-### Community 388 - "print_template_settings.dart"
-Cohesion: 0.06
-Nodes (32): copyWith, customHeightMm, customTitle, customWidthMm, fontScale, footerText, fromJson, goodsColumnTitle (+24 more)
+### Community 388 - "project_task_model.dart"
+Cohesion: 0.07
+Nodes (31): currentPage, dataProject, GetTaskProjectError, GetTaskProjectInitial, GetTaskProjectLoading, GetTaskProjectState, GetTaskProjectSuccess, hasReachedMax (+23 more)
 
 ### Community 389 - "StatefulWidget"
 Cohesion: 0.04
-Nodes (41): _AppBackGestureDetector, _AppBackGestureDetectorState, build, createState, EventStatusRadioGroupWidget, _EventStatusRadioGroupWidgetState, initState, selectedStatus (+33 more)
+Nodes (47): CreateTaskFromCalendare, build, createState, FieldTypeList, _FieldTypeListState, getFieldTypes, selectedFieldType, build (+39 more)
 
 ### Community 390 - "widgets/sip_main_views"
 Cohesion: 0.05
 Nodes (39): build, _buildFunnelRow, _buildMenuRow, _buildRegisteredIndicator, _buildTopBar, _buildTopIconButton, _collapsedDialPanel, createState (+31 more)
 
-### Community 391 - "complex_chess_v2_screen.dart"
-Cohesion: 0.05
-Nodes (28): build, _buildAppBar, _buildCellSlot, _buildCurrentView, _buildModeAndZoomBar, _buildModeSegment, _buildStatusFilterChip, _buildStickyMatrix (+20 more)
+### Community 391 - "app_bootstrap.dart"
+Cohesion: 0.06
+Nodes (20): initializeFirebase, initialMessage, null, _prepareSessionInBackground, requestTrackingAuthorizationIfNeeded, safeConfigureSystemUi, safeInitializeApiService, safeInitializeFirebase (+12 more)
 
-### Community 392 - "my-task_model.dart"
-Cohesion: 0.07
-Nodes (29): authorId, color, description, endDate, file, finalStep, fromJson, id (+21 more)
+### Community 392 - "manager_list.dart"
+Cohesion: 0.03
+Nodes (78): build, createState, ManagerMultiSelectWidget, managersList, selectedManagers, selectedManagersData, build, createState (+70 more)
 
 ### Community 393 - "lead/multi_channel_list"
 Cohesion: 0.09
 Nodes (33): _checkInternetConnection, GetAllLeadChannelBloc, _getChannels, allSelected, build, _buildCheckbox, _buildListItem, channelsList (+25 more)
 
-### Community 394 - "api_tasks.dart"
-Cohesion: 0.05
-Nodes (36): checkIfStatusHasTasks, checkOverdueTasks, clearTaskStatusesPersistentCache, createProject, createTask, deleteProject, deleteTask, deleteTaskFile (+28 more)
+### Community 394 - "package:crm_task_manager/core/theme/background/app_background_preset.dart"
+Cohesion: 0.02
+Nodes (102): build, AppThemeController, AppBackgroundOverlay, assetPath, _baseGradient, blurSigma, build, _CustomWallpaperLayer (+94 more)
 
 ### Community 395 - "deal/deal_model"
 Cohesion: 0.05
 Nodes (38): changeStatusUsers, color, createdAt, day, DealCustomField, dealCustomFields, dealsCount, dealStatuses (+30 more)
 
-### Community 396 - "chat_delete_dialog.dart"
-Cohesion: 0.08
-Nodes (32): build, chatId, createState, DeleteChatDialog, _DeleteChatDialogState, dialogContent, dialogTitle, endPointInTab (+24 more)
+### Community 396 - "api_dashboards.dart"
+Cohesion: 0.06
+Nodes (31): ApiWarehouseDashboardsX, _buildDetailedDashboardCommonParams, _formatDetailedReportDate, getBatchRemainders, getCategoryDashboardWarehouse, getDashboardGoodsMovementHistoryList, getEmployeesByRemaining, getExpenseArticleDashboardWarehouse (+23 more)
 
 ### Community 397 - "task/task_model"
-Cohesion: 0.05
-Nodes (38): checkingStep, color, createdAt, CustomFields, deal, description, email, endDate (+30 more)
+Cohesion: 0.04
+Nodes (48): DealTask, description, from, fromJson, id, name, project, taskNumber (+40 more)
 
 ### Community 398 - "add_income_screen.dart"
-Cohesion: 0.09
-Nodes (27): apiService, EditIncomeBloc, EditIncomeStatus, props, props, AddIncomeModel, name, toJson (+19 more)
+Cohesion: 0.05
+Nodes (49): AddIncomeBloc, AddIncomeStatus, apiService, props, props, apiService, EditIncomeBloc, EditIncomeStatus (+41 more)
 
 ### Community 399 - "widgets/advertising_details_sheet"
 Cohesion: 0.05
@@ -2854,7 +2873,7 @@ Nodes (37): AdvertisingDetailsSheet, _AdvertisingDetailsSheetState, _apiService,
 
 ### Community 400 - "change_password/forgot_password_screen"
 Cohesion: 0.05
-Nodes (35): _apiReadyForReset, build, _buildStep, _challenge, _codeController, _codeStep, _confirmCode, _confirmController (+27 more)
+Nodes (34): build, _buildStep, _challenge, _codeController, _codeStep, _confirmCode, _confirmController, createState (+26 more)
 
 ### Community 401 - "animated_text_field.dart"
 Cohesion: 0.06
@@ -2864,29 +2883,29 @@ Nodes (32): AnimatedTextField, _AnimatedTextFieldState, _animationController, bo
 Cohesion: 0.08
 Nodes (25): _apiService, CashRegisterDialogBloc, _onLoadCashRegistersForDialog, _onSearchCashRegistersForDialog, CashRegisterDialogEvent, LoadCashRegistersForDialog, search, SearchCashRegistersForDialog (+17 more)
 
-### Community 403 - "LoginBloc"
-Cohesion: 0.13
-Nodes (14): LoginBloc, hasMiniApp, LoginError, LoginInitial, LoginLoaded, LoginLoading, LoginState, message (+6 more)
+### Community 403 - "source_bloc.dart"
+Cohesion: 0.11
+Nodes (26): _checkInternetConnection, GetAllSourceBloc, _getSources, ChatLeadFilterScreen, _ChatLeadFilterScreenState, initState, allSelected, build (+18 more)
 
 ### Community 404 - "page_2/variant_model"
 Cohesion: 0.05
 Nodes (35): Attribute, AttributeValue, attributeValues, availableUnits, barcode, CategoryAttribute, categoryAttributeId, count (+27 more)
 
 ### Community 405 - "call_center/call_details_screen"
-Cohesion: 0.04
-Nodes (49): _audioPlayer, build, _buildAppBar, _buildDetailItem, _buildDetailItemFromEntry, _buildDetailsList, _buildDetailsListFromEntry, _buildLabel (+41 more)
+Cohesion: 0.05
+Nodes (35): _audioPlayer, build, _buildAppBar, _buildDetailItem, _buildDetailItemFromEntry, _buildDetailsList, _buildDetailsListFromEntry, _buildLabel (+27 more)
 
 ### Community 406 - "dashboard/dashboard_top"
-Cohesion: 0.05
-Nodes (36): CashBalance, cashRegisters, comparisonPeriod, currency, Current, currentDebts, DashboardTopPart, dateFrom (+28 more)
+Cohesion: 0.04
+Nodes (46): CashBalance, cashRegisters, comparisonPeriod, currency, Current, currentDebts, DashboardTopPart, dateFrom (+38 more)
 
 ### Community 407 - "rendered-minimal-v3/page-5"
 Cohesion: 0.11
 Nodes (37): Minimal p1: Cover - Telephony connection in SHAMCRM, Minimal p2: Step 1 open menu, Minimal p3: Step 2 menu with Telephony, Minimal p4: Step 3 data table + Step 4 heading, Minimal p5: Telephony form screenshot (Fig.3), Minimal p6: Field explanations + example form, Minimal p7: Blank page (layout defect), Minimal p8: Step 5 dialer + troubleshooting (+29 more)
 
-### Community 408 - "GoodsBloc"
-Cohesion: 0.04
-Nodes (62): allGoods, allGoodsFetched, apiService, _closeBatchRemainders, _createGoods, _currentFilters, _currentQuery, _fetchBash (+54 more)
+### Community 408 - "goods_event.dart"
+Cohesion: 0.07
+Nodes (28): attributes, barcode, comments, currentPage, description, discountPrice, filters, good (+20 more)
 
 ### Community 409 - "deeplink_widget/deeplink_widget"
 Cohesion: 0.11
@@ -2896,13 +2915,13 @@ Nodes (16): deeplink_widget, .body, deeplink_widgetEntryView, .body, .visibleBut
 Cohesion: 0.08
 Nodes (29): allDepartmentsFetched, apiService, _checkInternetConnection, DepartmentBloc, _fetchDepartment, DepartmentEvent, FetchDepartment, DepartmentError (+21 more)
 
-### Community 411 - "Equatable"
-Cohesion: 0.03
-Nodes (68): Article, Author, CashRegister, Document, ExchangeRate, Model, MoneyIncomeDocumentModel, MoneyOrganization (+60 more)
+### Community 411 - "dashboard/charts/dealStats/dealStats_state.dart"
+Cohesion: 0.17
+Nodes (11): dealStatsData, DealStatsError, DealStatsInitial, DealStatsLoaded, DealStatsLoading, DealStatsState, message, _cacheKey (+3 more)
 
-### Community 412 - "custom_textfield.dart"
-Cohesion: 0.07
-Nodes (27): build, _buildKeyboardToolbar, CompactTextField, _CompactTextFieldState, contentPadding, controller, createState, decoration (+19 more)
+### Community 412 - "goods_screen.dart"
+Cohesion: 0.08
+Nodes (28): FetchMoreGoods, FilterGoods, SearchGoods, _apiService, _buildGoodsList, _buildSortHeader, _buildTojsokhtmontjDirectoryToolbar, _canCreateProduct (+20 more)
 
 ### Community 413 - "workday/timesheet_models"
 Cohesion: 0.05
@@ -2910,63 +2929,63 @@ Nodes (37): _asInt, _asString, currentPage, data, email, endedAt, fromJson, hasI
 
 ### Community 414 - "write_off_screen.dart"
 Cohesion: 0.06
-Nodes (29): documentId, _apiService, _checkPermissions, createState, _currentFilters, dispose, _focusNode, _hasCreatePermission (+21 more)
+Nodes (32): build, documentId, WriteOffDeleteDocumentDialog, _apiService, _checkPermissions, createState, _currentFilters, dispose (+24 more)
 
 ### Community 415 - "task_card.dart"
-Cohesion: 0.08
-Nodes (23): Task, _buildSvgAvatar, _buildTaskAvatar, createState, dropdownStatusKey, dropdownValue, formatDate, _getPriorityBackgroundColor (+15 more)
-
-### Community 416 - "register.dart"
 Cohesion: 0.07
-Nodes (30): SipService, _alert, _authorizationUserController, build, callStateChanged, createState, deactivate, _displayNameController (+22 more)
+Nodes (28): FetchMoreTasks, Task, _buildSvgAvatar, _buildTaskAvatar, createState, dropdownStatusKey, dropdownValue, formatDate (+20 more)
+
+### Community 416 - "Duration"
+Cohesion: 0.12
+Nodes (14): build, child, colors, _controller, createState, dispose, duration, dx (+6 more)
 
 ### Community 417 - "utils.dart"
 Cohesion: 0.03
 Nodes (62): asWholeUnits, compact, _completePattern, _factor, format, formatEditUpdate, _inputPattern, isTyping (+54 more)
 
-### Community 418 - "task_column.dart"
-Cohesion: 0.06
-Nodes (32): _apiService, _checkPermission, createState, didChangeDependencies, didUpdateWidget, dispose, _hasPermissionToAddTask, initState (+24 more)
-
-### Community 419 - "udp_socket.dart"
+### Community 418 - "lead_card.dart"
 Cohesion: 0.07
-Nodes (27): _closed, connect, _connected, _connecting, disconnect, _host, isConnected, isConnecting (+19 more)
+Nodes (28): FetchMoreLeads, _onScroll, _animationController, build, _buildDealCount, _buildHourglassIcon, _buildPhoneActionTile, createState (+20 more)
 
-### Community 420 - "wallpaper_carousel_card.dart"
-Cohesion: 0.06
-Nodes (31): assetPath, build, _CarouselPreview, _CarouselSettings, controller, createState, hasPreview, icon (+23 more)
+### Community 419 - "notice_dropdown_history.dart"
+Cohesion: 0.09
+Nodes (19): apiService, _onFetchLeadHistory, _onFetchNoticeHistory, build, _buildExpandableNoticeContainer, _buildItemList, _buildNoticeHistoryItems, _buildNoticeItem (+11 more)
+
+### Community 420 - "lead_link_coordinator.dart"
+Cohesion: 0.08
+Nodes (23): _api, _channel, _drain, _handlingUrl, _hideLoader, _homeReady, instance, _isDeniedError (+15 more)
 
 ### Community 421 - "widgets/apartment_room_layout_view"
 Cohesion: 0.05
 Nodes (37): apartment, ApartmentRoomLayoutView, _ApartmentRoomLayoutViewState, area, build, _buildArchitecturalBlueprint, _buildExplicationTable, _buildFourRoomLayout (+29 more)
 
-### Community 422 - "category_screen.dart"
-Cohesion: 0.12
-Nodes (15): _apiService, build, _canCreateCategory, CategoryScreen, _CategoryScreenState, _checkPermissions, createState, dispose (+7 more)
+### Community 422 - "snackbar_widget.dart"
+Cohesion: 0.07
+Nodes (26): aboveDialogs, background, bottom, colors, copyTextAndNotify, coveredByModal, entry, foreground (+18 more)
 
-### Community 423 - "GetAllClientBloc"
-Cohesion: 0.13
-Nodes (30): apiService, GetAllClientBloc, _getAnotherUsers, _getUsers, _getUsersNotInChat, _getUsersWithoutCorporateChat, ChatTaskFilterScreen, _ChatTaskFilterScreenState (+22 more)
+### Community 423 - "ware_house_screen.dart"
+Cohesion: 0.08
+Nodes (25): FetchWareHouse, _apiService, build, _checkPermissions, createState, _currentFilters, dispose, _focusNode (+17 more)
 
 ### Community 424 - "call_center/operator_multi_select_widget"
 Cohesion: 0.09
 Nodes (28): OperatorBloc, FetchOperators, OperatorEvent, message, OperatorError, OperatorInitial, OperatorLoaded, OperatorLoading (+20 more)
 
 ### Community 425 - "dashboard_for_manager/process_speed"
-Cohesion: 0.07
-Nodes (31): _apiService, _checkInternetConnection, _onLoadProcessSpeedDataManager, ProcessSpeedBlocManager, LoadProcessSpeedDataManager, ProcessSpeedEventManager, message, processSpeedData (+23 more)
+Cohesion: 0.08
+Nodes (28): _apiService, _checkInternetConnection, _onLoadProcessSpeedDataManager, ProcessSpeedBlocManager, LoadProcessSpeedDataManager, ProcessSpeedEventManager, message, processSpeedData (+20 more)
 
-### Community 426 - "GroupChatBloc"
-Cohesion: 0.11
-Nodes (27): _addUserToGroup, apiService, _checkInternetConnection, _createGroupChat, _deleteUserFromGroup, GroupChatBloc, result, AddUserToGroup (+19 more)
+### Community 426 - "global_search_service.dart"
+Cohesion: 0.07
+Nodes (24): _api, GlobalSearchService, id, _join, newLeadStatusId, number, order, _perType (+16 more)
 
 ### Community 427 - "order_details/order_history_widget"
 Cohesion: 0.08
 Nodes (29): apiService, _checkInternetConnection, OrderHistoryBloc, FetchOrderHistory, OrderHistoryEvent, orderId, props, message (+21 more)
 
-### Community 428 - "app_providers.dart"
-Cohesion: 0.06
-Nodes (9): createAppProviders, clearAllApplicationData, errorMessage, isValid, logoutAndReset, SessionValidationResult, validateApplicationSession, build (+1 more)
+### Community 428 - "dashboard/charts/conversion/conversion_bloc.dart"
+Cohesion: 0.08
+Nodes (21): _apiService, _areListsEqual, _checkInternetConnection, _onLoadLeadConversionData, true, DashboardConversionError, DashboardConversionInitial, DashboardConversionLoaded (+13 more)
 
 ### Community 429 - "users_chart_model.dart"
 Cohesion: 0.08
@@ -2977,28 +2996,28 @@ Cohesion: 0.07
 Nodes (24): _apiService, build, createState, _currentFilters, dispose, _documents, _fetchSales, _focusNode (+16 more)
 
 ### Community 431 - "edit_money_income_supplier_return.dart"
-Cohesion: 0.03
-Nodes (63): _amountController, _amountValue, build, _buildActionButtons, _buildAmountField, _buildAppBar, _buildApproveButton, _buildCommentField (+55 more)
+Cohesion: 0.06
+Nodes (36): _amountController, _amountValue, build, _buildActionButtons, _buildAmountField, _buildAppBar, _buildApproveButton, _buildCommentField (+28 more)
 
 ### Community 432 - "order_details/deal_installment_section"
 Cohesion: 0.06
 Nodes (36): _addPayment, _amount, _api, build, _busy, _comment, createState, currency (+28 more)
 
-### Community 433 - "add_expense_screen.dart"
-Cohesion: 0.12
-Nodes (22): AddExpenseBloc, AddExpenseStatus, apiService, props, props, AddExpenseScreen, _AddExpenseScreenState, build (+14 more)
+### Community 433 - "order_column.dart"
+Cohesion: 0.08
+Nodes (23): FetchMoreOrders, build, canCreateOrder, canManageDeals, createState, _currentPage, didChangeDependencies, dispose (+15 more)
 
-### Community 434 - "app_logout_service.dart"
-Cohesion: 0.06
-Nodes (20): _channelTitles, ChatTitleResolver, clean, fromChat, fromPush, isPlaceholder, _placeholders, resolve (+12 more)
+### Community 434 - "chart_request_policy.dart"
+Cohesion: 0.05
+Nodes (32): AnalyticsChartRequestPolicy, _attemptsByChart, cancelPendingRetry, chartIdForState, _dispatchReady, _extractStatusCode, _fatalStatusCodes, handleLoadError (+24 more)
 
 ### Community 435 - "order_column.dart"
-Cohesion: 0.07
-Nodes (28): FetchMoreOrders, FetchOrders, _changeStatus, build, _buildEmptyState, canCreateOrder, canManageDeals, createState (+20 more)
+Cohesion: 0.08
+Nodes (4): _income, _outcome, QuickCreate, screenFor
 
 ### Community 436 - "lead_details/lead_sms_modal"
 Cohesion: 0.05
-Nodes (37): _apiService, build, _buildComposer, _buildFieldLabel, _buildPickerField, _buildSentMessages, _buildTabButton, createState (+29 more)
+Nodes (35): _apiService, build, _buildComposer, _buildFieldLabel, _buildPickerField, _buildSentMessages, _buildTabButton, createState (+27 more)
 
 ### Community 437 - "crm_task_manager/ChatQuickReplyManager"
 Cohesion: 0.15
@@ -3008,9 +3027,9 @@ Nodes (3): ChatNotificationMessage, ChatQuickReplyManager, ChatQuickReplyReceive
 Cohesion: 0.06
 Nodes (32): _applyPendingLogs, _autoRefreshEnabled, build, _buildAppBar, _buildControlChip, _buildControls, _buildEmptyState, _buildModernLogCard (+24 more)
 
-### Community 439 - "MaterialPageRoute"
-Cohesion: 0.06
-Nodes (32): navigateToAbsenceScreen, navigateToDealScreen, navigateToEventScreen, navigateToLeadScreen, navigateToMyTaskScreen, navigateToOrdersScreen, navigateToTaskScreen, build (+24 more)
+### Community 439 - "home_screen.dart"
+Cohesion: 0.03
+Nodes (56): ChatsScreen, DealScreen, _activeIconsGroup1, _activeIconsGroup2, _buildEmbeddedProfileOverlay, _buildProfileHeaderAvatar, _consumePendingWorkdayProfileRequest, createState (+48 more)
 
 ### Community 440 - "screen/social_media_recorder"
 Cohesion: 0.06
@@ -3020,33 +3039,33 @@ Nodes (30): AudioEncoderType, backGroundColor, build, cancelText, cancelTextBack
 Cohesion: 0.07
 Nodes (11): FirebaseCore, FirebaseMessaging, Flutter, RunnerTests, AppDelegate, Network, AppDelegate, AppDelegate (+3 more)
 
-### Community 442 - "package:crm_task_manager/custom_widget/custom_textfield.dart"
-Cohesion: 0.01
-Nodes (143): apiService, _fetchAndApplyLocalization, _fetchPermissions, getAllPermissions, hasPermission, _isNetworkError, CustomField, isIndividual (+135 more)
+### Community 442 - "active_chat_tracker.dart"
+Cohesion: 0.07
+Nodes (23): canZoomIn, canZoomOut, cellHeight, cellWidth, floorWidth, headerHeight, isDefaultPreset, label (+15 more)
 
-### Community 443 - "TaskCompletionBloc"
-Cohesion: 0.10
-Nodes (22): apiService, _areListsEqual, _checkInternetConnection, _onLoadTaskCompletionData, TaskCompletionBloc, LoadTaskCompletionData, TaskCompletionEvent, data (+14 more)
+### Community 443 - "package:flutter_bloc/flutter_bloc.dart"
+Cohesion: 0.03
+Nodes (48): clearAllApplicationData, errorMessage, isValid, logoutAndReset, SessionValidationResult, validateApplicationSession, apiService, _onFetchCalendarEvents (+40 more)
 
 ### Community 444 - "client_sales_screen.dart"
-Cohesion: 0.08
-Nodes (27): _apiService, _checkPermissions, _clientSaleBloc, createState, _currentFilters, dispose, _focusNode, _hasCreatePermission (+19 more)
+Cohesion: 0.07
+Nodes (28): _apiService, _checkPermissions, _clientSaleBloc, ClientSaleScreen, createState, _currentFilters, dispose, _focusNode (+20 more)
 
 ### Community 445 - "lead_details/lead_navigate_to_chat"
-Cohesion: 0.06
-Nodes (29): allLeadToChatFetched, apiService, _checkInternetConnection, _fetchLeadToChat, autoOpen, _autoOpened, build, _buildLeadIntegrations (+21 more)
-
-### Community 446 - "chart_request_policy.dart"
 Cohesion: 0.05
-Nodes (32): AnalyticsChartRequestPolicy, _attemptsByChart, cancelPendingRetry, chartIdForState, _dispatchReady, _extractStatusCode, _fatalStatusCodes, handleLoadError (+24 more)
+Nodes (45): allLeadToChatFetched, apiService, _checkInternetConnection, _fetchLeadToChat, LeadToChatBloc, FetchLeadToChat, leadId, LeadToChatEvent (+37 more)
+
+### Community 446 - "my-task_model.dart"
+Cohesion: 0.07
+Nodes (29): authorId, color, description, endDate, file, finalStep, fromJson, id (+21 more)
 
 ### Community 447 - "custom_widget/custom_app_bar_simple"
 Cohesion: 0.06
 Nodes (35): _blinkController, build, _buildAppBarAssetIcon, _buildAvatarImage, _buildFilterButton, _buildSearchButton, _buildTrailing, _cachedUserImage (+27 more)
 
 ### Community 448 - "order_payments/order_payment_details_screen"
-Cohesion: 0.08
-Nodes (22): _api, _approvePayment, build, _buildDetailRow, _buildDetailsCard, _buildTopActionButtons, createState, _deletePayment (+14 more)
+Cohesion: 0.06
+Nodes (31): OrderPayment, _api, _approvePayment, build, _buildDetailRow, _buildDetailsCard, _buildTopActionButtons, createState (+23 more)
 
 ### Community 449 - "order_details/residential_deal_store"
 Cohesion: 0.06
@@ -3077,48 +3096,48 @@ Cohesion: 0.12
 Nodes (15): accounting_widget, .body, accounting_widgetEntryView, .allButtons, .body, .visibleButtons, AccountingButtonData, .label (+7 more)
 
 ### Community 456 - "dashboard/graphic_dashboard"
+Cohesion: 0.06
+Nodes (26): _apiService, _areChartDataEqual, _areDataListsEqual, _checkInternetConnection, _onLoadLeadChartData, clearCache, getLeadChartData, LeadChartCacheHandler (+18 more)
+
+### Community 457 - "subCategoryAttribute_model.dart"
 Cohesion: 0.07
-Nodes (32): _apiService, _areChartDataEqual, _areDataListsEqual, _checkInternetConnection, DashboardChartBloc, _onLoadLeadChartData, DashboardChartEvent, LoadLeadChartData (+24 more)
+Nodes (24): fromJson, hashCode, isAsset, isFile, operator, path, toJson, WallpaperSource (+16 more)
 
-### Community 457 - "subCategoryById.dart"
-Cohesion: 0.06
-Nodes (31): Attribute, attributes, displayType, filter, fromJson, hashCode, hasPriceCharacteristics, id (+23 more)
+### Community 458 - "registrator.dart"
+Cohesion: 0.03
+Nodes (62): bodyStart, end, firstLine, getHeader, hcolonIndex, headerEnd, headerName, headerStart (+54 more)
 
-### Community 458 - "variant_bottom_sheet_bloc.dart"
-Cohesion: 0.06
-Nodes (47): _allCacheKey, apiService, _cacheDuration, _CacheEntry, _categoriesCache, _categoryCacheKey, _categoryFullyLoaded, _categoryVariantsCache (+39 more)
-
-### Community 459 - "shake_settings_screen.dart"
-Cohesion: 0.02
-Nodes (75): _adaptiveContrast, build, canImportContacts, createState, didChangeDependencies, oneCOrganization, OtherSettingsScreen, _OtherSettingsScreenState (+67 more)
+### Community 459 - "pin_adaptive_contrast_test.dart"
+Cohesion: 0.14
+Nodes (13): build, _ContrastHost, _ContrastHostState, controller, createState, data, didChangeDependencies, _keypadOnDark (+5 more)
 
 ### Community 460 - "incoming/units_widget"
 Cohesion: 0.09
 Nodes (30): allUnitsFetched, apiService, _checkInternetConnection, _fetchUnits, UnitsBloc, FetchUnits, UnitsEvent, message (+22 more)
 
-### Community 461 - "edit_money_outcome_other_outcome.dart"
+### Community 461 - "online_shop.dart"
 Cohesion: 0.06
-Nodes (29): fromJson, id, name, OutcomeCategoryData, toJson, _amountController, build, _buildActionButtons (+21 more)
+Nodes (26): build, _buildRatingStars, createState, OperatorDetailsScreen, _OperatorDetailsScreenState, operatorId, operatorName, rating (+18 more)
 
 ### Community 462 - "salary_accrual_screen.dart"
 Cohesion: 0.06
 Nodes (31): _api, build, _canApprove, _canCreate, _canDelete, _canUpdate, createState, dispose (+23 more)
 
-### Community 463 - "package:shared_preferences/shared_preferences.dart"
+### Community 463 - "package:flutter/foundation.dart"
 Cohesion: 0.03
-Nodes (54): _, AppFontFamilies, gilroy, golos, _cacheKey, DealStatsCache, getDealStatsData, saveDealStatsData (+46 more)
+Nodes (48): _, AppFontFamilies, gilroy, golos, actualLocale, availableLocale, _deferredLibraries, _findExact (+40 more)
 
 ### Community 464 - "widgets/chess_deal_filter_screen"
-Cohesion: 0.05
-Nodes (40): build, createState, DeliveryMethodDropdown, _DeliveryMethodDropdownState, didChangeDependencies, initState, selectedDeliveryMethod, _apply (+32 more)
-
-### Community 465 - "widgets/chess_deal_goods_sheet"
 Cohesion: 0.06
-Nodes (34): _apartmentCard, _apartments, _api, build, _buildAddButton, _buildBody, _buildHeader, _building (+26 more)
+Nodes (33): _apply, _areaFrom, _areaTo, build, _card, ChessDealFilterHandle, ChessDealFilterScreen, _ChessDealFilterScreenState (+25 more)
+
+### Community 465 - "supplier_return_document_card_screen.dart"
+Cohesion: 0.13
+Nodes (14): build, createState, document, _formatDate, _getLocalizedStatus, _getStatusColor, hasDeletePermission, hasUpdatePermission (+6 more)
 
 ### Community 466 - "search_commands.dart"
-Cohesion: 0.07
-Nodes (23): action, _actionNouns, _categoryNouns, CommandMatch, _createVerbs, isCreate, _isOpenSection, match (+15 more)
+Cohesion: 0.10
+Nodes (19): action, _actionNouns, _categoryNouns, CommandMatch, _createBase, _createVerbs, _isCoreCreate, _isOpenSection (+11 more)
 
 ### Community 467 - "runner/win32_window"
 Cohesion: 0.11
@@ -3128,21 +3147,21 @@ Nodes (8): EnableFullDpiSupportIfAvailable(), EnableNonClientDpiScaling, Scale()
 Cohesion: 0.08
 Nodes (17): AVFAudio, CallKit, CallKitAvailabilityPolicy, .isAvailable, .isChinaStorefrontOrRegion, CallKitBranding, IOSVoIPPushManager, IOSVoIPPushManagerDelegate (+9 more)
 
-### Community 469 - "targeted_ads_chart.dart"
-Cohesion: 0.07
-Nodes (29): _adSourceIcon, build, _buildGroups, _buildToggle, _campaigns, createState, _data, _error (+21 more)
+### Community 469 - "lead_state.dart"
+Cohesion: 0.11
+Nodes (25): copyWith, createdId, currentPage, hashCode, isLoadingMore, leadCounts, LeadDataLoaded, LeadDeleted (+17 more)
 
 ### Community 470 - "profile_button_1c.dart"
 Cohesion: 0.09
 Nodes (26): apiService, _checkInternetConnection, Data1CBloc, _onFetchData1C, Data1CEvent, FetchData1C, props, data1C (+18 more)
 
-### Community 471 - "lead_column.dart"
-Cohesion: 0.07
-Nodes (27): RestoreCountsFromCache, _apiService, _buildLeadsList, _checkPermission, _completeTutorialAsync, createState, didChangeDependencies, dispose (+19 more)
+### Community 471 - "My-Task_Status_Name/statusName_state.dart"
+Cohesion: 0.15
+Nodes (14): apiService, _checkInternetConnection, MyTaskMyStatusNameBloc, FetchMyStatusNames, MyStatusNameEvent, props, message, MyStatusNameError (+6 more)
 
-### Community 472 - "full_emoji_picker_sheet.dart"
-Cohesion: 0.09
-Nodes (21): build, _buildCategoriesWithTabs, _buildEmojiCell, _buildHandle, _buildQuickReactions, _buildSearchBar, _buildSearchResults, channelKey (+13 more)
+### Community 472 - "reaction_picker_panel.dart"
+Cohesion: 0.05
+Nodes (42): build, _buildCategoriesWithTabs, _buildEmojiCell, _buildHandle, _buildQuickReactions, _buildSearchBar, _buildSearchResults, channelKey (+34 more)
 
 ### Community 473 - "printing/accounting_print_service"
 Cohesion: 0.06
@@ -3153,28 +3172,28 @@ Cohesion: 0.06
 Nodes (33): address, author, canSendMessage, Channel, ChatById, createdAt, description, email (+25 more)
 
 ### Community 475 - "dashboard/net_profit_model"
-Cohesion: 0.11
-Nodes (17): AllNetProfitData, data, errors, fromJson, month, monthName, months, netProfit (+9 more)
+Cohesion: 0.06
+Nodes (31): author, errors, fromJson, month, MonthData, monthName, months, netProfit (+23 more)
 
 ### Community 476 - "deal_card.dart"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (24): Deal, _animationController, build, createState, _createTaskInDealEnabled, deal, DealCard, _DealCardState (+16 more)
 
 ### Community 477 - "task/overdue_task_response"
 Cohesion: 0.06
 Nodes (33): active, Author, color, currentPage, data, description, errors, firstPageUrl (+25 more)
 
-### Community 478 - "add_income_screen.dart"
-Cohesion: 0.12
-Nodes (22): AddIncomeBloc, AddIncomeStatus, apiService, props, props, AddIncomeScreen, _AddIncomeScreenState, build (+14 more)
+### Community 478 - "task_status_add.dart"
+Cohesion: 0.05
+Nodes (43): _checkInternetConnection, GetAllProjectBloc, _getProjects, GetAllProjectEv, GetAllProjectEvent, dataProject, GetAllProjectError, GetAllProjectInitial (+35 more)
 
-### Community 479 - "GoodsByIdBloc"
+### Community 479 - "package:crm_task_manager/models/page_2/goods_model.dart"
 Cohesion: 0.12
 Nodes (22): apiService, _fetchGoodsById, GoodsByIdBloc, _onDeleteGoods, DeleteGoods, FetchGoodsById, goodId, GoodsByIdEvent (+14 more)
 
 ### Community 480 - "tabBar/deal_column"
-Cohesion: 0.06
-Nodes (30): _apiService, _canCreateDeal, _checkCreatePermission, _completeTutorialAsync, createState, _dealBloc, didChangeDependencies, didUpdateWidget (+22 more)
+Cohesion: 0.05
+Nodes (37): FetchMoreDeals, _ensureFilteredPaginationCanContinue, _onScroll, _loadMoreDealNeighbors, _apiService, _canCreateDeal, _checkCreatePermission, _completeTutorialAsync (+29 more)
 
 ### Community 481 - "absence_filter_screen.dart"
 Cohesion: 0.08
@@ -3182,23 +3201,23 @@ Nodes (26): AbsenceFilters, AbsenceStats, AbsenceFilterScreen, _AbsenceFilterScr
 
 ### Community 482 - "goods/goods_card"
 Cohesion: 0.06
-Nodes (30): availabilityStatus, build, _buildCharacteristics, _buildCreateOrderButton, _buildLabels, _buildOrderLink, _buildStatusLabel, characteristics (+22 more)
+Nodes (31): availabilityStatus, build, _buildCharacteristics, _buildCreateOrderButton, _buildLabels, _buildOrderLink, _buildStatusLabel, characteristics (+23 more)
 
 ### Community 483 - "interactive_facade_view.dart"
 Cohesion: 0.08
 Nodes (26): apartments, _bottomOffsetFraction, build, _buildApartmentQuickCard, _buildCalibrationCard, _buildEntrancePill, _buildFallbackBg, _buildFloorBand (+18 more)
 
-### Community 484 - "details/cash_register_details.dart"
+### Community 484 - "components/rich_text_field.dart"
 Cohesion: 0.07
-Nodes (26): CashRegisterDetailsInfo, CashRegisterDetailsMeta, _apiService, build, _buildBody, _buildEmptyHistory, _buildHistoryCard, _buildHistoryHeader (+18 more)
+Nodes (26): borderRadius, build, contentPadding, controller, createState, dispose, fillColor, focusNode (+18 more)
 
-### Community 485 - "api_dashboards.dart"
-Cohesion: 0.06
-Nodes (30): _buildDetailedDashboardCommonParams, _formatDetailedReportDate, getBatchRemainders, getCategoryDashboardWarehouse, getDashboardGoodsMovementHistoryList, getEmployeesByRemaining, getExpenseArticleDashboardWarehouse, getExpenseStructure (+22 more)
+### Community 485 - "chat_message_cache_repository.dart"
+Cohesion: 0.08
+Nodes (20): clearModule, _database, deltaToken, entityVersion, lastSyncedAt, LocalCacheEntry, LocalCacheRepository, payload (+12 more)
 
 ### Community 486 - "dashboard_for_manager/task_chart"
-Cohesion: 0.09
-Nodes (25): _apiService, _areListsEqual, _checkInternetConnection, DashboardTaskChartBlocManager, _onLoadTaskChartData, DashboardTaskChartEventManager, LoadTaskChartDataManager, DashboardTaskChartAlreadyLoadedManager (+17 more)
+Cohesion: 0.08
+Nodes (24): _apiService, _areListsEqual, _checkInternetConnection, _onLoadTaskChartData, DashboardTaskChartEventManager, LoadTaskChartDataManager, DashboardTaskChartAlreadyLoadedManager, DashboardTaskChartErrorManager (+16 more)
 
 ### Community 487 - "qr_scanner_screen.dart"
 Cohesion: 0.05
@@ -3225,28 +3244,28 @@ Cohesion: 0.06
 Nodes (31): copyWith, direction, hasActiveFilters, matchesPercent, percentRange, periodFrom, periodTo, planType (+23 more)
 
 ### Community 493 - "GoodsBloc"
-Cohesion: 0.07
-Nodes (44): GoodsBloc, FetchGoods, SearchGoodsByBarcode, batches, BatchLoaded, count, currentPage, error (+36 more)
+Cohesion: 0.06
+Nodes (55): GoodsBloc, CreateGoods, FetchGoods, FetchSubCategories, GoodsEvent, ResetSubCategories, SearchGoodsByBarcode, UpdateGoods (+47 more)
 
-### Community 494 - "create_chat.dart"
+### Community 494 - "add_user_to_group.dart"
 Cohesion: 0.07
-Nodes (24): AddUserToGroupDialog, _AddUserToGroupDialogState, chatId, createState, groupNameController, groupNameError, messageSnackbar, onUserAdded (+16 more)
+Nodes (23): AddUserToGroupDialog, _AddUserToGroupDialogState, chatId, createState, groupNameController, groupNameError, messageSnackbar, onUserAdded (+15 more)
 
 ### Community 495 - "custom_chat_styles.dart"
 Cohesion: 0.08
 Nodes (24): appBarBackgroundColor, appBarTitleColor, avatarRadius, ChatSmsStyles, dateTextStyle, hintTextColor, inputBackgroundColor, inputBackgroundColorTransparent (+16 more)
 
 ### Community 496 - "goods_dialog_bloc.dart"
-Cohesion: 0.08
-Nodes (23): _activeCategoryId, _activeSearch, _apiService, _beginNewLoad, _cachedVariants, _cacheExpiration, _checkInternetConnection, _currentPage (+15 more)
+Cohesion: 0.04
+Nodes (63): _activeCategoryId, _activeSearch, _apiService, _beginNewLoad, _cachedVariants, _cacheExpiration, _checkInternetConnection, _currentPage (+55 more)
 
-### Community 497 - "package:crm_task_manager/screens/chess_grid/models/chess_grid_models.dart"
-Cohesion: 0.02
-Nodes (94): Building, badgePosition, Building3DPainter, entranceNumber, EntranceRenderInfo, freeApts, hitBounds, render (+86 more)
+### Community 497 - "Offset"
+Cohesion: 0.07
+Nodes (25): Building, badgePosition, Building3DPainter, entranceNumber, EntranceRenderInfo, freeApts, hitBounds, render (+17 more)
 
-### Community 498 - "registrator.dart"
-Cohesion: 0.03
-Nodes (64): EventRegistrationExpiring, bodyStart, end, firstLine, getHeader, hcolonIndex, headerEnd, headerName (+56 more)
+### Community 498 - "ProfileBloc"
+Cohesion: 0.11
+Nodes (22): apiService, ProfileBloc, email, image, login, name, phone, pname (+14 more)
 
 ### Community 499 - "widgets/undo_snackbar"
 Cohesion: 0.06
@@ -3262,7 +3281,7 @@ Nodes (24): allArticleFetched, apiService, _checkInternetConnection, ExpenseArti
 
 ### Community 502 - "dashboard/process_speed"
 Cohesion: 0.08
-Nodes (28): _apiService, _checkInternetConnection, _onLoadProcessSpeedData, ProcessSpeedBloc, LoadProcessSpeedData, ProcessSpeedEvent, message, processSpeedData (+20 more)
+Nodes (26): _apiService, _checkInternetConnection, _onLoadProcessSpeedData, ProcessSpeedBloc, message, processSpeedData, ProcessSpeedError, ProcessSpeedInitial (+18 more)
 
 ### Community 503 - "dashboard_for_manager/lead_conversion"
 Cohesion: 0.08
@@ -3273,44 +3292,44 @@ Cohesion: 0.06
 Nodes (30): PrintTemplateSettings, build, createState, defaultTitle, dispose, _dropdown, footerController, _formatMm (+22 more)
 
 ### Community 505 - "dashboard/cash_register_details_model"
-Cohesion: 0.06
-Nodes (30): amount, amountValue, approved, author, cashRegister, CashRegisterDetailsCurrency, CashRegisterDetailsResponse, CashRegisterHistoryAuthor (+22 more)
+Cohesion: 0.03
+Nodes (56): amount, amountValue, approved, author, cashRegister, CashRegisterDetailsCurrency, CashRegisterDetailsInfo, CashRegisterDetailsMeta (+48 more)
 
 ### Community 506 - "dashboard/profitability_dashboard_model"
 Cohesion: 0.06
 Nodes (29): author, errors, fromJson, month, MonthData, monthName, months, profitabilityPercentage (+21 more)
 
-### Community 507 - "chat_message_cache_repository.dart"
-Cohesion: 0.08
-Nodes (20): clearModule, _database, deltaToken, entityVersion, lastSyncedAt, LocalCacheEntry, LocalCacheRepository, payload (+12 more)
+### Community 507 - "call_rating_dialog.dart"
+Cohesion: 0.11
+Nodes (15): _buildStarRating, callId, CallRatingDialog, _CallRatingDialogState, _commentController, createState, dispose, _errorText (+7 more)
 
 ### Community 508 - "api_init.dart"
 Cohesion: 0.06
-Nodes (32): alignEnteredDomainWithVerifiedEmail, bindActiveSessionBaseUrl, checkDomain, clearQrDomainData, _currentUserRoles, ensureInitialized, getCurrentTenantSubdomain, getDynamicBaseUrl (+24 more)
+Nodes (33): alignEnteredDomainWithVerifiedEmail, ApiInitX, bindActiveSessionBaseUrl, checkDomain, clearQrDomainData, _currentUserRoles, ensureInitialized, getCurrentTenantSubdomain (+25 more)
 
-### Community 509 - "manager_list.dart"
-Cohesion: 0.02
-Nodes (115): _checkInternetConnection, GetAllManagerBloc, _getManagers, initState, build, createState, ManagerMultiSelectWidget, managersList (+107 more)
+### Community 509 - "TaskByIdBloc"
+Cohesion: 0.12
+Nodes (21): apiService, _checkInternetConnection, _getTaskById, TaskByIdBloc, FetchTaskByIdEvent, TaskByIdEvent, taskId, message (+13 more)
 
-### Community 510 - "pin_change_screen.dart"
-Cohesion: 0.06
-Nodes (29): _adaptiveContrast, _animationController, build, _buildDeleteButton, _buildNumberButton, _buildPinRow, _confirmPin, createState (+21 more)
+### Community 510 - "_"
+Cohesion: 0.08
+Nodes (26): _, apartment, Apartment3DRenderInfo, aptD, aptW, badgePosition, baseSlabDepth, baseSlabWidth (+18 more)
 
 ### Community 511 - "task_details/user_list"
 Cohesion: 0.06
 Nodes (31): _apiService, backgroundColor, build, createState, customLabelText, didUpdateWidget, dispose, _emptyHint (+23 more)
 
 ### Community 512 - "sales_plan_dashboard_widget.dart"
-Cohesion: 0.09
-Nodes (24): apiService, _onFetch, SalesPlanDashboardBloc, FetchSalesPlanDashboard, props, SalesPlanDashboardEvent, items, message (+16 more)
+Cohesion: 0.11
+Nodes (19): SalesPlanDashboardBloc, items, message, props, SalesPlanDashboardError, SalesPlanDashboardInitial, SalesPlanDashboardLoaded, SalesPlanDashboardLoading (+11 more)
 
 ### Community 513 - "add_goods_opening_screen.dart"
-Cohesion: 0.05
-Nodes (50): apiService, _cachedGoods, _cacheExpiration, _checkInternetConnection, _currentPage, _fetchRemainingPages, GetAllGoodsListBloc, getCachedGoods (+42 more)
+Cohesion: 0.04
+Nodes (57): apiService, _cachedGoods, _cacheExpiration, _checkInternetConnection, _currentPage, _fetchRemainingPages, GetAllGoodsListBloc, getCachedGoods (+49 more)
 
 ### Community 514 - "net_profit/sales_dashboard_net_profit_state"
 Cohesion: 0.12
-Nodes (24): apiService, SalesDashboardNetProfitBloc, props, props, build, _buildEmptyState, _buildErrorState, _buildLoadingState (+16 more)
+Nodes (26): apiService, SalesDashboardNetProfitBloc, props, props, build, _buildEmptyState, _buildErrorState, _buildLoadingState (+18 more)
 
 ### Community 515 - "order_quantity/sales_dashboard_order_quantity_state"
 Cohesion: 0.12
@@ -3320,17 +3339,17 @@ Nodes (23): apiService, SalesDashboardOrderQuantityBloc, props, props, build, _b
 Cohesion: 0.07
 Nodes (28): _applyFilters, build, _buildActionButtonStyle, _buildFilterCard, _buildStatusDropdown, createState, dispose, _fromDate (+20 more)
 
-### Community 517 - "order_status_edit.dart"
-Cohesion: 0.10
-Nodes (21): UpdateOrderStatus, build, _buildActionButton, _buildCheckbox, _buildTextFieldWithLabel, chessStatuses, createState, dispose (+13 more)
+### Community 517 - "HistoryLeadsBloc"
+Cohesion: 0.12
+Nodes (16): apiService, _checkInternetConnection, HistoryBloc, HistoryLoaded, HistoryLeadsBloc, FetchDealHistory, FetchLeadHistory, FetchNoticeHistory (+8 more)
 
 ### Community 518 - "chat_media_download_manager.dart"
-Cohesion: 0.06
-Nodes (27): _aliases, ChatDownloadKind, ChatDownloadStatus, ChatDownloadTask, completedAt, _download, fileName, instance (+19 more)
+Cohesion: 0.08
+Nodes (22): _aliases, ChatDownloadKind, ChatDownloadStatus, completedAt, _download, fileName, instance, isInProgress (+14 more)
 
 ### Community 519 - "sales_dashboard_manufacture_materials_bloc.dart"
-Cohesion: 0.20
-Nodes (18): apiService, SalesDashboardManufactureMaterialsBloc, props, props, ManufactureMaterialsReportResponse, filter, LoadManufactureMaterialsReport, message (+10 more)
+Cohesion: 0.19
+Nodes (20): apiService, SalesDashboardManufactureMaterialsBloc, props, props, ManufactureMaterialsReportResponse, build, ManufactureMaterialsContent, filter (+12 more)
 
 ### Community 520 - "cash_desk/add_cash_desk_screen"
 Cohesion: 0.11
@@ -3345,12 +3364,12 @@ Cohesion: 0.11
 Nodes (23): allCategoryDashboardWarehouseFetched, apiService, CategoryDashboardWarehouseBloc, _checkInternetConnection, _fetchCategoryDashboardWarehouse, CategoryDashboardWarehouseEvent, FetchCategoryDashboardWarehouse, categoryDashboardWarehouse (+15 more)
 
 ### Community 523 - "storage_dashboard/storage_dashboard_state"
-Cohesion: 0.11
-Nodes (23): allStorageFetched, apiService, _checkInternetConnection, _fetchStorageDashboard, StorageDashboardBloc, FetchStorageDashboard, StorageDashboardEvent, message (+15 more)
+Cohesion: 0.15
+Nodes (16): allStorageFetched, apiService, _checkInternetConnection, _fetchStorageDashboard, StorageDashboardBloc, FetchStorageDashboard, StorageDashboardEvent, message (+8 more)
 
-### Community 524 - "package:crm_task_manager/models/user/user_data_response.dart"
-Cohesion: 0.08
-Nodes (22): allSelected, build, _buildListItem, createState, selectedUsers, selectedUsersData, _toggleSelectAll, UserMultiSelectWidget (+14 more)
+### Community 524 - "lead_history_model.dart"
+Cohesion: 0.11
+Nodes (17): body, ChangeItem, changes, ChangeValue, date, email, fromJson, fullName (+9 more)
 
 ### Community 525 - "sales_plan/sales_plan_leaderboard_state"
 Cohesion: 0.11
@@ -3365,8 +3384,8 @@ Cohesion: 0.06
 Nodes (29): Call, callDate, CallStatus, duration, fromJson, id, incoming, lead (+21 more)
 
 ### Community 528 - "category_details/category_details_screen"
-Cohesion: 0.06
-Nodes (28): _apiService, baseUrl, build, _buildAppBar, _buildDetailItem, _buildDetailsList, _buildLabel, _buildValue (+20 more)
+Cohesion: 0.07
+Nodes (27): _apiService, baseUrl, build, _buildAppBar, _buildDetailItem, _buildDetailsList, _buildLabel, _buildValue (+19 more)
 
 ### Community 529 - "rasterized_layer.dart"
 Cohesion: 0.08
@@ -3377,8 +3396,8 @@ Cohesion: 0.31
 Nodes (6): ContentState, ShamCRMWidgetAttributes, ShamCRMWidgetAttributes.ContentState, .smiley, .starEyes, .preview
 
 ### Community 531 - "expense_structure/sales_dashboard_expense_structure_state"
-Cohesion: 0.13
-Nodes (23): apiService, SalesDashboardExpenseStructureBloc, props, props, build, _buildEmptyState, _buildErrorState, _buildExpenseStructureList (+15 more)
+Cohesion: 0.12
+Nodes (24): apiService, SalesDashboardExpenseStructureBloc, props, props, DashboardExpenseResponse, build, _buildEmptyState, _buildErrorState (+16 more)
 
 ### Community 532 - "profitability/sales_dashboard_profitability_state"
 Cohesion: 0.13
@@ -3392,13 +3411,13 @@ Nodes (24): apiService, SalesDashboardSalesDynamicsBloc, props, props, SalesResp
 Cohesion: 0.06
 Nodes (29): _RichTextFieldState, _animationController, borderRadius, build, _buildTextSpan, contentPadding, controller, createState (+21 more)
 
-### Community 535 - "ware_house_screen.dart"
-Cohesion: 0.03
-Nodes (88): apiService, _currentQuery, _onCreate, _onDelete, _onFetch, _onUpdate, WareHouseBloc, CreateWareHouse (+80 more)
+### Community 535 - "WareHouseBloc"
+Cohesion: 0.11
+Nodes (23): WareHouseBloc, message, props, storages, WareHouseError, WareHouseInitial, WareHouseLoaded, WareHouseLoading (+15 more)
 
-### Community 536 - "biometric_toggle.dart"
-Cohesion: 0.15
-Nodes (12): BiometricAvailability, BiometricService, _availability, _biometricService, BiometricToggleWidget, _BiometricToggleWidgetState, build, createState (+4 more)
+### Community 536 - "task_details/animation.dart"
+Cohesion: 0.08
+Nodes (24): angle, build, child, color, _controller, createState, didUpdateWidget, dispose (+16 more)
 
 ### Community 537 - "tool/generate_master_iphone17_assets"
 Cohesion: 0.14
@@ -3406,15 +3425,15 @@ Nodes (18): image, fix_deal_final(), fix_tasks_final(), fix_deal(), fix_tasks(),
 
 ### Community 538 - "dashboard/task_chart"
 Cohesion: 0.09
-Nodes (26): _apiService, _areListsEqual, _checkInternetConnection, DashboardTaskChartBloc, _onLoadTaskChartData, DashboardTaskChartEvent, LoadTaskChartData, DashboardTaskChartAlreadyLoaded (+18 more)
+Nodes (22): _apiService, _areListsEqual, _checkInternetConnection, _onLoadTaskChartData, DashboardTaskChartAlreadyLoaded, DashboardTaskChartError, DashboardTaskChartInitial, DashboardTaskChartLoaded (+14 more)
 
-### Community 539 - "reaction_picker_panel.dart"
-Cohesion: 0.09
-Nodes (21): build, _buildEmojiButton, channelKey, child, _controller, createState, dispose, _handleEmojiTap (+13 more)
+### Community 539 - "global_fun.dart"
+Cohesion: 0.05
+Nodes (29): ApiServiceDownload, downloadAndOpenFile, _apiService, MessageReactionApiService, sendReaction, FileUtils, _showErrorSnackBar, showFile (+21 more)
 
-### Community 540 - "edit_employee_screen.dart"
-Cohesion: 0.03
-Nodes (77): apiService, _createEmployee, _currentQuery, _deleteEmployee, EmployeeBloc, _fetchEmployees, _hasInternet, _updateEmployee (+69 more)
+### Community 540 - "employee_screen.dart"
+Cohesion: 0.04
+Nodes (61): apiService, _createEmployee, _currentQuery, _deleteEmployee, EmployeeBloc, _fetchEmployees, _hasInternet, _updateEmployee (+53 more)
 
 ### Community 541 - "navigation/lead_deep_link"
 Cohesion: 0.07
@@ -3432,9 +3451,9 @@ Nodes (29): _apiService, _applyFilters, build, _buildCategoryWidget, _buildGoodW
 Cohesion: 0.11
 Nodes (17): copyWith, email, fromJson, fromMap, id, image, _listEquals, _listHash (+9 more)
 
-### Community 545 - "contact_person_add_screen.dart"
-Cohesion: 0.09
-Nodes (21): addressController, ContactPersonAddScreen, _ContactPersonAddScreenState, createState, dispose, emailController, _formKey, leadId (+13 more)
+### Community 545 - "task/task_state.dart"
+Cohesion: 0.12
+Nodes (23): cachedStatuses, copyWith, currentPage, hasCachedData, isLoadingMore, merge, message, taskCounts (+15 more)
 
 ### Community 546 - "widgets/advertising_lead_form_dialog"
 Cohesion: 0.07
@@ -3444,9 +3463,9 @@ Nodes (29): adsCount, AdvertisingLeadFormDialog, _AdvertisingLeadFormDialogState
 Cohesion: 0.07
 Nodes (29): adType, AdvertisingRoiCampaign, AdvertisingRoiIntegration, AdvertisingRoiResponse, AdvertisingRoiSummary, campaignId, campaignName, campaigns (+21 more)
 
-### Community 548 - "directory_model.dart"
-Cohesion: 0.08
-Nodes (23): data, directory, DirectoryLink, DirectoryLinkResponse, directoryLinkResponseFromJson, directoryLinkResponseToJson, fromJson, id (+15 more)
+### Community 548 - "package:crm_task_manager/models/task/task_model.dart"
+Cohesion: 0.13
+Nodes (14): authorName, from, fromJson, id, name, null, priority_level, project (+6 more)
 
 ### Community 549 - "user_realtime_socket.dart"
 Cohesion: 0.06
@@ -3465,8 +3484,8 @@ Cohesion: 0.07
 Nodes (25): canSendMessage, Channel, ChatsGetId, ChatUser, chatUsers, deletedAt, email, empty (+17 more)
 
 ### Community 553 - "chat_media_persistent_cache.dart"
-Cohesion: 0.03
-Nodes (67): ApiServiceDownload, downloadAndOpenFile, _apiService, MessageReactionApiService, sendReaction, FileUtils, _showErrorSnackBar, showFile (+59 more)
+Cohesion: 0.06
+Nodes (29): _cacheDir, ChatMediaPersistentCache, clearAll, _downloadAndCache, _downloadToFile, _fileExtension, _fileForKey, _filePrefix (+21 more)
 
 ### Community 554 - "src/logger"
 Cohesion: 0.07
@@ -3477,16 +3496,16 @@ Cohesion: 0.13
 Nodes (29): iOS AppIcon 1.appiconset (Flutter default), iOS App Icon Icon-App-29x29@3x (Flutter default logo icon), iOS App Icon Icon-App-40x40@1x (Flutter default logo icon), iOS App Icon Icon-App-40x40@2x (Flutter default logo icon), iOS App Icon Icon-App-40x40@3x (Flutter default logo icon), iOS App Icon Icon-App-60x60@2x (Flutter default logo icon), iOS App Icon Icon-App-60x60@3x (Flutter default logo icon), iOS App Icon Icon-App-76x76@1x (Flutter default logo icon) (+21 more)
 
 ### Community 556 - "device/biometric_service"
-Cohesion: 0.07
-Nodes (24): authenticate, availableBiometrics, biometricEnabledKey, canCheckBiometrics, getAvailability, hasAnyBiometric, hasFace, hasFingerprint (+16 more)
+Cohesion: 0.04
+Nodes (48): authenticate, availableBiometrics, BiometricAvailability, biometricEnabledKey, BiometricService, canCheckBiometrics, getAvailability, hasAnyBiometric (+40 more)
 
 ### Community 557 - "lead/multi_advertising_campaign_list"
 Cohesion: 0.13
 Nodes (23): _checkInternetConnection, GetAllAdvertisingCampaignBloc, _getCampaigns, AdvertisingCampaignMultiSelectWidget, _AdvertisingCampaignMultiSelectWidgetState, allSelected, build, _buildListItem (+15 more)
 
-### Community 558 - "variant_bottom_sheet_bloc/variant_bottom_sheet_state"
-Cohesion: 0.05
-Nodes (39): allVariants, allVariantsPagination, categories, categoryVariants, categoryVariantsPagination, copyWith, currentPage, error (+31 more)
+### Community 558 - "variant_bottom_sheet_state.dart"
+Cohesion: 0.07
+Nodes (27): allVariants, allVariantsPagination, categories, categoryVariants, categoryVariantsPagination, copyWith, currentPage, error (+19 more)
 
 ### Community 559 - "palette/app_palette_presets"
 Cohesion: 0.07
@@ -3505,40 +3524,40 @@ Cohesion: 0.07
 Nodes (28): Changes, date, descriptionNewValue, descriptionPreviousValue, email, endDateNewValue, endDatePreviousValue, fromJson (+20 more)
 
 ### Community 563 - "page_2/call_center_model"
-Cohesion: 0.05
-Nodes (36): callDate, CallLogEntry, CallTypeColors, dateStr, destinationNumber, duration, id, incoming (+28 more)
+Cohesion: 0.07
+Nodes (26): callDate, CallTypeColors, dateStr, destinationNumber, duration, id, incoming, leadId (+18 more)
 
-### Community 564 - "task/task_state.dart"
-Cohesion: 0.12
-Nodes (23): cachedStatuses, copyWith, currentPage, hasCachedData, isLoadingMore, merge, message, taskCounts (+15 more)
+### Community 564 - "manager_bloc.dart"
+Cohesion: 0.13
+Nodes (14): errors, fromJson, hashCode, id, lastname, ManagerData, ManagersDataResponse, managersDataResponseFromJson (+6 more)
 
 ### Community 565 - "dashboard/manufacture_report_model"
-Cohesion: 0.04
-Nodes (42): chatId, props, DealHistoryEvent, dealId, FetchDealHistory, props, FetchLeadHistory, HistoryEvent (+34 more)
+Cohesion: 0.07
+Nodes (26): author, authorId, costPricePerUnit, count, currentPage, data, date, document (+18 more)
 
 ### Community 566 - "absence/absence_form_sheet"
 Cohesion: 0.07
 Nodes (28): AbsenceFormSheet, _AbsenceFormSheetState, build, _close, createState, _dateFrom, _dateTo, _dirty (+20 more)
 
 ### Community 567 - "dashboard_goods_report.dart"
-Cohesion: 0.06
-Nodes (29): author, category, count, current_page, DashboardGoods, DashboardGoodsReportTotal, data, fromJson (+21 more)
+Cohesion: 0.09
+Nodes (22): author, category, count, current_page, DashboardGoodsReportTotal, data, fromJson, goodVariantId (+14 more)
 
 ### Community 568 - "utils/responsive_helper"
 Cohesion: 0.07
 Nodes (28): bodyFontSize, borderRadius, captionFontSize, cardPadding, chartHeight, context, heroFontSize, horizontalPadding (+20 more)
 
-### Community 569 - "dart:async"
-Cohesion: 0.03
-Nodes (55): addLog, clearLogs, dispose, filterLogs, getLogById, _ignoredUrlPatterns, _instance, _logs (+47 more)
-
-### Community 570 - "widgets/snackbar_widget"
+### Community 569 - "in_app_update_service.dart"
 Cohesion: 0.07
-Nodes (26): aboveDialogs, background, bottom, colors, copyTextAndNotify, coveredByModal, entry, foreground (+18 more)
+Nodes (27): canInstall, canUseNativeInAppUpdate, clearProgress, completeFlexibleUpdate, downloadedBytes, ensureListening, _eventChannel, fromMap (+19 more)
+
+### Community 570 - "OrganizationBloc"
+Cohesion: 0.12
+Nodes (18): apiService, _checkInternetConnection, OrganizationBloc, FetchOrganizations, OrganizationEvent, props, message, OrganizationError (+10 more)
 
 ### Community 571 - "profile_corporate_screen.dart"
 Cohesion: 0.09
-Nodes (19): ChatItem, build, _buildAppBar, chatId, chatItem, CorporateProfileScreen, _CorporateProfileScreenState, createState (+11 more)
+Nodes (18): ChatItem, _buildAppBar, chatId, chatItem, CorporateProfileScreen, _CorporateProfileScreenState, createState, extractImageUrlFromSvg (+10 more)
 
 ### Community 572 - "AppIcon 1.appiconset/1024"
 Cohesion: 0.13
@@ -3553,12 +3572,12 @@ Cohesion: 0.08
 Nodes (25): _blue, build, center, ChatAiGenerateButton, _ChatAiGenerateButtonState, colors, _controller, createState (+17 more)
 
 ### Community 575 - "measue_units_screen.dart"
-Cohesion: 0.03
-Nodes (92): apiService, _currentQuery, _fetchAndEmit, MeasureUnitsBloc, _onAddMeasureUnit, _onDeleteMeasureUnit, _onEditMeasureUnit, _onFetch (+84 more)
-
-### Community 576 - "custom_dropdown_decoration.dart"
 Cohesion: 0.08
-Nodes (23): _defaultFillColor, headerStyle, hintStyle, listItemDecoration, listItemStyle, prefixIcon, searchFieldDecoration, closedBorder (+15 more)
+Nodes (25): FetchMeasureUnits, _apiService, build, _checkPermissions, createState, _currentFilters, dispose, _focusNode (+17 more)
+
+### Community 576 - "MeasureUnitsBloc"
+Cohesion: 0.13
+Nodes (19): apiService, _currentQuery, _fetchAndEmit, MeasureUnitsBloc, _onAddMeasureUnit, _onDeleteMeasureUnit, _onEditMeasureUnit, _onFetch (+11 more)
 
 ### Community 577 - "palette/dark_palette"
 Cohesion: 0.07
@@ -3573,24 +3592,24 @@ Cohesion: 0.07
 Nodes (26): data, errors, fromJson, id, ReasonForRefusalData, ReasonForRefusalResponse, reasonForRefusalResponseFromJson, text (+18 more)
 
 ### Community 580 - "variant_bottom_sheet_bloc.dart"
-Cohesion: 0.05
-Nodes (40): SearchAll, _onSearchChanged, _bloc, _bottomSheetHeight, build, _buildAllVariants, _buildCategories, _buildCategoryBreadcrumb (+32 more)
+Cohesion: 0.06
+Nodes (47): _allCacheKey, apiService, _cacheDuration, _CacheEntry, _categoriesCache, _categoryCacheKey, _categoryFullyLoaded, _categoryVariantsCache (+39 more)
 
 ### Community 581 - "page_2/lead_order_model"
 Cohesion: 0.07
 Nodes (27): address, author, birthday, createdAt, dealsCount, description, email, facebookLogin (+19 more)
 
 ### Community 582 - "models/controllers"
-Cohesion: 0.11
-Nodes (15): userID, userName, animateScrollToTop, animateTo, instance, request, SectionScrollBus, tick (+7 more)
+Cohesion: 0.07
+Nodes (18): userID, userName, animateScrollToTop, animateTo, instance, request, SectionScrollBus, tick (+10 more)
 
 ### Community 583 - "sip_ua/analysis_options"
 Cohesion: 0.07
 Nodes (27): analyzer, errors, exclude, always_put_control_body_on_new_line, argument_type_not_assignable, avoid_init_to_null, avoid_types_as_parameter_names, constant_identifier_names (+19 more)
 
-### Community 584 - "sanity_check.dart"
-Cohesion: 0.05
-Nodes (35): code, ConfigurationError, ErrorImpl, InvalidStateError, message, name, NotReadyError, NotSupportedError (+27 more)
+### Community 584 - "task_status_edit.dart"
+Cohesion: 0.09
+Nodes (21): _buildCheckbox, _buildTextFieldWithLabel, checkingStep, createState, _dataLoaded, dispose, finalStep, isUnassembled (+13 more)
 
 ### Community 585 - "fon/IMG_1580"
 Cohesion: 0.09
@@ -3602,15 +3621,15 @@ Nodes (22): canceled, clientComment, clientName, date, deliveryAddress, Delivery
 
 ### Community 587 - "palette/app_palette"
 Cohesion: 0.07
-Nodes (26): accent500, AppPalette, brandAccent, brandPrimary, brandPrimaryDark, danger500, error, info (+18 more)
+Nodes (25): accent500, brandAccent, brandPrimary, brandPrimaryDark, danger500, error, info, info500 (+17 more)
 
 ### Community 588 - "dashboard_charts_models_manager/stats_model"
 Cohesion: 0.08
 Nodes (22): all, atWork, DashboardStats, DealStats, finished, fromJson, LeadStats, outDated (+14 more)
 
-### Community 589 - "TextInputFormatter"
-Cohesion: 0.22
-Nodes (8): CommaToDoFormatter, decimalRange, formatEditUpdate, PriceInputFormatter, QuantityInputFormatter, OrderQuantityInputFormatter, MoneyInputFormatter, _PassportInputFormatter
+### Community 589 - "custom_phone_edit_profile.dart"
+Cohesion: 0.08
+Nodes (23): backgroundColor, borderColor, build, controller, createState, CustomPhoneNumberInput, dropdownBackgroundColor, _errorText (+15 more)
 
 ### Community 590 - "managers_chart.dart"
 Cohesion: 0.05
@@ -3624,9 +3643,9 @@ Nodes (20): AddSupplierScreen, _AddSupplierScreenState, _apiService, build, _bui
 Cohesion: 0.09
 Nodes (20): AbsenceAccess, AbsenceListController, AbsenceScreen, _AbsenceScreenState, _access, _api, _body, build (+12 more)
 
-### Community 593 - "mytask_status_list_edit.dart"
-Cohesion: 0.09
-Nodes (20): MyTaskStatus, _cachedMyTasksKey, _cachedMyTaskStatusesKey, cacheMyTasksForStatus, cacheMyTaskStatuses, clearAllMyTasks, clearCache, clearMyTaskStatuses (+12 more)
+### Community 593 - "my_task_card.dart"
+Cohesion: 0.12
+Nodes (14): MyTask, build, createState, dropdownValue, formatDate, initState, MyTaskCard, _MyTaskCardState (+6 more)
 
 ### Community 594 - "chat_offline_repository.dart"
 Cohesion: 0.06
@@ -3636,9 +3655,9 @@ Nodes (30): CoreOutboxExecutors, _mapIntList, _mapList, _parseDate, register, _,
 Cohesion: 0.09
 Nodes (22): absValue, chartAxisLabel, ChartScale, chartValueLabel, compact, empty, formatChartAxis, fromValues (+14 more)
 
-### Community 596 - "theme_context_extension.dart"
-Cohesion: 0.08
-Nodes (21): adaptiveBorderOn, adaptiveFocusBorderOn, adaptiveForegroundOn, adaptiveHintOn, appColors, appRadius, appShadows, appSpacing (+13 more)
+### Community 596 - "@immutable"
+Cohesion: 0.07
+Nodes (31): dataLead, GetAllLeadError, GetAllLeadInitial, GetAllLeadLoading, GetAllLeadState, GetAllLeadSuccess, message, _checkInternetConnection (+23 more)
 
 ### Community 597 - "chat_corporate_filter_screen.dart"
 Cohesion: 0.10
@@ -3648,45 +3667,45 @@ Nodes (21): build, _buildActionButton, _buildDaysInput, _buildFilterData, _build
 Cohesion: 0.08
 Nodes (26): _api, build, _canRead, _ContractFile, createState, _date, DealContractsSection, _DealContractsSectionState (+18 more)
 
-### Community 599 - "dashboard_for_manager/deal_stats.dart"
-Cohesion: 0.10
-Nodes (23): apiService, _checkInternetConnection, DealStatsManagerBloc, _onLoadDealStatsData, DealStatsEventManager, LoadDealStatsManagerData, dealStatsData, DealStatsErrorManager (+15 more)
-
-### Community 601 - "create_goods_opening_dialog.dart"
+### Community 599 - "state_single_select_widget.dart"
 Cohesion: 0.09
-Nodes (16): build, _buildVariantCard, _buildVariantsList, _categoryId, _categoryName, _clearCategory, CreateGoodsOpeningDialog, createState (+8 more)
+Nodes (22): _apiService, build, createState, initState, _isLoading, _loadStates, onChanged, selectedState (+14 more)
+
+### Community 601 - "String get"
+Cohesion: 0.03
+Nodes (63): OfflineModule, OfflineModuleX, value, WebSocketSettings, connect, disconnect, isConnected, isConnecting (+55 more)
 
 ### Community 602 - "docs/theme_system_migration_tz"
 Cohesion: 0.10
 Nodes (23): Analytics Chart Tokens, context.appColors / context.appTextStyles helpers, Theme Migration Definition of Done, ТЗ: Centralized Theme System Migration, Legacy AppColors (lib/utils/app_colors.dart), Raw Palette Level (primary500, neutral0, danger500), Typography Tokens (Gilroy/Golos, displayLg..caption), Analytics API endpoints (dashboard v2) (+15 more)
 
-### Community 603 - "api_absence.dart"
+### Community 603 - "top_selling_products_chart.dart"
 Cohesion: 0.09
-Nodes (21): _absenceDecode, _absenceEnsureSuccess, _absenceSend, ApiAbsenceX, approveAbsenceRequest, cancelAbsenceRequest, canOpenAbsenceRequests, createAbsenceRequest (+13 more)
+Nodes (22): TopSellingTimePeriod, allTopSellingData, _barWidth, _bottomTitle, _bottomTitlesReservedSize, build, _buildBarGroups, _buildChart (+14 more)
 
 ### Community 604 - "internal_dial_number.dart"
 Cohesion: 0.10
 Nodes (18): allowShort, code, compact, current, digits, explicitInternational, homeCode, longestCallingCodePrefix (+10 more)
 
 ### Community 605 - "supplier_openings_model.dart"
+Cohesion: 0.04
+Nodes (45): cashId, CashRegister, cashRegisterId, CashRegisterOpeningsResponse, createdAt, errors, fromJson, id (+37 more)
+
+### Community 606 - "bloc/price_type_bloc.dart"
 Cohesion: 0.10
-Nodes (20): counterparty, counterpartyId, counterpartySettlementId, counterpartyType, createdAt, debtToUs, errors, fromJson (+12 more)
+Nodes (21): apiService, _currentQuery, _fetchAndEmit, _onAddPriceType, _onDeletePriceType, _onEditPriceType, _onFetch, _onRefresh (+13 more)
 
-### Community 606 - "pricetype_creen.dart"
-Cohesion: 0.03
-Nodes (78): apiService, _currentQuery, _fetchAndEmit, _onAddPriceType, _onDeletePriceType, _onEditPriceType, _onFetch, _onRefresh (+70 more)
-
-### Community 607 - "navigation/lead_link_coordinator"
-Cohesion: 0.07
-Nodes (24): _api, _channel, _drain, _handlingUrl, _hideLoader, _homeReady, instance, _isDeniedError (+16 more)
+### Community 607 - "chess_matrix_canvas_test.dart"
+Cohesion: 0.08
+Nodes (16): _apt, id, labels, main, perFloor, _scene, slots, build (+8 more)
 
 ### Community 608 - "palette/blue_palette"
 Cohesion: 0.08
 Nodes (20): accent500, BluePalette, danger500, info500, primary500, primary700, success500, value (+12 more)
 
 ### Community 609 - "deal_status_add.dart"
-Cohesion: 0.04
-Nodes (44): build, _buildLoading, createState, DealStatusRadioGroupWidget, _DealStatusRadioGroupWidgetState, didUpdateWidget, _dropdownDecoration, initState (+36 more)
+Cohesion: 0.07
+Nodes (26): build, _buildLoading, createState, DealStatusRadioGroupWidget, _DealStatusRadioGroupWidgetState, didUpdateWidget, _dropdownDecoration, initState (+18 more)
 
 ### Community 610 - "data/emoji_data"
 Cohesion: 0.08
@@ -3710,27 +3729,27 @@ Nodes (25): build, _buildAppBar, _buildDetailItem, _buildDetailsList, _buildImag
 
 ### Community 615 - "goods_screen.dart"
 Cohesion: 0.07
-Nodes (27): build, _buildAddButton, _buildBatchDetails, _buildGoodsDetailsForm, _buildGoodsList, _buildGoodsListItem, _buildSearchField, createState (+19 more)
+Nodes (31): CloseBatchRemainders, FetchBash, build, _buildAddButton, _buildBatchDetails, _buildGoodsDetailsForm, _buildGoodsList, _buildGoodsListItem (+23 more)
 
 ### Community 616 - "category_card.dart"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (18): _apiService, attributes, baseUrl, build, _buildImageWidget, CategoryCard, _CategoryCardState, categoryId (+10 more)
 
-### Community 617 - "supplier_creen.dart"
-Cohesion: 0.11
-Nodes (17): _apiService, build, _checkPermissions, createState, _currentFilters, dispose, _focusNode, _hasCreatePermission (+9 more)
+### Community 617 - "tcp_socket.dart"
+Cohesion: 0.08
+Nodes (22): TcpSocketSettings, _closed, connect, _connected, _connecting, disconnect, _host, isConnected (+14 more)
 
-### Community 618 - "building_form_sheet.dart"
-Cohesion: 0.09
-Nodes (21): _availableTypes, build, BuildingFormSheet, _BuildingFormSheetState, createState, _customTypeController, dispose, _entranceController (+13 more)
+### Community 618 - "order_create_dialog.dart"
+Cohesion: 0.03
+Nodes (61): build, createState, GpsScreenForAdmin, _GpsScreenForAdminState, isLoading, users, _availableTypes, build (+53 more)
 
 ### Community 619 - "category_list.dart"
 Cohesion: 0.11
 Nodes (18): SubCategoryAttributesData, _apiService, build, CategoryDropdownWidget, _CategoryDropdownWidgetState, categoryTextStyle, createState, didUpdateWidget (+10 more)
 
-### Community 620 - "package:test/test.dart"
-Cohesion: 0.10
-Nodes (6): main, main, main, main, main, main
+### Community 620 - "String?"
+Cohesion: 0.03
+Nodes (63): code, ConfigurationError, ErrorImpl, InvalidStateError, message, name, NotReadyError, NotSupportedError (+55 more)
 
 ### Community 621 - "AppIcon.appiconset/Icon-App-29x29@1x"
 Cohesion: 0.14
@@ -3749,7 +3768,7 @@ Cohesion: 0.13
 Nodes (10): Provider, ShamCRMWidget, .body, ShamCRMWidget_Previews, .previews, ShamCRMWidgetEntryView, .body, SimpleEntry (+2 more)
 
 ### Community 625 - "character_list_state.dart"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (21): GetAllCharacterListBloc, GetAllCharacterListEv, GetAllCharacterListEvent, dataCharacterList, GetAllCharacterListError, GetAllCharacterListInitial, GetAllCharacterListLoading, GetAllCharacterListState (+13 more)
 
 ### Community 626 - "debug/theme_controller"
@@ -3785,12 +3804,12 @@ Cohesion: 0.17
 Nodes (12): build, createState, id, initState, name, RatingData, RatingMultiSelectWidget, _RatingMultiSelectWidgetState (+4 more)
 
 ### Community 634 - "package:crm_task_manager/screens/analytics/utils/safe_converters.dart"
-Cohesion: 0.04
-Nodes (46): CompletedTasksChartResponse, fromJson, monthlyCompleted, conversion, count, DashboardStatisticsResponse, deals, fromJson (+38 more)
+Cohesion: 0.03
+Nodes (64): CompletedTasksChartResponse, fromJson, monthlyCompleted, DealStatsModel, DealStatsResponse, fromJson, monthlyData, successfulSum (+56 more)
 
 ### Community 635 - "model3d/vector_3d"
-Cohesion: 0.05
-Nodes (36): createBox, depth, fillColor, isDoubleSided, isVisibleToCamera, normal, Poly3D, quad (+28 more)
+Cohesion: 0.08
+Nodes (23): _basisCache, cameraDir, copyWith, cross, depthOf, dot, fov, length (+15 more)
 
 ### Community 636 - "lead/lead_cache"
 Cohesion: 0.08
@@ -3820,21 +3839,21 @@ Nodes (8): wWinMain(), CreateAndAttachConsole(), GetCommandLineArguments(), Utf8
 Cohesion: 0.07
 Nodes (25): any, attachClaritySession, build, child, ClarityHost, ClaritySensitive, _ClaritySessionBinder, _ClaritySessionBinderState (+17 more)
 
-### Community 645 - "int? get"
-Cohesion: 0.02
-Nodes (80): fromJson, hashCode, isAsset, isFile, operator, path, toJson, WallpaperSource (+72 more)
+### Community 645 - "user_goal_model.dart"
+Cohesion: 0.18
+Nodes (10): completedTasks, completionPercentage, finishedTasksPercent, fromJson, name, toJson, totalTasks, UserGoalModel (+2 more)
 
-### Community 646 - "dashboard/expense_structure_content.dart"
-Cohesion: 0.09
-Nodes (19): articleName, articleType, author, DashboardExpenseResponse, errors, ExpenseItem, ExpenseResult, expenseStructure (+11 more)
+### Community 646 - "debtors_model.dart"
+Cohesion: 0.04
+Nodes (50): actualDebt, author, currency, currencyId, current, currentPage, DateRange, debtAmount (+42 more)
 
-### Community 647 - "apartment_index_3d.dart"
-Cohesion: 0.05
-Nodes (31): apply, _attached, DatePickerInputMask, formatDate, fromLocalizations, groups, install, _installedOn (+23 more)
+### Community 647 - "date_picker_input_mask.dart"
+Cohesion: 0.11
+Nodes (13): apply, _attached, DatePickerInputMask, formatDate, fromLocalizations, groups, install, _installedOn (+5 more)
 
-### Community 648 - "SupplierBloc"
-Cohesion: 0.22
-Nodes (15): SupplierBloc, FetchSupplier, message, SupplierError, SupplierInitial, supplierList, SupplierLoaded, SupplierLoading (+7 more)
+### Community 648 - "return_highlight.dart"
+Cohesion: 0.12
+Nodes (17): _active, build, child, createState, dispose, _fade, flash, initState (+9 more)
 
 ### Community 649 - "reports/net_profit_filter"
 Cohesion: 0.09
@@ -3853,8 +3872,8 @@ Cohesion: 0.08
 Nodes (23): color, createdAt, description, endDate, files, fromJson, id, MyTaskFileById (+15 more)
 
 ### Community 653 - "sales_dashboard_reconciliation_act_bloc.dart"
-Cohesion: 0.11
-Nodes (30): _apiService, _currentFilter, _currentSearch, SalesDashboardReconciliationActBloc, props, props, ActOfReconciliationResponse, _buildErrorState (+22 more)
+Cohesion: 0.08
+Nodes (38): _apiService, _currentFilter, _currentSearch, SalesDashboardReconciliationActBloc, props, props, ActOfReconciliationResponse, build (+30 more)
 
 ### Community 654 - "page_2/operator_model"
 Cohesion: 0.08
@@ -3873,16 +3892,16 @@ Cohesion: 0.08
 Nodes (23): author, body, createdAt, email, errors, fromDate, fromJson, HistoryAuthor (+15 more)
 
 ### Community 658 - "history_lead_notice_deal_state.dart"
-Cohesion: 0.12
-Nodes (17): HistoryError, HistoryInitial, HistoryLoading, HistoryState, leadHistory, message, props, DealHistoryLoaded (+9 more)
+Cohesion: 0.13
+Nodes (16): HistoryError, HistoryInitial, HistoryLoading, HistoryState, leadHistory, message, props, DealHistoryLoaded (+8 more)
 
 ### Community 659 - "widgets/sip_call_views"
 Cohesion: 0.08
 Nodes (23): _activeCallKeypadView, _activeCallView, _audioRouteCupertinoIcon, _audioRouteMaterialIcon, _buildActiveCallTopBar, _createCallbackReminder, _handleInCallTone, _handleSpeakerButton (+15 more)
 
 ### Community 660 - "employee_details_screen.dart"
-Cohesion: 0.06
-Nodes (29): address, birthDate, createdAt, EmployeeModel, fromJson, fullName, id, organizationId (+21 more)
+Cohesion: 0.10
+Nodes (16): build, employee, EmployeeCard, hasDeletePermission, hasUpdatePermission, onUpdate, _openDetails, build (+8 more)
 
 ### Community 661 - "widgets/search_field"
 Cohesion: 0.09
@@ -3909,56 +3928,56 @@ Cohesion: 0.10
 Nodes (6): AppDelegate, -applicationdidFinishLaunchingWithOptions, GeneratedPluginRegistrant, +registerWithRegistry, GeneratedPluginRegistrant, +registerWithRegistry
 
 ### Community 667 - "edit_cash_desk_screen.dart"
-Cohesion: 0.12
-Nodes (14): CashRegisterModel, build, _buildActionButtons, createState, dispose, EditCashDesk, _EditCashDeskState, _formKey (+6 more)
+Cohesion: 0.23
+Nodes (13): apiService, EditCashDeskBloc, EditCashDeskStatus, props, props, _onSave, data, EditCashDeskEvent (+5 more)
 
-### Community 668 - "label_list.dart"
+### Community 668 - "supplier_bloc.dart"
 Cohesion: 0.11
-Nodes (16): color, createdAt, fromJson, id, Label, name, showOnMain, toJson (+8 more)
+Nodes (21): allSupplierFetched, apiService, _checkInternetConnection, _createSupplier, _currentQuery, _deleteSupplier, _fetchSupplier, _updateSupplier (+13 more)
 
 ### Community 669 - "manufacture_goods/sales_dashboard_manufacture_goods_state"
-Cohesion: 0.19
+Cohesion: 0.17
 Nodes (20): apiService, SalesDashboardManufactureGoodsBloc, props, props, ManufactureReportResponse, build, ManufactureGoodsContent, filter (+12 more)
 
 ### Community 670 - "MainFieldBloc"
-Cohesion: 0.13
-Nodes (19): MainFieldBloc, directoryId, FetchMainFields, MainFieldEvent, MainFieldError, MainFieldInitial, MainFieldLoading, mainFields (+11 more)
+Cohesion: 0.27
+Nodes (11): MainFieldBloc, directoryId, FetchMainFields, MainFieldEvent, MainFieldError, MainFieldInitial, MainFieldLoading, mainFields (+3 more)
 
-### Community 671 - "targeted_ads_model.dart"
-Cohesion: 0.10
-Nodes (20): adSource, adType, campaignId, campaignName, cold, conversionRate, cost, costPerLead (+12 more)
+### Community 671 - "auth_screen.dart"
+Cohesion: 0.09
+Nodes (14): AuthScreen, _AuthScreenState, _buildSecondaryAction, _checkPinSetupStatus, createState, dispose, emailController, _isValidEmail (+6 more)
 
 ### Community 672 - "reports/manufacture_reports_filter"
 Cohesion: 0.09
 Nodes (20): _applyFilters, build, _buildActionButtonStyle, _buildFilterCard, createState, _formatDate, _fromDate, initialFromDate (+12 more)
 
-### Community 673 - "cash_register/cash_register_details.dart"
-Cohesion: 0.05
-Nodes (32): CashRegisterOpening, build, cashRegister, CashRegisterCard, isSelected, isSelectionMode, build, _buildDetailItem (+24 more)
+### Community 673 - "../../../../screens/profile/languages/app_localizations.dart"
+Cohesion: 0.03
+Nodes (61): GoodsOpeningDocument, _buildGoodsNameField, _buildStatusBanner, createState, dispose, _formKey, goodName, goodVariantId (+53 more)
 
 ### Community 674 - "chat/msg_data_in_socket"
 Cohesion: 0.09
 Nodes (22): createdAt, filePath, forwardedMessage, fromJson, id, isChanged, isLeadMessage, isMyMessage (+14 more)
 
-### Community 675 - "dealById_bloc.dart"
-Cohesion: 0.14
-Nodes (15): apiService, _checkInternetConnection, DealByIdBloc, _getDealById, DealByIdEvent, dealId, FetchDealByIdEvent, deal (+7 more)
-
-### Community 676 - "category_model.dart"
+### Community 675 - "category_model.dart"
 Cohesion: 0.09
 Nodes (22): Attribute, attributes, category, CategoryData, CategoryDetail, CategoryResponse, CategoryWithCount, errors (+14 more)
 
-### Community 677 - "sales_dashboard_goods_movement_bloc.dart"
+### Community 676 - "edit_supplier_screen.dart"
 Cohesion: 0.10
-Nodes (18): _apiService, _cachedVariants, _cacheExpiration, _checkInternetConnection, _currentFilter, _currentPage, _currentSearch, _fetchRemainingPages (+10 more)
+Nodes (21): _apiService, _buildCurrencyField, createState, _currencies, currentCountry, EditSupplierScreen, _EditSupplierScreenState, _formKey (+13 more)
+
+### Community 677 - "FetchDealStatuses"
+Cohesion: 0.10
+Nodes (22): FetchDeals, FetchDealStatuses, _addNewTab, build, _buildTabBarView, _buildTitleWidget, _handleDateSelected, _handleStatusAndDateSelected (+14 more)
 
 ### Community 678 - "workday/workday_status_model"
 Cohesion: 0.09
 Nodes (22): createdAt, endedAt, errors, fromJson, id, isActive, isCompleted, latitude (+14 more)
 
 ### Community 679 - "call_center/operator_chart_3"
-Cohesion: 0.06
-Nodes (30): build, _buildInteractiveBarGroups, _buildInteractiveChartLabels, _buildInteractiveLegend, _buildValuePopup, createState, formatNumber, getCallTypes (+22 more)
+Cohesion: 0.09
+Nodes (22): build, _buildInteractiveBarGroups, _buildInteractiveChartLabels, _buildInteractiveLegend, _buildValuePopup, createState, formatNumber, getCallTypes (+14 more)
 
 ### Community 680 - "chat_tab_model.dart"
 Cohesion: 0.10
@@ -3976,9 +3995,9 @@ Nodes (20): backGroundColor, build, compactHint, counterBackGroundColor, createS
 Cohesion: 0.10
 Nodes (20): bytes, canvas, cropped, diameter, dir, exportProfilePhotoCrop, file, paint (+12 more)
 
-### Community 684 - "variant_bottom_sheet_event.dart"
+### Community 684 - "forgot_auth_bloc.dart"
 Cohesion: 0.13
-Nodes (20): categoryId, categoryName, ClearCache, currentPage, FetchCategories, FetchMoreVariants, FetchMoreVariantsByCategory, FetchVariants (+12 more)
+Nodes (18): apiService, ForgotPinBloc, _onRequestForgotPin, ForgotPinEvent, login, password, props, RequestForgotPin (+10 more)
 
 ### Community 685 - "animated_custom_dropdown/README"
 Cohesion: 0.13
@@ -3988,33 +4007,33 @@ Nodes (20): custom_textfield_withPriority.dart enabledBorder, project_list_task.
 Cohesion: 0.12
 Nodes (4): SipKeepAliveWorker, GeneratedPluginRegistrant, GeneratedPluginRegistrant, GeneratedPluginRegistrant
 
-### Community 687 - "add_supplier_opening_screen.dart"
-Cohesion: 0.06
-Nodes (30): AddCashRegisterOpeningScreen, _AddCashRegisterOpeningScreenState, build, _buildCashRegisterNameField, cashRegisterId, cashRegisterName, createState, dispose (+22 more)
-
-### Community 688 - "My-Task_Status_Name/statusName_state.dart"
-Cohesion: 0.15
-Nodes (14): apiService, _checkInternetConnection, MyTaskMyStatusNameBloc, FetchMyStatusNames, MyStatusNameEvent, props, message, MyStatusNameError (+6 more)
-
-### Community 689 - "cash_desk_bloc.dart"
-Cohesion: 0.10
-Nodes (31): CashDeskBloc, props, _apiService, build, _buildCashRegisterCard, CashDeskScreen, _CashDeskScreenState, _checkPermissions (+23 more)
-
-### Community 690 - "custom_field_multi_select.dart"
-Cohesion: 0.10
-Nodes (20): allSelected, build, _buildListItem, createState, CustomFieldMultiSelect, _CustomFieldMultiSelectState, didUpdateWidget, hintText (+12 more)
-
-### Community 691 - "error_interceptor.dart"
+### Community 687 - "error_interceptor.dart"
 Cohesion: 0.12
 Nodes (12): _apiService, ApiServiceErrorHandling, checkAppHealth, ErrorInterceptor, _forceRedirectToAuth, _getErrorMessage, initialize, _navigatorKey (+4 more)
 
-### Community 692 - "call_center_state.dart"
-Cohesion: 0.13
-Nodes (17): call, CallByIdLoaded, CallCenterEmpty, CallCenterError, CallCenterInitial, CallCenterLoaded, CallCenterLoading, CallCenterState (+9 more)
+### Community 688 - "package:equatable/equatable.dart"
+Cohesion: 0.05
+Nodes (32): chatId, props, DealHistoryEvent, dealId, FetchDealHistory, props, FetchLeadHistory, HistoryEvent (+24 more)
 
-### Community 693 - "message_cache_service.dart"
-Cohesion: 0.11
-Nodes (16): _cacheKey, cacheMessages, clearAllCache, clearChatCache, clearOldCache, getCachedMessages, getLastUpdateTime, getLastUpdateTimeAsync (+8 more)
+### Community 689 - "cash_desk_screen.dart"
+Cohesion: 0.10
+Nodes (31): CashDeskBloc, props, _apiService, build, _buildCashRegisterCard, CashDeskScreen, _CashDeskScreenState, _checkPermissions (+23 more)
+
+### Community 690 - "mytask_status_list_edit.dart"
+Cohesion: 0.09
+Nodes (20): MyTaskStatus, _cachedMyTasksKey, _cachedMyTaskStatusesKey, cacheMyTasksForStatus, cacheMyTaskStatuses, clearAllMyTasks, clearCache, clearMyTaskStatuses (+12 more)
+
+### Community 691 - "expense_bloc.dart"
+Cohesion: 0.13
+Nodes (20): apiService, _onDeleteExpense, _onFetchExpenses, _onLoadMoreExpenses, _onRefreshExpenses, _onSearchExpenses, props, props (+12 more)
+
+### Community 692 - "income_bloc.dart"
+Cohesion: 0.13
+Nodes (20): apiService, _onDeleteIncome, _onFetchIncomes, _onLoadMoreIncomes, _onRefreshIncomes, _onSearchIncomes, props, props (+12 more)
+
+### Community 693 - "hold_to_read_text.dart"
+Cohesion: 0.09
+Nodes (19): anchorHeight, build, createState, dispose, entry, _fade, _FadingTitle, _FadingTitleState (+11 more)
 
 ### Community 694 - "details/goods_movement_details"
 Cohesion: 0.10
@@ -4024,9 +4043,9 @@ Nodes (20): _apiService, build, _buildEmptyState, _buildErrorState, _buildInfoBo
 Cohesion: 0.11
 Nodes (16): _allPeriodKey, AnalyticsFilterSheet, _AnalyticsFilterSheetState, build, _buildFilterSection, createState, _defaultPeriodKey, _funnelIds (+8 more)
 
-### Community 696 - "page_2/online_shop"
-Cohesion: 0.10
-Nodes (18): _apiService, _availableSections, build, _buildSectionCard, _checkPermissions, color, createState, _getSectionDescription (+10 more)
+### Community 696 - "package:crm_task_manager/models/page_2/goods_model.dart"
+Cohesion: 0.05
+Nodes (40): GoodsVariant, _apiService, baseUrl, build, _buildAppBar, _buildDetailItem, _buildDetailsList, _buildImageSlider (+32 more)
 
 ### Community 697 - "incoming/info_panel"
 Cohesion: 0.10
@@ -4041,22 +4060,22 @@ Cohesion: 0.10
 Nodes (19): build, createState, HttpInspectorToggleWidget, _HttpInspectorToggleWidgetState, initState, _isEnabled, isInspectorEnabled, _isLoading (+11 more)
 
 ### Community 700 - "sip_journal_search_views.dart"
-Cohesion: 0.04
-Nodes (43): _SipScreenCallStateExtension, _SipScreenContactsExtension, _SipScreenDialerExtension, _SipScreenSearchExtension, SipScreen, _SipScreenState, SipTransportUi, _SipCallViewsExtension (+35 more)
+Cohesion: 0.09
+Nodes (21): _bottomSwitcher, _buildCallLogSubtitle, _buildJournalItemsWithHeaders, _buildJournalRailEntries, _callActionButton, _cleanSearchField, _declineSearchResultsLabel, _formatJournalDateHeader (+13 more)
 
 ### Community 701 - "utils/safe_converters"
 Cohesion: 0.09
 Nodes (21): findAuthor, SafeConverters, toAuthorName, toBool, toBoolOrNull, toColorInt, toDateTime, toDateTimeOrNull (+13 more)
 
 ### Community 702 - "project_model.dart"
-Cohesion: 0.07
-Nodes (30): _checkInternetConnection, GetAllProjectBloc, _getProjects, GetAllProjectEv, GetAllProjectEvent, dataProject, GetAllProjectError, GetAllProjectInitial (+22 more)
+Cohesion: 0.11
+Nodes (17): currentPage, endDate, errors, fromJson, id, leadsDataResponseFromJson, leadsDataResponseToJson, name (+9 more)
 
-### Community 703 - "add_file_tile.dart"
+### Community 703 - "targeted_ads_model.dart"
 Cohesion: 0.10
-Nodes (18): AddFileTile, addIconSize, AttachFilesField, build, enabled, files, FileTileStyle, gap (+10 more)
+Nodes (20): adSource, adType, campaignId, campaignName, cold, conversionRate, cost, costPerLead (+12 more)
 
-### Community 704 - "chatById_state.dart"
+### Community 704 - "chatById_bloc.dart"
 Cohesion: 0.14
 Nodes (15): apiService, ChatByIdBloc, _checkInternetConnection, _getChatById, localizations, ChatByIdEvent, chatId, FetchChatByIdEvent (+7 more)
 
@@ -4064,9 +4083,9 @@ Nodes (15): apiService, ChatByIdBloc, _checkInternetConnection, _getChatById, lo
 Cohesion: 0.12
 Nodes (17): AdvertisingDatePreset, AdvertisingFilterResult, AdvertisingPeriodFilter, _AdvertisingPeriodFilterState, _apply, build, createState, end (+9 more)
 
-### Community 706 - "channel_source_style.dart"
+### Community 706 - "profile_details.dart"
 Cohesion: 0.10
-Nodes (20): brand, ChannelBadgeStyle, channelBrandColor, channelDisplayTitle, channelIconKey, ChannelSourceKind, ChannelSourceLook, channelTitleKeys (+12 more)
+Nodes (17): build, _buildAvatar, _buildField, createState, dispose, _emailController, initState, _isLoading (+9 more)
 
 ### Community 707 - "organization/api_organization"
 Cohesion: 0.10
@@ -4076,33 +4095,33 @@ Nodes (20): ApiOrganizationX, cacheSalesFunnels, clearCachedSalesFunnels, ensure
 Cohesion: 0.15
 Nodes (16): apiService, _checkInternetConnection, _deleteMessage, DeleteMessageBloc, DeleteMessage, DeleteMessageEvent, messageId, DeleteMessageError (+8 more)
 
-### Community 709 - "create_client_bloc.dart"
-Cohesion: 0.23
-Nodes (16): CreateGroupChat, _checkInternetConnection, CreateClientBloc, _createClientFun, _AddClientDialogState, _buildCreateButton, chatId, CreateClientError (+8 more)
+### Community 709 - "package:test/test.dart"
+Cohesion: 0.10
+Nodes (6): main, main, main, main, main, main
 
 ### Community 710 - "price_type_widget.dart"
-Cohesion: 0.05
-Nodes (41): message, PriceTypeEmpty, PriceTypeError, PriceTypeInitial, PriceTypeLoaded, PriceTypeLoading, priceTypes, PriceTypeState (+33 more)
+Cohesion: 0.11
+Nodes (14): allPriceTypesFetched, apiService, _checkInternetConnection, _fetchPriceType, build, _onSearch, build, createState (+6 more)
 
 ### Community 711 - "api_salary_document.dart"
 Cohesion: 0.10
 Nodes (19): message, response, body, decoded, path, ApiSalaryDocumentX, approveSalaryDocuments, deleteSalaryDocument (+11 more)
 
-### Community 712 - "static const int"
-Cohesion: 0.04
-Nodes (50): _api, GlobalSearchService, id, _join, number, _perType, search, SearchEntityType (+42 more)
+### Community 712 - "timers.dart"
+Cohesion: 0.10
+Nodes (19): clearInterval, clearTimeout, periodic, PROVISIONAL_RESPONSE_INTERVAL, setInterval, setTimeout, T1, T2 (+11 more)
 
-### Community 713 - "cash_desk_bloc.dart"
-Cohesion: 0.15
-Nodes (17): apiService, _onDeleteCashDesk, _onFetchCashRegisters, _onLoadMoreCashRegisters, _onRefreshCashRegisters, _onSearchCashRegisters, props, CashDeskState (+9 more)
+### Community 713 - "employee_screen.dart"
+Cohesion: 0.11
+Nodes (17): FetchEmployees, build, createState, _currentQuery, dispose, _employeeBloc, EmployeeScreen, _EmployeeScreenState (+9 more)
 
 ### Community 714 - "outbox_service.dart"
 Cohesion: 0.03
-Nodes (60): NetworkProfileService, database, initialize, _instance, isInitialized, localCacheRepository, maybeInstance, networkProfileService (+52 more)
+Nodes (65): AppPlatform, isMacOS, isWindows, supportsCrashlytics, supportsPush, NetworkProfileService, database, initialize (+57 more)
 
 ### Community 715 - "dart:async"
 Cohesion: 0.03
-Nodes (53): authorization_user, Checks, connection_recovery_max_interval, connection_recovery_min_interval, contact_uri, display_name, dtmf_mode, ha1 (+45 more)
+Nodes (60): authorization_user, Checks, connection_recovery_max_interval, connection_recovery_min_interval, contact_uri, display_name, dtmf_mode, ha1 (+52 more)
 
 ### Community 716 - "contact_person_screen.dart"
 Cohesion: 0.12
@@ -4112,13 +4131,13 @@ Nodes (16): FetchContactPerson, build, _buildContactPersonItem, _buildContactPer
 Cohesion: 0.10
 Nodes (20): _cachedDealStatusesKey, cacheDealsForStatus, cacheDealStatuses, clearAllData, clearAllDeals, clearCache, clearDealsForStatus, clearDealStatuses (+12 more)
 
-### Community 718 - "cash_register_openings_model.dart"
-Cohesion: 0.11
-Nodes (16): cashId, CashRegister, cashRegisterId, CashRegisterOpeningsResponse, createdAt, errors, fromJson, id (+8 more)
+### Community 718 - "PriceTypeScreenBloc"
+Cohesion: 0.13
+Nodes (13): PriceTypeScreenBloc, PriceTypeBloc, AddPriceTypeScreen, _AddPriceTypeScreenState, build, createState, _formKey, nameController (+5 more)
 
-### Community 719 - "native_internet_aware_wrapper_WITH_GAME.dart"
-Cohesion: 0.11
-Nodes (16): build, child, createState, _debounceTimer, didChangeAppLifecycleState, dispose, _handleDisconnect, _handleReconnect (+8 more)
+### Community 719 - "chat_unread_counter_service.dart"
+Cohesion: 0.05
+Nodes (33): _activeChatId, _apiService, ChatHeartbeatService, didChangeAppLifecycleState, _ensureLifecycleObserver, instance, interval, _isObservingLifecycle (+25 more)
 
 ### Community 720 - "api_validation_message.dart"
 Cohesion: 0.10
@@ -4144,9 +4163,9 @@ Nodes (21): Calendar of meetings, property viewings and bookings, Interactive 3D
 Cohesion: 0.11
 Nodes (19): Chess grid nav icon (inactive, grey building facade with window grid), Chess grid nav icon (active, white-on-transparent building), Chess/apartment grid nav icon (inactive, grey 3x3 square grid), Chess/apartment grid nav icon (active, dark-blue 3x3 square grid), Clients nav icon (inactive, grey group of people), Clients nav icon (active, white-on-transparent), Coins/finance nav icon (inactive, grey coin stack with dollar coin), Coins/finance nav icon (active, white-on-transparent) (+11 more)
 
-### Community 726 - "package:crm_task_manager/widgets/helpful_empty_state.dart"
-Cohesion: 0.06
-Nodes (28): documentId, _apiService, createState, didUpdateWidget, dispose, initState, name, _scrollController (+20 more)
+### Community 726 - "scene_3d_state.dart"
+Cohesion: 0.12
+Nodes (14): camera, copyWith, customBuildingOffsets, defaultCameraForLevel, draggingBuildingKey, isAutoRotating, isNightMode, level (+6 more)
 
 ### Community 727 - "task_cache.dart"
 Cohesion: 0.11
@@ -4156,21 +4175,21 @@ Nodes (18): _cachedTaskStatusesKey, cacheTasksForStatus, cacheTaskStatuses, clea
 Cohesion: 0.27
 Nodes (10): LeadOrderBloc, FetchLeadOrders, LeadOrderEvent, LeadOrderError, LeadOrderInitial, LeadOrderLoaded, LeadOrderLoading, leadOrders (+2 more)
 
-### Community 729 - "LeadToChatBloc"
-Cohesion: 0.20
-Nodes (16): LeadToChatBloc, FetchLeadToChat, leadId, LeadToChatEvent, leadtochat, LeadToChatDeleted, LeadToChatError, LeadToChatInitial (+8 more)
+### Community 729 - "supplier_creen.dart"
+Cohesion: 0.08
+Nodes (32): SupplierBloc, FetchSupplier, message, SupplierError, SupplierInitial, supplierList, SupplierLoaded, SupplierLoading (+24 more)
 
-### Community 730 - "lead_card.dart"
+### Community 730 - "lead_column.dart"
 Cohesion: 0.07
-Nodes (28): FetchMoreLeads, _onScroll, _animationController, build, _buildDealCount, _buildHourglassIcon, _buildPhoneActionTile, createState (+20 more)
+Nodes (26): _apiService, build, _buildLeadsList, _checkPermission, _completeTutorialAsync, createState, didChangeDependencies, dispose (+18 more)
 
-### Community 731 - "my_task_card.dart"
-Cohesion: 0.12
-Nodes (14): MyTask, build, createState, dropdownValue, formatDate, initState, MyTaskCard, _MyTaskCardState (+6 more)
+### Community 731 - "goods_bloc.dart"
+Cohesion: 0.09
+Nodes (21): allGoods, allGoodsFetched, apiService, _closeBatchRemainders, _createGoods, _currentFilters, _currentQuery, _fetchBash (+13 more)
 
-### Community 732 - "AnimationController"
-Cohesion: 0.04
-Nodes (43): build, child, colors, _controller, createState, dispose, duration, dx (+35 more)
+### Community 732 - "variant_bottom_sheet_event.dart"
+Cohesion: 0.13
+Nodes (20): categoryId, categoryName, ClearCache, currentPage, FetchCategories, FetchMoreVariants, FetchMoreVariantsByCategory, FetchVariants (+12 more)
 
 ### Community 733 - "task_status_add/task_event"
 Cohesion: 0.11
@@ -4181,8 +4200,8 @@ Cohesion: 0.11
 Nodes (19): allSelected, build, _buildContent, _buildListItem, _cachedLabels, ChatLabelMultiSelectWidget, _ChatLabelMultiSelectWidgetState, createState (+11 more)
 
 ### Community 735 - "forgot_pin.dart"
-Cohesion: 0.05
-Nodes (46): apiService, ForgotPinBloc, _onRequestForgotPin, ForgotPinEvent, login, password, props, RequestForgotPin (+38 more)
+Cohesion: 0.07
+Nodes (28): build, child, createState, dispose, domain, _forgotPinBloc, ForgotPinScreen, _ForgotPinScreenState (+20 more)
 
 ### Community 736 - "absence_card.dart"
 Cohesion: 0.12
@@ -4190,27 +4209,27 @@ Nodes (14): AbsenceRequest, AbsenceRequestCard, _actionButton, build, busy, onAp
 
 ### Community 737 - "deal_details/dropdown_history.dart"
 Cohesion: 0.07
-Nodes (27): apiService, _checkInternetConnection, DealHistoryBloc, dealHistory, DealHistoryError, DealHistoryInitial, DealHistoryLoaded, DealHistoryLoading (+19 more)
+Nodes (28): apiService, _checkInternetConnection, DealHistoryBloc, dealHistory, DealHistoryError, DealHistoryInitial, DealHistoryLoaded, DealHistoryLoading (+20 more)
 
 ### Community 738 - "sales_plan/sales_plan_filter_field"
 Cohesion: 0.10
 Nodes (19): customFieldId, directoryId, displayLabel, field, fromPosition, _humanLabel, inputType, _inputTypeFor (+11 more)
 
 ### Community 739 - "reconciliation_act_details.dart"
-Cohesion: 0.07
-Nodes (27): ReconciliationItem, build, _formatDate, _getMovementTypeText, isSelected, isSelectionMode, ReconciliationActCard, reconciliationItem (+19 more)
+Cohesion: 0.11
+Nodes (19): build, _buildAppBar, _buildDetailItem, _buildDetailsList, _buildLabel, _buildValue, createState, currentItem (+11 more)
 
 ### Community 740 - "_"
 Cohesion: 0.11
 Nodes (17): _, buildApartmentPassportPdf, _buildBullet, buildSchedulePdf, _buildSectionHeader, _buildTableCell, _buildTableRow, _loadBoldFont (+9 more)
 
-### Community 741 - "custom_textf.dart"
-Cohesion: 0.12
-Nodes (16): build, controller, createState, CustomTextFieldNoLabel, _CustomTextFieldNoLabelState, errorText, hasError, hintText (+8 more)
+### Community 741 - "group_chat_bloc.dart"
+Cohesion: 0.10
+Nodes (30): _addUserToGroup, apiService, _checkInternetConnection, _createGroupChat, _deleteUserFromGroup, GroupChatBloc, result, AddUserToGroup (+22 more)
 
 ### Community 742 - "package:crm_task_manager/models/lead/lead_model.dart"
-Cohesion: 0.02
-Nodes (81): OrderStatusUpdateException, AbsenceApiException, ApiException, message, statusCode, toString, WorkdayAccessException, RmkSaleValidationException (+73 more)
+Cohesion: 0.03
+Nodes (62): OrderStatusUpdateException, AbsenceApiException, WorkdayAccessException, RmkSaleValidationException, builder, _buildStatusList, cachedStatuses, code (+54 more)
 
 ### Community 743 - "logic/sip_screen_search"
 Cohesion: 0.10
@@ -4220,9 +4239,9 @@ Nodes (19): _availableSearchSources, _callLead, _clearJournalSearch, _dialSugges
 Cohesion: 0.11
 Nodes (17): InAppUpdateService, build, createState, _handleUpdatePressed, _inAppUpdateService, _isPrimaryButtonEnabled, _isStartingUpdate, laterButton (+9 more)
 
-### Community 745 - "supllier_card.dart"
-Cohesion: 0.12
-Nodes (11): createState, _formatDate, hasDeletePermission, hasUpdatePermission, onDelete, onUpdate, supplier, SupplierCard (+3 more)
+### Community 745 - "client_sales_card.dart"
+Cohesion: 0.14
+Nodes (13): ExpenseDocument, build, ClientSalesCard, _ClientSalesCardState, createState, document, _formatDate, _getLocalizedStatus (+5 more)
 
 ### Community 746 - "api_my_tasks.dart"
 Cohesion: 0.12
@@ -4244,77 +4263,77 @@ Nodes (17): current, fromJson, id, isActive, _matches, name, OrderMiniAppIntegra
 Cohesion: 0.11
 Nodes (18): ApiEventsX, createNotice, deleteNotice, finishNotice, getAllAuthor, getAllSubjects, getCalendarEventsByMonth, getEvents (+10 more)
 
-### Community 751 - "catalog_list_view_v2.dart"
-Cohesion: 0.12
-Nodes (15): apartments, build, _buildApartmentCard, _buildPlanPlaceholder, _buildRoomChip, _buildSortItem, CatalogListViewV2, _CatalogListViewV2State (+7 more)
+### Community 751 - "user_byId_model..dart"
+Cohesion: 0.07
+Nodes (25): email, fromJson, id, image, internalNumber, lastname, lastSeen, login (+17 more)
 
 ### Community 752 - "bloc/client_sale_document_history_state"
-Cohesion: 0.12
-Nodes (29): apiService, ClientSaleDocumentHistoryBloc, _onFetchClientSaleDocumentHistory, props, props, apiService, documentId, FetchIncomingDocumentHistory (+21 more)
+Cohesion: 0.24
+Nodes (16): apiService, ClientSaleDocumentHistoryBloc, _onFetchClientSaleDocumentHistory, props, props, ClientSaleDocumentHistoryError, ClientSaleDocumentHistoryEvent, ClientSaleDocumentHistoryInitial (+8 more)
 
 ### Community 753 - "lead/multi_city_list"
 Cohesion: 0.11
 Nodes (17): allSelected, _apiService, build, _buildCheckbox, _buildListItem, citiesList, CityMultiSelectWidget, _CityMultiSelectWidgetState (+9 more)
 
-### Community 754 - "apartment_detail_sheet.dart"
-Cohesion: 0.12
-Nodes (15): apartment, ApartmentDetailSheet, _ApartmentDetailSheetState, build, _buildDivider, _buildParamRow, canBook, createState (+7 more)
+### Community 754 - "required_field_slot.dart"
+Cohesion: 0.14
+Nodes (14): build, child, createState, didUpdateWidget, dispose, focus, initState, invalid (+6 more)
 
 ### Community 755 - "chatById_task_screen.dart"
-Cohesion: 0.05
-Nodes (44): apiService, TaskProfileBloc, chatId, FetchTaskProfile, props, TaskProfileEvent, error, profile (+36 more)
+Cohesion: 0.08
+Nodes (28): apiService, TaskProfileBloc, FetchTaskProfile, TaskProfileEvent, error, profile, props, TaskProfileError (+20 more)
 
 ### Community 756 - "page_2/opening_supplier_model"
-Cohesion: 0.11
-Nodes (18): copyWith, createdAt, errors, fromJson, id, inn, name, note (+10 more)
+Cohesion: 0.06
+Nodes (32): Call, fromJson, id, phoneNumber, status, timestamp, toJson, CalendarEvent (+24 more)
 
 ### Community 757 - "warehouse_card.dart"
-Cohesion: 0.17
-Nodes (11): createdAt, fromJson, hashCode, id, name, operator, showOnSite, toJson (+3 more)
+Cohesion: 0.10
+Nodes (19): build, createState, onChanged, selectedStorage, selectedStorageData, StorageDashboardWidget, _StorageDashboardWidgetState, createdAt (+11 more)
 
-### Community 758 - "outcome_category_list_state.dart"
-Cohesion: 0.13
-Nodes (14): dataOutcomeCategories, GetAllOutcomeCategoryError, GetAllOutcomeCategoryInitial, GetAllOutcomeCategoryLoading, GetAllOutcomeCategoryState, GetAllOutcomeCategorySuccess, message, errors (+6 more)
+### Community 758 - "order_history_model.dart"
+Cohesion: 0.14
+Nodes (12): body, Changes, date, email, fromJson, id, name, OrderHistory (+4 more)
 
 ### Community 759 - "operator_chart_2.dart"
 Cohesion: 0.05
 Nodes (36): averageCallDuration, averageDailyDuration, CallCountsByType, CallSummaryResult, CallSummaryStats, countsByType, errors, fromJson (+28 more)
 
-### Community 760 - "chat_heartbeat_service.dart"
-Cohesion: 0.12
-Nodes (14): _activeChatId, _apiService, didChangeAppLifecycleState, _ensureLifecycleObserver, instance, interval, _isObservingLifecycle, isRunning (+6 more)
+### Community 760 - "bloc/price_type_state.dart"
+Cohesion: 0.14
+Nodes (18): message, PriceTypeEmpty, PriceTypeError, PriceTypeInitial, PriceTypeLoaded, PriceTypeLoading, priceTypes, PriceTypeState (+10 more)
 
 ### Community 761 - "lead/lead_navigate_to_chat.dart"
 Cohesion: 0.14
 Nodes (10): canSendMessage, channel, fromJson, id, Integration, lead, LeadNavigateChat, name (+2 more)
 
-### Community 762 - "package:crm_task_manager/models/page_2/supplier_model.dart"
-Cohesion: 0.17
-Nodes (13): AddSupplier, ClearSupplierFilters, DeleteSupplier, filters, FilterSuppliers, id, query, SearchSuppliers (+5 more)
+### Community 762 - "supplier_widget.dart"
+Cohesion: 0.07
+Nodes (24): _apiService, _autoSelectedSupplierId, build, createState, _isInitialLoad, onChanged, onChangedSupplier, _pageSize (+16 more)
 
 ### Community 763 - "connected_accounts_model.dart"
 Cohesion: 0.11
 Nodes (18): activeAccounts, answered, bestAccount, channels, channelType, coldLeads, ConnectedAccount, ConnectedAccountsResponse (+10 more)
 
-### Community 764 - "chess_cell_v2.dart"
-Cohesion: 0.03
-Nodes (57): Apartment, ChessZoomLevel, apartment, ApartmentQuickDockV2, _ApartmentQuickDockV2State, build, createState, _formatPriceFull (+49 more)
+### Community 764 - "VoidCallback"
+Cohesion: 0.01
+Nodes (192): ChessGridController, Apartment, ParkingSpot, ResidentialComplex, ChessZoomLevel, chessCurrentPosition, fail, Scene3DState (+184 more)
 
-### Community 765 - "expense_model.dart"
-Cohesion: 0.12
-Nodes (15): count, currentPage, data, ExpenseModel, ExpenseResponseModel, fromJson, id, name (+7 more)
+### Community 765 - "channel_source_style.dart"
+Cohesion: 0.10
+Nodes (20): brand, ChannelBadgeStyle, channelBrandColor, channelDisplayTitle, channelIconKey, ChannelSourceKind, ChannelSourceLook, channelTitleKeys (+12 more)
 
 ### Community 766 - "sound_recorder_when_locked_design.dart"
-Cohesion: 0.05
-Nodes (39): _ChartRevealController, ThemeController, ChangeNotifier, ChatMediaDownloadManager, ChatVoicePlayerService, SoundRecordNotifier, _bounce, build (+31 more)
+Cohesion: 0.08
+Nodes (23): background, border, build, _cancel, cancelText, cancelTextBackGroundColor, cancelTextStyle, child (+15 more)
 
 ### Community 767 - "identity_document_rules.dart"
 Cohesion: 0.11
 Nodes (16): _cyrillicLookalikes, formatEditUpdate, IdentityDocumentRules, innFormatError, innFormatters, innLengths, innMaxLength, normalizeInn (+8 more)
 
-### Community 768 - "net_profit_content_model.dart"
-Cohesion: 0.12
-Nodes (14): author, errors, fromJson, month, MonthData, monthName, months, netProfit (+6 more)
+### Community 768 - "label_list.dart"
+Cohesion: 0.11
+Nodes (16): color, createdAt, fromJson, id, Label, name, showOnMain, toJson (+8 more)
 
 ### Community 769 - "lldb"
 Cohesion: 0.12
@@ -4340,9 +4359,9 @@ Nodes (15): build, _buildCreateButtons, _buildEditButton, colors, createState, d
 Cohesion: 0.12
 Nodes (16): getCheckDomain, getLogin, getPassword, getToken, getUserID, _isHasCheckDomain, _login, _password (+8 more)
 
-### Community 775 - "source_list_model.dart"
-Cohesion: 0.15
-Nodes (11): createdAt, fromJson, id, isDefault, name, SourceData, sourcesDataFromJson, sourcesDataToJson (+3 more)
+### Community 775 - "sip_history_screen.dart"
+Cohesion: 0.11
+Nodes (18): SipCallLogEntry, apiService, build, _calls, createState, _currentPage, entry, _error (+10 more)
 
 ### Community 776 - "deal/multi_executor_list"
 Cohesion: 0.12
@@ -4352,45 +4371,45 @@ Nodes (17): allSelected, _apiService, build, _buildCheckbox, _buildListItem, cre
 Cohesion: 0.12
 Nodes (15): cancelled, conversion, fromJson, goodId, list, name, revenue, revenueFormatted (+7 more)
 
-### Community 778 - "chat_sync_tabs_sheet.dart"
-Cohesion: 0.13
-Nodes (15): allTabs, _apiService, build, chatId, chatName, ChatSyncTabsSheet, _ChatSyncTabsSheetState, createState (+7 more)
+### Community 778 - "search_text.dart"
+Cohesion: 0.10
+Nodes (20): _cyrillicLetter, _cyrToLat, _distance, _enKeys, hasCyrillic, hasLatin, _junk, _latinLetter (+12 more)
 
-### Community 779 - "package:flutter_bloc/flutter_bloc.dart"
-Cohesion: 0.05
-Nodes (29): apiService, _onFetchCalendarEvents, apiService, apiService, _checkInternetConnection, _onLoadUserOverdueTaskData, apiService, _areListsEqual (+21 more)
+### Community 779 - "cash_desk_bloc.dart"
+Cohesion: 0.15
+Nodes (17): apiService, _onDeleteCashDesk, _onFetchCashRegisters, _onLoadMoreCashRegisters, _onRefreshCashRegisters, _onSearchCashRegisters, props, CashDeskState (+9 more)
 
-### Community 780 - "chats_widgets/multi_user_list.dart"
-Cohesion: 0.12
-Nodes (15): build, _buildAvatar, createState, errorText, extractBackgroundColorFromSvg, extractImageUrlFromSvg, extractTextFromSvg, hasError (+7 more)
+### Community 780 - "goods_units_dropdown.dart"
+Cohesion: 0.15
+Nodes (13): VariantUnit, _autoSelectedUnitId, build, createState, didUpdateWidget, GoodUnitsDropdown, _GoodUnitsDropdownState, initState (+5 more)
 
-### Community 781 - "_ProfileScreenState"
-Cohesion: 0.04
-Nodes (61): _apiService, _areListsEqual, _checkInternetConnection, DashboardConversionBloc, _onLoadLeadConversionData, true, DashboardConversionEvent, LoadLeadConversionData (+53 more)
+### Community 781 - "Bloc"
+Cohesion: 0.07
+Nodes (56): DashboardConversionBloc, DashboardConversionEvent, LoadLeadConversionData, DealStatsBloc, DealStatsEvent, LoadDealStatsData, DashboardChartBloc, DashboardChartEvent (+48 more)
 
-### Community 782 - "dtmf.dart"
-Cohesion: 0.02
-Nodes (101): addAllEventHandlers, _addListener, hasListeners, listeners, body, content_type, EventSubscribe, EventTerminated (+93 more)
+### Community 782 - "dart:async"
+Cohesion: 0.03
+Nodes (62): addAllEventHandlers, _addListener, hasListeners, listeners, body, content_type, EventSubscribe, EventTerminated (+54 more)
 
 ### Community 783 - "city_bloc.dart"
 Cohesion: 0.32
 Nodes (12): _checkInternetConnection, GetAllCityBloc, _getCities, dataCity, GetAllCityError, GetAllCityEv, GetAllCityEvent, GetAllCityInitial (+4 more)
 
-### Community 784 - "background_data_loader_service.dart"
-Cohesion: 0.07
-Nodes (39): PermissionsBloc, CheckPermissionEvent, FetchPermissionsEvent, permission, permissions, PermissionsEvent, SavePermissionsEvent, hasPermission (+31 more)
+### Community 784 - "ApiService"
+Cohesion: 0.04
+Nodes (55): ApiService, _enterApp, _fetchUserData, _adaptiveContrast, _animationController, _biometricPromptShownKey, _biometricService, build (+47 more)
 
-### Community 785 - "call_screen.dart"
-Cohesion: 0.18
-Nodes (10): build, CallScreen, _CallScreenState, createState, dispose, initState, _isValidNumber, _makePhoneCall (+2 more)
+### Community 785 - "online_store_orders_model.dart"
+Cohesion: 0.10
+Nodes (19): averageCheck, canceledOrders, chartData, conversionRate, fromJson, hasActivity, month, months (+11 more)
 
-### Community 786 - "l10n.dart"
-Cohesion: 0.15
-Nodes (10): AppLocalizationDelegate, _current, delegate, isSupported, load, maybeOf, of, S (+2 more)
+### Community 786 - "add_file_tile.dart"
+Cohesion: 0.10
+Nodes (18): AddFileTile, addIconSize, AttachFilesField, build, enabled, files, FileTileStyle, gap (+10 more)
 
-### Community 787 - "widgets/return_highlight"
-Cohesion: 0.12
-Nodes (17): _active, build, child, createState, dispose, _fade, flash, initState (+9 more)
+### Community 787 - "bloc/storage_bloc.dart"
+Cohesion: 0.13
+Nodes (15): apiService, _currentQuery, _onCreate, _onDelete, _onFetch, _onUpdate, CreateWareHouse, DeleteWareHouse (+7 more)
 
 ### Community 788 - "FlutterWindow"
 Cohesion: 0.12
@@ -4408,9 +4427,9 @@ Nodes (18): AI assistant for client chats and sales autopilot, Interactive 3D/2D
 Cohesion: 0.19
 Nodes (18): vid1 frame 0: Chat screen: lead form message and first AI reply, AI agent auto-reply (sender tagged 'ИИ' badge), Like/dislike feedback buttons under AI messages, Chat Screen UI (header with contact, search, theme palette; channel banner; message input with AI sparkle, attach, mic), Inbound lead form submission message (city, staff count, phone, business type, name), WhatsApp channel banner ('Обращение на канал') with AI toggle icon, vid1 frame 10: Chat screen: AI asks fuel/route parameters, vid1 frame 15: Chat screen: AI asks consumption rate, client answers 40 l/100 km (+10 more)
 
-### Community 792 - "package:bloc/bloc.dart"
-Cohesion: 0.15
-Nodes (7): updateValue, updateValue, updateValue, apiService, _checkInternetConnection, apiService, _checkInternetConnection
+### Community 792 - "money_bloc.dart"
+Cohesion: 0.36
+Nodes (7): MoneyBloc, props, props, LoadInitialData, MoneyEvent, MoneyInitial, MoneyState
 
 ### Community 793 - "files/pdf"
 Cohesion: 0.13
@@ -4428,17 +4447,17 @@ Nodes (15): Backend prerequisites: delta endpoints, idempotency keys, versioning
 Cohesion: 0.19
 Nodes (6): Provider, ShamCRMWidget, .body, ShamCRMWidgetEntryView, .body, SimpleEntry
 
-### Community 797 - "profile_1c_integration.dart"
-Cohesion: 0.13
-Nodes (13): build, _buildProfileOption, _controller, createState, dispose, initState, is1cIntegration, isLoading (+5 more)
+### Community 797 - "branch_method_dropdown.dart"
+Cohesion: 0.11
+Nodes (17): address, Branch, fromJson, hashCode, id, isActive, latitude, longitude (+9 more)
 
-### Community 798 - "call_type_multi_select_widget.dart"
-Cohesion: 0.17
-Nodes (12): build, CallTypeData, CallTypeMultiSelectWidget, _CallTypeMultiSelectWidgetState, callTypesList, createState, id, initState (+4 more)
+### Community 798 - "pie_chart_waiting.dart"
+Cohesion: 0.12
+Nodes (16): CallAnalyticsResult, build, PieChartCalled, statistics, build, _buildLegendItem, createState, formatPercentage (+8 more)
 
-### Community 799 - "deal/multi_directory_dropdown_widget.dart"
-Cohesion: 0.14
-Nodes (13): build, createState, didUpdateWidget, directoryId, directoryName, errorMessage, _fetchMainFields, initState (+5 more)
+### Community 799 - "dual_storage_widget.dart"
+Cohesion: 0.11
+Nodes (18): _autoSelectedRecipientId, _autoSelectedSenderId, build, _buildStorageField, createState, DualStorageWidget, _DualStorageWidgetState, hasRecipientError (+10 more)
 
 ### Community 800 - "telephony_by_hour_model.dart"
 Cohesion: 0.11
@@ -4448,29 +4467,29 @@ Nodes (17): chart, fromJson, hour, hourNumber, incoming, minutes, missed, outgoi
 Cohesion: 0.12
 Nodes (15): count, currentPage, data, fromJson, id, name, OutcomeModel, OutcomeResponseModel (+7 more)
 
-### Community 802 - "employee_remaining_model.dart"
-Cohesion: 0.14
-Nodes (13): EmployeeRemainingModel, fromJson, fullName, id, _parseDouble, _parseInt, _parseString, phone (+5 more)
+### Community 802 - "apartment_index_3d.dart"
+Cohesion: 0.11
+Nodes (18): _all, ApartmentIndex3D, _BuildingIndex, _buildings, byEntrance, byEntranceFloor, byFloor, _byPosition (+10 more)
 
-### Community 803 - "DomainBloc"
-Cohesion: 0.17
-Nodes (17): DomainBloc, domainCheck, DomainError, DomainInitial, DomainLoaded, DomainLoading, DomainState, EmailVerified (+9 more)
+### Community 803 - "@immutable"
+Cohesion: 0.06
+Nodes (26): adaptiveBorderOn, adaptiveFocusBorderOn, adaptiveForegroundOn, adaptiveHintOn, appColors, appRadius, appShadows, appSpacing (+18 more)
 
-### Community 804 - "goods_expiration_filter.dart"
-Cohesion: 0.14
-Nodes (14): _applyFilters, build, createState, _formatDate, _fromDate, GoodsExpirationFilterScreen, _GoodsExpirationFilterScreenState, initialFromDate (+6 more)
+### Community 804 - "dashboard_for_manager/deal_stats.dart"
+Cohesion: 0.08
+Nodes (19): apiService, _checkInternetConnection, _onLoadDealStatsData, _cacheKey, clearDealStatsCache, DealStatsCacheManager, getDealStatsDataManager, prefs (+11 more)
 
-### Community 805 - "money_document_create_actions.dart"
-Cohesion: 0.15
-Nodes (13): _approveColor, approvePermission, build, _checkApprovePermission, createState, _disabledColor, _hasApprovePermission, initState (+5 more)
+### Community 805 - "message_cache_service.dart"
+Cohesion: 0.11
+Nodes (16): _cacheKey, cacheMessages, clearAllCache, clearChatCache, clearOldCache, getCachedMessages, getLastUpdateTime, getLastUpdateTimeAsync (+8 more)
 
-### Community 806 - "supplier_widget.dart"
-Cohesion: 0.15
-Nodes (13): _apiService, _autoSelectedSupplierId, build, createState, _isInitialLoad, onChanged, onChangedSupplier, _pageSize (+5 more)
+### Community 806 - "native_internet_monitor_simple.dart"
+Cohesion: 0.11
+Nodes (15): didChangeAppLifecycleState, dispose, _eventChannel, initialize, _instance, internetStatus, _internetStatusController, _isConnected (+7 more)
 
 ### Community 807 - "http_log_model.dart"
-Cohesion: 0.12
-Nodes (15): copyWith, duration, error, HttpLogModel, id, isSuccess, method, requestBody (+7 more)
+Cohesion: 0.07
+Nodes (23): copyWith, duration, error, HttpLogModel, id, isSuccess, method, requestBody (+15 more)
 
 ### Community 808 - "AppIcon.appiconset/Icon-App-1024x1024@1x"
 Cohesion: 0.12
@@ -4480,29 +4499,29 @@ Nodes (17): sip_ua Example Web Maskable Icon 512 (Flutter logo), social_media_re
 Cohesion: 0.12
 Nodes (4): FlutterWindow, flutter_controller_, FlutterWindow::FlutterWindow(), project_
 
-### Community 811 - "hold_to_read_text.dart"
-Cohesion: 0.09
-Nodes (19): anchorHeight, build, createState, dispose, entry, _fade, _FadingTitle, _FadingTitleState (+11 more)
+### Community 811 - "lead_details/dropdown_history.dart"
+Cohesion: 0.11
+Nodes (14): actionHistory, ActionHistoryWidget, build, _buildActionHistoryItems, _buildActionItem, _buildExpandableActionContainer, _buildItemList, _buildStatusRow (+6 more)
 
-### Community 812 - "biometric_dialogs.dart"
-Cohesion: 0.14
-Nodes (12): biometricDisplayName, biometricEnableDescription, biometricEnableTitle, biometricIconWidget, biometricName, color, descriptionKey, showBiometricSetupRequiredDialog (+4 more)
+### Community 812 - "create_client_bloc.dart"
+Cohesion: 0.25
+Nodes (15): _checkInternetConnection, CreateClientBloc, _createClientFun, AddClientDialog, _AddClientDialogState, chatId, CreateClientError, CreateClientEv (+7 more)
 
 ### Community 813 - "docs/ios_voip_backend_pbx_contract"
 Cohesion: 0.16
 Nodes (14): Canonical call identifiers (call_id, call_uuid, sip_call_id, extension), Asterisk ConfBridge marked/end_marked pattern, Backend/PBX VoIP Short TZ, Call Orchestrator, /voip/calls/{call_id} control API, VoIP Push Gateway, iOS VoIP Backend/PBX Contract, Bridge Controller (+6 more)
 
-### Community 814 - "domain_bloc.dart"
-Cohesion: 0.18
-Nodes (12): apiService, _clearSessionData, _isNetworkError, _validateSessionData, CheckDomain, CheckEmail, ClearSession, domain (+4 more)
+### Community 814 - "DomainBloc"
+Cohesion: 0.21
+Nodes (13): apiService, _clearSessionData, DomainBloc, _isNetworkError, _validateSessionData, CheckDomain, CheckEmail, ClearSession (+5 more)
 
-### Community 815 - "status.dart"
-Cohesion: 0.22
-Nodes (9): build, _buildCheckboxTile, createState, _handleActiveChanged, _handleInactiveChanged, isActive, isInactive, StatusSelector (+1 more)
+### Community 815 - "chat_voice_mini_player.dart"
+Cohesion: 0.12
+Nodes (17): build, ChatVoiceMiniPlayer, _ChatVoiceMiniPlayerState, _commit, createState, didUpdateWidget, _dragX, _fingerFraction (+9 more)
 
-### Community 816 - "lead_history_model.dart"
-Cohesion: 0.04
-Nodes (44): changes, date, DealHistory, DealHistoryLead, fromJson, history, id, status (+36 more)
+### Community 816 - "notice_history_model.dart"
+Cohesion: 0.10
+Nodes (17): changes, date, fromJson, history, HistoryItem, id, NoticeHistory, status (+9 more)
 
 ### Community 817 - "reports/order_status_warehouse_widget"
 Cohesion: 0.18
@@ -4516,33 +4535,33 @@ Nodes (15): categoryId, currentPage, FetchCategories, FetchMoreVariants, FetchMo
 Cohesion: 0.09
 Nodes (22): SipMethod, algorithm, authenticate, Challenge, _cnonce, Credentials, DigestAuthentication, fromMap (+14 more)
 
-### Community 820 - "edit_cash_desk_bloc.dart"
-Cohesion: 0.23
-Nodes (13): apiService, EditCashDeskBloc, EditCashDeskStatus, props, props, _onSave, data, EditCashDeskEvent (+5 more)
+### Community 820 - "deals_by_managers_model.dart"
+Cohesion: 0.15
+Nodes (12): bestManager, DealsByManagersResponse, fromJson, ManagerDealsStats, managerName, managers, successfulDeals, successfulSum (+4 more)
 
 ### Community 821 - "message_reaction_model.dart"
 Cohesion: 0.14
 Nodes (13): copyWith, count, emoji, fromJson, id, image, isMyReaction, MessageReaction (+5 more)
 
-### Community 822 - "salary_accrual_card.dart"
-Cohesion: 0.20
-Nodes (8): SalaryAccrualDocument, build, document, isSelected, isSelectionMode, onLongPress, onTap, SalaryAccrualCard
+### Community 822 - "catalog_list_view_v2.dart"
+Cohesion: 0.12
+Nodes (15): apartments, build, _buildApartmentCard, _buildPlanPlaceholder, _buildRoomChip, _buildSortItem, CatalogListViewV2, _CatalogListViewV2State (+7 more)
 
 ### Community 823 - "lead_sms_model.dart"
 Cohesion: 0.12
 Nodes (15): author, _extractAuthor, fromJson, id, isActive, LeadSmsMessage, name, _normalizeAuthor (+7 more)
 
-### Community 824 - "login_bloc.dart"
-Cohesion: 0.17
-Nodes (8): apiService, _isNetworkError, CheckLogin, login, LoginEvent, password, props, build
+### Community 824 - "LoginBloc"
+Cohesion: 0.13
+Nodes (19): LoginBloc, CheckLogin, login, LoginEvent, password, props, hasMiniApp, LoginError (+11 more)
 
 ### Community 825 - "page_2/order_status_warehouse_model"
 Cohesion: 0.12
 Nodes (15): canceled, color, createdAt, fromJson, id, isDelivered, isFailed, isSuccess (+7 more)
 
-### Community 826 - "category/category_add_character.dart"
-Cohesion: 0.22
-Nodes (8): AddCustomCharacterFieldDialog, _AddCustomCharacterFieldDialogState, build, createState, isCommonActive, isUniqueActive, selectedCharacter, showOnWebsite
+### Community 826 - "user_model.dart"
+Cohesion: 0.17
+Nodes (11): email, endDate, fromJson, id, image, lastname, login, name (+3 more)
 
 ### Community 827 - "api_fcm_voip.dart"
 Cohesion: 0.11
@@ -4552,29 +4571,29 @@ Nodes (18): _addFcmDebugSkipLogged, ApiFcmVoipX, clearPendingVoipToken, deleteVo
 Cohesion: 0.15
 Nodes (13): build, CallRatingWidget, _CallRatingWidgetState, createState, id, initState, name, onChanged (+5 more)
 
-### Community 829 - "money_approve_permission_gate.dart"
-Cohesion: 0.22
-Nodes (9): build, _checkPermission, child, createState, _hasPermission, initState, MoneyApprovePermissionGate, _MoneyApprovePermissionGateState (+1 more)
+### Community 829 - "package:crm_task_manager/utils/user_friendly_error.dart"
+Cohesion: 0.24
+Nodes (13): apiService, documentId, FetchIncomingDocumentHistory, history, IncomingDocumentHistoryBloc, IncomingDocumentHistoryError, IncomingDocumentHistoryEvent, IncomingDocumentHistoryInitial (+5 more)
 
-### Community 830 - "multi_reason_for_refusal_list.dart"
-Cohesion: 0.13
-Nodes (15): _allSelected, _apiService, build, _buildListItem, createState, initState, _isLoading, _loadReasons (+7 more)
+### Community 830 - "premium_haptic_wrapper.dart"
+Cohesion: 0.12
+Nodes (17): build, child, _controller, createState, dispose, initState, _isLongPressed, _longPressTimer (+9 more)
 
-### Community 831 - "app_field_style.dart"
-Cohesion: 0.15
-Nodes (10): AppFieldStyle, borderColor, dropdownBorder, dropdownClosedTransparent, dropdownDecoration, errorTextStyle, outline, radius (+2 more)
+### Community 831 - "section_3d_painter.dart"
+Cohesion: 0.11
+Nodes (16): apartments, badgePosition, containsPrecise, _floorFacePath, floorNumber, FloorRenderInfo, hitBounds, hitPath (+8 more)
 
-### Community 832 - "lead_multi_model.dart"
-Cohesion: 0.15
-Nodes (12): errors, fromJson, id, lastname, LeadData, leadsDataResponseFromJson, leadsDataResponseToJson, LeadsMultiDataResponse (+4 more)
+### Community 832 - "call_screen.dart"
+Cohesion: 0.18
+Nodes (10): build, CallScreen, _CallScreenState, createState, dispose, initState, _isValidNumber, _makePhoneCall (+2 more)
 
-### Community 833 - "delivery_address_model.dart"
-Cohesion: 0.15
-Nodes (12): address, createdAt, DeliveryAddress, DeliveryAddressResponse, errors, fromJson, id, isActive (+4 more)
+### Community 833 - "app_logout_service.dart"
+Cohesion: 0.06
+Nodes (20): _channelTitles, ChatTitleResolver, clean, fromChat, fromPush, isPlaceholder, _placeholders, resolve (+12 more)
 
-### Community 834 - "order_history_model.dart"
-Cohesion: 0.14
-Nodes (12): body, Changes, date, email, fromJson, id, name, OrderHistory (+4 more)
+### Community 834 - "pricetype_creen.dart"
+Cohesion: 0.12
+Nodes (15): _apiService, _checkPermissions, createState, _currentFilters, dispose, _focusNode, _hasCreatePermission, _hasDeletePermission (+7 more)
 
 ### Community 835 - "sales_planning/sales_plan_labels"
 Cohesion: 0.12
@@ -4584,17 +4603,17 @@ Nodes (15): aggregation, filterOptionLabel, formatNumber, formatPercent, formatP
 Cohesion: 0.13
 Nodes (15): build, createState, didUpdateWidget, dispose, initState, _AnimatedSection, _AnimatedSectionState, animation (+7 more)
 
-### Community 837 - "goods_movement_content.dart"
-Cohesion: 0.12
-Nodes (17): SalesDashboardGoodsMovementBloc, LoadGoodsMovementReport, build, _buildEmptyState, _buildErrorState, _buildLoadingState, _buildVariantsList, createState (+9 more)
+### Community 837 - "sales_dashboard_goods_movement_bloc.dart"
+Cohesion: 0.04
+Nodes (56): _apiService, _cachedVariants, _cacheExpiration, _checkInternetConnection, _currentFilter, _currentPage, _currentSearch, _fetchRemainingPages (+48 more)
 
 ### Community 838 - "WidgetKit"
 Cohesion: 0.08
 Nodes (14): ActivityKit, AppIntents, deeplink_widgetBundle, ShamCRMWidgetBundle, .body, Provider, .previewValue, ShamCRMWidgetControl (+6 more)
 
-### Community 839 - "api_misc.dart"
-Cohesion: 0.15
-Nodes (12): addNewField, ApiMiscX, cacheFieldConfiguration, clearFieldConfigurationCache, clearFieldConfigurationCacheForTable, getCachedFieldConfiguration, getCustomFields, getFieldPositions (+4 more)
+### Community 839 - "custom_textf.dart"
+Cohesion: 0.12
+Nodes (16): build, controller, createState, CustomTextFieldNoLabel, _CustomTextFieldNoLabelState, errorText, hasError, hintText (+8 more)
 
 ### Community 840 - "monthly_call_stats.dart"
 Cohesion: 0.15
@@ -4608,29 +4627,29 @@ Nodes (12): dateFieldKeys, dateTimeFieldKeys, _emptyValues, _fieldKeys, fieldNam
 Cohesion: 0.20
 Nodes (9): createdAt, fromJson, id, name, normalized, normalizeSourceName, SourceLead, toJson (+1 more)
 
-### Community 843 - "goods_dialog_state.dart"
-Cohesion: 0.23
-Nodes (10): currentPage, GoodsDialogError, GoodsDialogInitial, GoodsDialogLoaded, GoodsDialogLoading, GoodsDialogState, isLoadingMore, message (+2 more)
+### Community 843 - "task_add_from_deal_event.dart"
+Cohesion: 0.11
+Nodes (25): TaskAddFromDealBloc, CreateTaskFromDeal, customFields, dealId, description, directoryValues, endDate, FetchTaskDealStatuses (+17 more)
 
-### Community 844 - "deal_task_model.dart"
-Cohesion: 0.17
-Nodes (10): DealTask, description, from, fromJson, id, name, project, taskNumber (+2 more)
+### Community 844 - "deal/multi_directory_dropdown_widget.dart"
+Cohesion: 0.12
+Nodes (15): build, createState, didUpdateWidget, directoryId, directoryName, errorMessage, _fetchMainFields, initState (+7 more)
 
-### Community 845 - "pagination_dto.dart"
-Cohesion: 0.18
-Nodes (10): Chats, count, currentPage, data, fromJson, merge, PaginationDTO, perPage (+2 more)
+### Community 845 - "subCategoryById.dart"
+Cohesion: 0.12
+Nodes (15): Attribute, attributes, categories, CategoryDataById, copyWith, displayType, fromJson, hasPriceCharacteristics (+7 more)
 
 ### Community 846 - "detailed_report/report_tab_catalog"
 Cohesion: 0.13
 Nodes (13): byId, knownReportTabs, knownReportTabsByServerId, localId, name, nameEn, null, _reportNameKey (+5 more)
 
-### Community 847 - "order_payments_card.dart"
-Cohesion: 0.18
-Nodes (9): OrderPayment, build, isSelected, isSelectionMode, onLongPress, onTap, OrderPaymentsCard, payment (+1 more)
+### Community 847 - "TextInputFormatter"
+Cohesion: 0.22
+Nodes (8): CommaToDoFormatter, decimalRange, formatEditUpdate, PriceInputFormatter, QuantityInputFormatter, OrderQuantityInputFormatter, MoneyInputFormatter, _PassportInputFormatter
 
 ### Community 848 - "status_color_picker.dart"
-Cohesion: 0.04
-Nodes (43): assets, ProjectWallpapers, _applyPreset, build, _buildChannelBox, colorToHex, createState, _currentColor (+35 more)
+Cohesion: 0.08
+Nodes (24): _applyPreset, build, _buildChannelBox, colorToHex, createState, _currentColor, defaultColor, hex (+16 more)
 
 ### Community 849 - "field_position_update.dart"
 Cohesion: 0.15
@@ -4648,9 +4667,9 @@ Nodes (14): build, createState, didUpdateWidget, dispose, initState, overlayCont
 Cohesion: 0.26
 Nodes (14): Built-in telephony and call recording (SIP, Uzbek operators), Card 2 clean background patch, Deal installment parameters screenshot check (v1), Deal installment parameters screenshot check (v2), Leads list screenshot check (v1), Leads list screenshot check (v2), Cleaned task card 1 (DDU for ZhK Mirabad), Cleaned task card 2 (penthouse showing) (+6 more)
 
-### Community 854 - "edit_supplier_screen.dart"
-Cohesion: 0.10
-Nodes (21): _apiService, _buildCurrencyField, createState, _currencies, currentCountry, EditSupplierScreen, _EditSupplierScreenState, _formKey (+13 more)
+### Community 854 - "edit_warehouse_screen.dart"
+Cohesion: 0.13
+Nodes (15): build, createState, dispose, EditWarehouseScreen, _EditWarehouseScreenState, _formKey, ids, initState (+7 more)
 
 ### Community 855 - "status_multi_select_widget.dart"
 Cohesion: 0.17
@@ -4661,16 +4680,16 @@ Cohesion: 0.17
 Nodes (12): build, createState, initial, initState, _monthButton, _pickingYear, _SalaryMonthDialog, _SalaryMonthDialogState (+4 more)
 
 ### Community 857 - "reason_for_refusal_modal.dart"
-Cohesion: 0.12
-Nodes (14): build, comment, _commentController, createState, dispose, _onConfirm, _ReasonForRefusalDialog, _ReasonForRefusalDialogState (+6 more)
+Cohesion: 0.06
+Nodes (29): _allSelected, _apiService, build, _buildListItem, createState, initState, _isLoading, _loadReasons (+21 more)
 
 ### Community 858 - "TutorialStyleWidget.dart"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (10): boxHeight, ContentPosition, contentWidgets, createTarget, descriptionFontSize, _descriptionStyle, screenHeight, screenWidth (+2 more)
 
-### Community 859 - "return"
-Cohesion: 0.12
-Nodes (13): dataString, getUserTaskCompletionData, null, prefs, saveUserTaskCompletionData, UserTaskCompletionCacheHandler, _byChat, ChatVoiceCatalog (+5 more)
+### Community 859 - "chat_sync_tabs_sheet.dart"
+Cohesion: 0.13
+Nodes (15): allTabs, _apiService, build, chatId, chatName, ChatSyncTabsSheet, _ChatSyncTabsSheetState, createState (+7 more)
 
 ### Community 860 - "call_statistics1_model.dart"
 Cohesion: 0.14
@@ -4684,53 +4703,53 @@ Nodes (13): CitiesDataResponse, citiesDataResponseFromJson, CityData, errors, fr
 Cohesion: 0.14
 Nodes (13): createdAt, fromJson, id, isRead, message, modelId, modelType, notificationMessageId (+5 more)
 
-### Community 863 - "auth_screen.dart"
-Cohesion: 0.09
-Nodes (14): AuthScreen, _AuthScreenState, _buildSecondaryAction, _checkPinSetupStatus, createState, dispose, emailController, _isValidEmail (+6 more)
+### Community 863 - "change_password_screen.dart"
+Cohesion: 0.13
+Nodes (13): _apiService, build, ChangePasswordScreen, _ChangePasswordScreenState, _confirmController, createState, _currentController, dispose (+5 more)
 
-### Community 864 - "List"
-Cohesion: 0.06
-Nodes (30): clean, countries, Country, countryCodes, dialCode, flag, fullname, name (+22 more)
+### Community 864 - "_SipScreenState"
+Cohesion: 0.12
+Nodes (14): _SipScreenCallStateExtension, _SipScreenContactsExtension, _SipScreenDialerExtension, _SipScreenSearchExtension, SipScreen, _SipScreenState, _SipCallViewsExtension, _contactsAlphabetRail (+6 more)
 
-### Community 865 - "full_color_wheel_dialog.dart"
-Cohesion: 0.18
-Nodes (10): build, createState, FullColorWheelDialog, _FullColorWheelDialogState, _hexCode, initialColor, initState, _selectedColor (+2 more)
+### Community 865 - "edit_cash_desk_screen.dart"
+Cohesion: 0.12
+Nodes (14): CashRegisterModel, build, _buildActionButtons, createState, dispose, EditCashDesk, _EditCashDeskState, _formKey (+6 more)
 
-### Community 866 - "api_sales_plan.dart"
-Cohesion: 0.17
-Nodes (11): ApiSalesPlanX, createSalesPlan, deleteSalesPlan, _extractFieldPositionRows, _extractSalesPlanRows, getSalesPlanById, getSalesPlanFieldPositions, getSalesPlans (+3 more)
+### Community 866 - "profile_1c_integration.dart"
+Cohesion: 0.13
+Nodes (13): build, _buildProfileOption, _controller, createState, dispose, initState, is1cIntegration, isLoading (+5 more)
 
-### Community 867 - "sales_funnel_model.dart"
-Cohesion: 0.18
-Nodes (10): acceptLeadStatusId, createdAt, fromJson, id, isActive, name, organizationId, showAcceptDeclineButton (+2 more)
-
-### Community 868 - "http_inspector_fab.dart"
+### Community 867 - "app_radius_tokens.dart"
 Cohesion: 0.14
-Nodes (12): HttpLogger, build, _checkIfEnabled, createState, HttpInspectorFab, _HttpInspectorFabState, initState, _isDragging (+4 more)
+Nodes (11): AppRadiusTokens, button, card, input, lg, md, sheet, sm (+3 more)
+
+### Community 868 - "http_logger.dart"
+Cohesion: 0.07
+Nodes (25): addLog, clearLogs, dispose, filterLogs, getLogById, HttpLogger, _ignoredUrlPatterns, _instance (+17 more)
 
 ### Community 869 - "lead_channels_model.dart"
 Cohesion: 0.18
 Nodes (10): channels, color, count, fromJson, getPercentage, id, LeadChannel, LeadChannelsResponse (+2 more)
 
-### Community 870 - "client_sales_card.dart"
-Cohesion: 0.14
-Nodes (13): ExpenseDocument, build, ClientSalesCard, _ClientSalesCardState, createState, document, _formatDate, _getLocalizedStatus (+5 more)
+### Community 870 - "client_return_card.dart"
+Cohesion: 0.13
+Nodes (14): build, ClientReturnCard, _ClientReturnCardState, createState, currencyId, document, _formatDate, _getLocalizedStatus (+6 more)
 
-### Community 871 - "dashboard_goods_movement_history_model.dart"
-Cohesion: 0.14
-Nodes (13): author, counterparty, counterpartyType, DashboardGoodsMovementHistory, date, documentType, fromJson, goodName (+5 more)
+### Community 871 - "package:bloc/bloc.dart"
+Cohesion: 0.15
+Nodes (7): updateValue, updateValue, updateValue, apiService, _checkInternetConnection, apiService, _checkInternetConnection
 
 ### Community 872 - "models/sip_contact_models"
 Cohesion: 0.14
 Nodes (12): lowerName, name, normalizedPhone, phone, photo, _SipContactsTabSource, _SipContactSuggestion, _SipIndexedContact (+4 more)
 
 ### Community 873 - "my_app.dart"
-Cohesion: 0.01
-Nodes (139): apiService, authService, build, checkForNewVersion, createState, _deferredStartupInitialized, _initializeDeferredStartup, _initializePlatformServices (+131 more)
+Cohesion: 0.04
+Nodes (33): apiService, authService, checkForNewVersion, createState, _deferredStartupInitialized, _initializeDeferredStartup, _initializePlatformServices, initialLocale (+25 more)
 
-### Community 874 - "models/lead_chart_model.dart"
-Cohesion: 0.18
-Nodes (10): color, data, fromJson, items, LeadChartItem, LeadChartResponse, status, statuses (+2 more)
+### Community 874 - "goods_expiration_filter.dart"
+Cohesion: 0.14
+Nodes (14): _applyFilters, build, createState, _formatDate, _fromDate, GoodsExpirationFilterScreen, _GoodsExpirationFilterScreenState, initialFromDate (+6 more)
 
 ### Community 875 - "fon/IMG_1500"
 Cohesion: 0.18
@@ -4756,41 +4775,41 @@ Nodes (23): allLabelsFetched, apiService, _checkInternetConnection, _fetchLabels
 Cohesion: 0.20
 Nodes (9): border, borderRadius, fillColor, headerStyle, hintStyle, prefixIcon, shadow, suffixIcon (+1 more)
 
-### Community 881 - "lead_conversion_by_statuses_model.dart"
-Cohesion: 0.18
-Nodes (10): averageConversion, conversionFromPrevious, conversionRate, fromJson, LeadConversionByStatusesResponse, StatusConversion, statuses, statusName (+2 more)
+### Community 881 - "login_model.dart"
+Cohesion: 0.13
+Nodes (14): code, email, ForgotPinResponse, fromJson, hasMiniApp, login, LoginModel, LoginResponse (+6 more)
 
 ### Community 882 - "network_profile_service.dart"
+Cohesion: 0.11
+Nodes (14): _autoLowBandwidthKey, _controller, _currentProfile, dispose, initialize, instance, _isLowBandwidth, isLowBandwidthModeEnabled (+6 more)
+
+### Community 884 - "lead_multi_model.dart"
+Cohesion: 0.15
+Nodes (12): errors, fromJson, id, lastname, LeadData, leadsDataResponseFromJson, leadsDataResponseToJson, LeadsMultiDataResponse (+4 more)
+
+### Community 885 - "Animation"
+Cohesion: 0.15
+Nodes (12): AnimatedThemeToggle, _AnimatedThemeToggleState, build, _controller, createState, dispose, _handleTap, initState (+4 more)
+
+### Community 886 - "dashboard/users_chart.dart"
 Cohesion: 0.07
-Nodes (22): allowsHeavyBackgroundWork, isOnline, lowBandwidthMode, maxParallelRequests, NetworkProfile, NetworkType, offline, _autoLowBandwidthKey (+14 more)
+Nodes (22): apiService, _areListsEqual, _checkInternetConnection, _onLoadTaskCompletionData, data, message, TaskCompletionError, TaskCompletionInitial (+14 more)
 
-### Community 884 - "package:crm_task_manager/models/lead/lead_list_model.dart"
-Cohesion: 0.07
-Nodes (31): dataLead, GetAllLeadError, GetAllLeadInitial, GetAllLeadLoading, GetAllLeadState, GetAllLeadSuccess, message, _checkInternetConnection (+23 more)
+### Community 887 - "add_measure_unit_screen.dart"
+Cohesion: 0.15
+Nodes (11): AddMeasureUnitScreen, _AddMeasureUnitScreenState, build, createState, _formKey, nameController, shortNameController, _showErrorSnackBar (+3 more)
 
-### Community 885 - "api_advertising.dart"
-Cohesion: 0.18
-Nodes (10): ApiAdvertisingX, getAllCrmAdvertisingCampaigns, getMetaAdsAccounts, getMetaAdsAds, getMetaAdsAdsets, getMetaAdsCampaigns, getMetaAdsSummary, getOtherAdvertisingCampaigns (+2 more)
+### Community 888 - "dashboard_goods_movement_history_model.dart"
+Cohesion: 0.14
+Nodes (13): author, counterparty, counterpartyType, DashboardGoodsMovementHistory, date, documentType, fromJson, goodName (+5 more)
 
-### Community 886 - "action_button.dart"
-Cohesion: 0.20
-Nodes (10): ActionButton, _ActionButtonState, build, checked, createState, fillColor, icon, number (+2 more)
+### Community 890 - "category_list_subcategory.dart"
+Cohesion: 0.15
+Nodes (12): _apiService, build, categories, createState, _findById, initState, _itemsWithSelected, _searchCategories (+4 more)
 
-### Community 887 - "supplier_bloc.dart"
-Cohesion: 0.20
-Nodes (8): allSupplierFetched, apiService, _checkInternetConnection, _createSupplier, _currentQuery, _deleteSupplier, _fetchSupplier, _updateSupplier
-
-### Community 888 - "edited_message_socket_payload.dart"
-Cohesion: 0.20
-Nodes (9): chatId, EditedMessageSocketPayload, _extractChatId, _extractMessageMap, _extractText, isChanged, messageId, text (+1 more)
-
-### Community 890 - "SalesDashboardGoodsMovementBloc"
-Cohesion: 0.22
-Nodes (12): currentPage, hasReachedMax, isLoadingMore, message, SalesDashboardGoodsMovementError, SalesDashboardGoodsMovementInitial, SalesDashboardGoodsMovementLoaded, SalesDashboardGoodsMovementLoading (+4 more)
-
-### Community 891 - "order_column.dart"
-Cohesion: 0.05
-Nodes (36): CreateOrderStatus, createdAt, fromJson, id, OrderGoodVariant, orderId, price, quantity (+28 more)
+### Community 891 - "FetchOrderStatuses"
+Cohesion: 0.13
+Nodes (22): ChangeOrderStatus, DeleteOrder, DeleteOrderStatus, FetchOrders, FetchOrderStatuses, FetchOrderStatusesWithFilters, OrderEvent, UpdateOrderStatus (+14 more)
 
 ### Community 892 - "sales_planning/sales_plan_colors"
 Cohesion: 0.15
@@ -4824,45 +4843,41 @@ Nodes (8): findLine(), insertBefore(), main(), replaceText(), add_permission_lab
 Cohesion: 0.17
 Nodes (12): iOS App Icon 20x20@3x (default Flutter logo), iOS App Icon 29x29@1x (default Flutter logo), iOS App Icon 29x29@2x (default Flutter logo), iOS App Icon 29x29@3x (default Flutter logo), iOS App Icon 40x40@1x (default Flutter logo), iOS App Icon 40x40@2x (default Flutter logo), iOS App Icon 40x40@3x (default Flutter logo), iOS App Icon 60x60@2x (default Flutter logo) (+4 more)
 
-### Community 900 - "branch_model.dart"
-Cohesion: 0.20
-Nodes (9): address, fromJson, hashCode, id, isActive, latitude, longitude, name (+1 more)
+### Community 900 - "domain_state.dart"
+Cohesion: 0.22
+Nodes (12): domainCheck, DomainError, DomainInitial, DomainLoaded, DomainLoading, DomainState, EmailVerified, login (+4 more)
 
 ### Community 901 - "ContactPersonBloc"
 Cohesion: 0.38
 Nodes (10): ContactPersonBloc, contactPerson, ContactPersonDeleted, ContactPersonError, ContactPersonInitial, ContactPersonLoaded, ContactPersonLoading, ContactPersonState (+2 more)
 
-### Community 902 - "task_stats_by_project_model.dart"
+### Community 902 - "api_misc.dart"
 Cohesion: 0.15
-Nodes (12): color, count, fromJson, projectId, projectName, projects, ProjectTaskStats, ProjectTaskStatus (+4 more)
+Nodes (12): addNewField, ApiMiscX, cacheFieldConfiguration, clearFieldConfigurationCache, clearFieldConfigurationCacheForTable, getCachedFieldConfiguration, getCustomFields, getFieldPositions (+4 more)
 
 ### Community 903 - "TextEditingController"
 Cohesion: 0.02
-Nodes (86): backgroundColor, borderColor, build, controller, createState, CustomPhoneNumberInput, dropdownBackgroundColor, _errorText (+78 more)
+Nodes (91): build, controller, createState, CustomPhoneNumberInput, didChangeDependencies, didUpdateWidget, _errorText, _initializeCountry (+83 more)
 
-### Community 904 - "goods_units_dropdown.dart"
+### Community 904 - "advertising_campaign_model.dart"
 Cohesion: 0.15
-Nodes (13): VariantUnit, _autoSelectedUnitId, build, createState, didUpdateWidget, GoodUnitsDropdown, _GoodUnitsDropdownState, initState (+5 more)
+Nodes (12): AdvertisingCampaignData, advertisingCampaignsFromJson, createdAt, fromJson, id, name, source, status (+4 more)
 
-### Community 905 - "openings_pagination.dart"
-Cohesion: 0.20
-Nodes (9): count, currentPage, fromJson, fromResult, OpeningsPagination, perPage, reachedMax, total (+1 more)
+### Community 905 - "app_bar_selection_mode.dart"
+Cohesion: 0.14
+Nodes (13): AppBarSelectionMode, build, _buildAction, onApprove, onDelete, onDisapprove, onDismiss, onRestore (+5 more)
 
 ### Community 906 - "absence_reject_dialog.dart"
 Cohesion: 0.22
 Nodes (9): _AbsenceRejectDialog, _AbsenceRejectDialogState, build, createState, dispose, _onConfirm, _reasonController, showAbsenceRejectDialog (+1 more)
 
-### Community 907 - "chat_ai_settings_sheet.dart"
+### Community 907 - "package:crm_task_manager/models/page_2/order_card.dart"
 Cohesion: 0.15
-Nodes (13): _aiBusy, aiEnabled, apiService, build, _buildToggleRow, _ChatAiSettingsSheet, _ChatAiSettingsSheetState, chatId (+5 more)
-
-### Community 908 - "UserOverdueTaskBloc"
-Cohesion: 0.36
-Nodes (8): UserOverdueTaskBloc, id, LoadUserOverdueTaskData, UserOverdueTaskEvent, build, _loadMoreData, UserOverdueTasksDialog, _UserOverdueTasksDialogState
+Nodes (11): createdAt, fromJson, id, OrderGoodVariant, orderId, price, quantity, toJson (+3 more)
 
 ### Community 909 - "utils/document_date_period"
-Cohesion: 0.12
-Nodes (15): build, period, PinnedClientSaleTotal, total, dateOnly, detect, DocumentDatePeriod, DocumentDatePeriodX (+7 more)
+Cohesion: 0.18
+Nodes (11): dateOnly, detect, DocumentDatePeriod, DocumentDatePeriodX, endOfDay, isSameDay, rangeFor, resolveFromFilters (+3 more)
 
 ### Community 910 - "models/search_field_decoration"
 Cohesion: 0.17
@@ -4893,16 +4908,16 @@ Cohesion: 0.18
 Nodes (10): shamCRM Ideal Product TZ 2026-04-08, AI assistant layer, Analytics OS, Competitor benchmark (Bitrix24, Odoo, Zoho, HubSpot, Pipedrive, Kommo, Salesforce), Customer 360, Customer Portal / Self-Service, Field Sales Mode, Omnichannel Inbox 2.0 (+2 more)
 
 ### Community 918 - "dashboard/order_quantity_content.dart"
-Cohesion: 0.18
-Nodes (10): amount, author, chartData, errors, fromJson, id, name, OrderQuantityContent (+2 more)
+Cohesion: 0.17
+Nodes (11): amount, author, chartData, ChartDataContent, errors, fromJson, id, name (+3 more)
 
-### Community 919 - "dashboard_charts_models_manager/project_chart_model.dart"
-Cohesion: 0.22
-Nodes (8): data, errors, fromJson, id, name, ProjectChart, ProjectChartResponse, result
+### Community 919 - "chat_ai_settings_sheet.dart"
+Cohesion: 0.15
+Nodes (13): _aiBusy, aiEnabled, apiService, build, _buildToggleRow, _ChatAiSettingsSheet, _ChatAiSettingsSheetState, chatId (+5 more)
 
-### Community 920 - "sales_plan_filter_field_loader.dart"
-Cohesion: 0.22
-Nodes (7): api, _customValues, fallbackFor, load, loadOptions, SalesPlanFilterFieldLoader, tableFor
+### Community 920 - "poly_3d.dart"
+Cohesion: 0.14
+Nodes (13): createBox, depth, fillColor, isDoubleSided, isVisibleToCamera, normal, Poly3D, quad (+5 more)
 
 ### Community 921 - "lead/lead_filter_channel_model"
 Cohesion: 0.18
@@ -4913,36 +4928,36 @@ Cohesion: 0.09
 Nodes (26): HistoryBlocTask, FetchTaskHistory, HistoryErrorTask, HistoryInitialTask, HistoryLoadedTask, HistoryLoadingTask, HistoryStateTask, message (+18 more)
 
 ### Community 923 - "contact_person_bloc.dart"
-Cohesion: 0.22
+Cohesion: 0.20
 Nodes (7): allContactPersonFetched, apiService, _checkInternetConnection, _createContactPerson, _deleteContactPerson, _fetchContactPerson, _updateContactPerson
 
-### Community 924 - "field_type_list.dart"
-Cohesion: 0.29
-Nodes (6): build, createState, FieldTypeList, _FieldTypeListState, getFieldTypes, selectedFieldType
+### Community 924 - "voice_duration_resolver.dart"
+Cohesion: 0.14
+Nodes (11): _active, instance, _known, _maxActive, peek, _pending, _probe, remember (+3 more)
 
-### Community 925 - "dashboard_charts_models/deal_stats_model.dart"
-Cohesion: 0.25
-Nodes (7): data, DealStatsResponse, fromJson, MonthData, successfulSum, toJson, totalSum
+### Community 925 - "api_advertising.dart"
+Cohesion: 0.18
+Nodes (10): ApiAdvertisingX, getAllCrmAdvertisingCampaigns, getMetaAdsAccounts, getMetaAdsAds, getMetaAdsAdsets, getMetaAdsCampaigns, getMetaAdsSummary, getOtherAdvertisingCampaigns (+2 more)
 
-### Community 926 - "calendar_model.dart"
-Cohesion: 0.25
-Nodes (7): CalendarEvent, date, fromJson, id, isFinished, name, type
+### Community 926 - "api_auth.dart"
+Cohesion: 0.15
+Nodes (12): ApiAuthX, changePassword, checkUserAccess, _ensurePasswordActionSucceeded, fetchPermissionsByRoleId, forgotPin, getPermissions, hasPermission (+4 more)
 
 ### Community 927 - "supplier_model.dart"
 Cohesion: 0.10
 Nodes (19): createdAt, currency, currencyId, digitalCode, fromJson, hashCode, id, inn (+11 more)
 
-### Community 928 - "Duration"
-Cohesion: 0.18
-Nodes (10): _animation, build, _controller, createState, dispose, duration, initState, PlayStoreImageLoading (+2 more)
-
-### Community 929 - "api_workday.dart"
+### Community 928 - "call_type_multi_select_widget.dart"
 Cohesion: 0.17
-Nodes (11): ApiWorkdayX, canReadTimesheet, _decodeWorkdayJsonMap, endWorkday, getTimesheet, getTimesheetDetails, getWorkdayStatus, _handleWorkdayAccessDenied (+3 more)
+Nodes (12): build, CallTypeData, CallTypeMultiSelectWidget, _CallTypeMultiSelectWidgetState, callTypesList, createState, id, initState (+4 more)
 
-### Community 930 - "dashboard_charts_models/project_chart_model.dart"
-Cohesion: 0.22
-Nodes (8): data, errors, fromJson, id, name, ProjectChart, ProjectChartResponse, result
+### Community 929 - "source_list_model.dart"
+Cohesion: 0.15
+Nodes (11): createdAt, fromJson, id, isDefault, name, SourceData, sourcesDataFromJson, sourcesDataToJson (+3 more)
+
+### Community 930 - "call_center_item.dart"
+Cohesion: 0.15
+Nodes (10): CallLogEntry, build, callEntry, CallLogItem, _formatDate, _formatDuration, _getCallTypeColor, _getCallTypeIcon (+2 more)
 
 ### Community 931 - "pubspec"
 Cohesion: 0.18
@@ -4952,9 +4967,9 @@ Nodes (11): enable-swift-package-manager, flutter, assets, config, fonts, shader
 Cohesion: 0.18
 Nodes (10): background_color, description, display, icons, name, orientation, prefer_related_applications, short_name (+2 more)
 
-### Community 933 - "package:crm_task_manager/models/chat/chats_model.dart"
-Cohesion: 0.06
-Nodes (27): ChatMessagesPage, ChatMessagesPagination, _compareMessagesByCreatedAtDesc, count, currentPage, data, fromJson, leftDate (+19 more)
+### Community 933 - "chat_messages_page.dart"
+Cohesion: 0.12
+Nodes (16): ChatMessagesPage, ChatMessagesPagination, _compareMessagesByCreatedAtDesc, count, currentPage, data, fromJson, leftDate (+8 more)
 
 ### Community 934 - "web/manifest"
 Cohesion: 0.18
@@ -4972,49 +4987,49 @@ Nodes (10): Compressed vs HD Image Quality Toggle, Chat Attachment Gallery Picke
 Cohesion: 0.22
 Nodes (8): CachedRecords, ChatMessages, OutboxOperations, RmkCartItems, RmkCategories, RmkGoods, RmkOutboxSales, SyncStates
 
-### Community 939 - "category_dashboard_warehouse_model.dart"
+### Community 939 - "models/lead_chart_model.dart"
 Cohesion: 0.18
-Nodes (10): attributes, CategoryDashboardWarehouse, fromJson, hasPriceCharacteristics, id, image, isParent, name (+2 more)
+Nodes (10): color, data, fromJson, items, LeadChartItem, LeadChartResponse, status, statuses (+2 more)
 
 ### Community 940 - "telephony_events_model.dart"
 Cohesion: 0.12
 Nodes (16): chart, day, fromJson, incoming, missed, noticesCreated, noticesFinished, outgoing (+8 more)
 
-### Community 941 - "batch_model.dart"
-Cohesion: 0.25
-Nodes (7): batch, BatchData, date, fromJson, price, quantity, toJson
+### Community 941 - "warehouse_card.dart"
+Cohesion: 0.17
+Nodes (9): createState, _formatDate, hasDeletePermission, hasUpdatePermission, onDelete, onUpdate, warehouse, WareHouseCard (+1 more)
 
 ### Community 942 - "api_session.dart"
 Cohesion: 0.11
 Nodes (18): ApiSessionX, clearEmailVerificationData, _clearWidgetPermissions, _forceLogoutAndRedirect, getToken, getUserByEmail, getVerifiedDomain, getVerifiedLogin (+10 more)
 
-### Community 943 - "sales_dashboard_goods_movement_event.dart"
-Cohesion: 0.24
-Nodes (9): data, filter, page, perPage, RefreshGoodsMovementReport, SalesDashboardGoodsMovementEvent, search, totalPages (+1 more)
+### Community 943 - "task_stats_by_project_model.dart"
+Cohesion: 0.15
+Nodes (12): color, count, fromJson, projectId, projectName, projects, ProjectTaskStats, ProjectTaskStatus (+4 more)
 
-### Community 944 - "money_bloc.dart"
+### Community 944 - "employee_model.dart"
+Cohesion: 0.15
+Nodes (12): address, birthDate, createdAt, fromJson, fullName, id, organizationId, phone (+4 more)
+
+### Community 945 - "edit_pricetype_screen.dart"
+Cohesion: 0.22
+Nodes (9): createState, EditPriceTypeScreen, _EditPriceTypeScreenState, _formKey, initState, nameController, priceType, selectedDialCode (+1 more)
+
+### Community 946 - "UserOverdueTaskBloc"
 Cohesion: 0.36
-Nodes (7): MoneyBloc, props, props, LoadInitialData, MoneyEvent, MoneyInitial, MoneyState
+Nodes (8): UserOverdueTaskBloc, id, LoadUserOverdueTaskData, UserOverdueTaskEvent, build, _loadMoreData, UserOverdueTasksDialog, _UserOverdueTasksDialogState
 
-### Community 945 - "change_local.dart"
-Cohesion: 0.25
-Nodes (4): _currentLocale, _instance, LocaleManager, setLocale
+### Community 947 - "my_task_status_edit.dart"
+Cohesion: 0.15
+Nodes (12): _buildCheckbox, _buildTextFieldWithLabel, createState, _dataLoaded, dispose, initState, isFinalStage, _myTaskBloc (+4 more)
 
-### Community 946 - "app_platform.dart"
-Cohesion: 0.29
-Nodes (5): AppPlatform, isMacOS, isWindows, supportsCrashlytics, supportsPush
+### Community 948 - "return"
+Cohesion: 0.10
+Nodes (16): apiService, createProduct, false, dataString, getUserTaskCompletionData, null, prefs, saveUserTaskCompletionData (+8 more)
 
-### Community 947 - "replies_messages_model.dart"
+### Community 950 - "Duration"
 Cohesion: 0.18
-Nodes (10): byChannel, channelName, fromJson, receivedMessages, RepliesMessagesTotals, RepliesToMessagesResponse, ReplyChannelStats, sentMessages (+2 more)
-
-### Community 948 - "analytics_localization.dart"
-Cohesion: 0.18
-Nodes (10): analyticsChartTitle, analyticsDayLabel, analyticsL10n, analyticsMonthFull, analyticsMonthShort, analyticsText, analyticsWeekdayShort, context (+2 more)
-
-### Community 950 - "task_chart_v2_model.dart"
-Cohesion: 0.18
-Nodes (10): completed, completedTasks, data, fromJson, inProgress, overallKpi, overdue, TaskChartV2Response (+2 more)
+Nodes (10): _animation, build, _controller, createState, dispose, duration, initState, PlayStoreImageLoading (+2 more)
 
 ### Community 951 - "runner/win32_window"
 Cohesion: 0.20
@@ -5056,41 +5071,41 @@ Nodes (8): build, createState, initState, LabelMultiSelectWidget, _LabelMultiSel
 Cohesion: 0.36
 Nodes (8): message, orderStatusWarehouse, OrderStatusWarehouseError, OrderStatusWarehouseInitial, OrderStatusWarehouseLoaded, OrderStatusWarehouseLoading, OrderStatusWarehouseState, OrderStatusWarehouseSuccess
 
-### Community 961 - "dashboard_charts_models/lead_chart_model.dart"
-Cohesion: 0.29
-Nodes (6): ChartData, color, data, fromJson, label, toJson
+### Community 961 - "api_sales_plan.dart"
+Cohesion: 0.17
+Nodes (11): ApiSalesPlanX, createSalesPlan, deleteSalesPlan, _extractFieldPositionRows, _extractSalesPlanRows, getSalesPlanById, getSalesPlanFieldPositions, getSalesPlans (+3 more)
 
-### Community 962 - "dashboard_charts_models_manager/lead_chart_model.dart"
-Cohesion: 0.29
-Nodes (6): ChartDataManager, color, data, fromJson, label, toJson
+### Community 962 - "measure_unit_card.dart"
+Cohesion: 0.17
+Nodes (10): build, createState, _formatDate, hasDeletePermission, hasUpdatePermission, MeasureUnitCard, _MeasureUnitCardState, onDelete (+2 more)
 
-### Community 963 - "app_spacing_tokens.dart"
-Cohesion: 0.18
-Nodes (9): AppSpacingTokens, lg, md, section, sm, value, xl, xs (+1 more)
+### Community 963 - "api_workday.dart"
+Cohesion: 0.17
+Nodes (11): ApiWorkdayX, canReadTimesheet, _decodeWorkdayJsonMap, endWorkday, getTimesheet, getTimesheetDetails, getWorkdayStatus, _handleWorkdayAccessDenied (+3 more)
 
 ### Community 964 - "page_2/order_internet_store_model"
 Cohesion: 0.22
 Nodes (8): category, fromJson, id, isActive, name, OrderInternetStore, type, username
 
-### Community 965 - "user_task _model.dart"
-Cohesion: 0.29
-Nodes (6): finishedTasksprocent, fromJson, id, name, toJson, UserTaskCompletion
+### Community 965 - "pricetype_card.dart"
+Cohesion: 0.17
+Nodes (10): build, createState, _formatDate, hasDeletePermission, hasUpdatePermission, onDelete, onUpdate, priceType (+2 more)
 
 ### Community 966 - "user/role_model"
 Cohesion: 0.22
 Nodes (8): createdAt, fromJson, guardName, id, name, Role, toMap, updatedAt
 
-### Community 967 - "ChartReadyNotification"
-Cohesion: 0.50
-Nodes (4): Logout Icon, Logout Icon (SVG red), Notification Bell Icon, ChartReadyNotification
+### Community 967 - "full_color_wheel_dialog.dart"
+Cohesion: 0.18
+Nodes (10): build, createState, FullColorWheelDialog, _FullColorWheelDialogState, _hexCode, initialColor, initState, _selectedColor (+2 more)
 
-### Community 968 - "models/lead_conversion_model.dart"
-Cohesion: 0.20
-Nodes (9): averagePercentage, fromJson, _fullMonthNames, LeadConversionResponse, monthlyConversion, MonthlyConversionData, monthName, _monthNames (+1 more)
+### Community 968 - "deal_history_model.dart"
+Cohesion: 0.18
+Nodes (10): changes, date, DealHistory, DealHistoryLead, fromJson, history, id, status (+2 more)
 
-### Community 969 - "debug_test_login_checkbox.dart"
-Cohesion: 0.22
-Nodes (8): build, createState, DebugTestLoginCheckbox, _DebugTestLoginCheckboxState, initState, _load, _onChanged, _testLogin
+### Community 969 - "page_2/price_type_model.dart"
+Cohesion: 0.17
+Nodes (11): createdAt, fromJson, fromRawJson, id, name, oneCId, organizationId, PriceTypeModel (+3 more)
 
 ### Community 970 - "src/transport_constants"
 Cohesion: 0.22
@@ -5120,9 +5135,9 @@ Nodes (7): analyzer, errors, exclude, use_build_context_synchronously, include, 
 Cohesion: 0.39
 Nodes (8): ShamCRM Wordmark Logo, Launcher Icon hdpi, Launch Image (splash), Launcher Icon mdpi, Launcher Icon xhdpi, Launcher Icon xxhdpi, Launcher Icon xxxhdpi, ShamCRM Brand Emblem
 
-### Community 977 - "my-task_Status_Name_model.dart"
-Cohesion: 0.29
-Nodes (6): fromJson, id, MyStatusName, name, needsPermission, toString
+### Community 977 - "dart:convert"
+Cohesion: 0.05
+Nodes (31): CallAnalytics, errors, fromJson, isNotEmpty, operatorsInCall, result, todaysTotalMissedCalls, todaysTotalOutgoingCalls (+23 more)
 
 ### Community 978 - "wallpaper_rotation_mode.dart"
 Cohesion: 0.33
@@ -5140,25 +5155,25 @@ Nodes (7): Supplier Return Icon (hand truck with boxes), Tasks Icon (checklist),
 Cohesion: 0.29
 Nodes (6): Offline-First Phase 1, Network policy (priorities, backoff, low-bandwidth), Outbox (v1) with operation statuses, Offline-first phase 2/3, uchet build flavor / APP_EDITION, Offline layer (Drift/SQLite + outbox)
 
-### Community 982 - "goods_expiration_report.dart"
-Cohesion: 0.05
-Nodes (29): Creditor, Debtor, author, category, data, daysLeft, expirationDate, _formatQuantity (+21 more)
+### Community 982 - "Pagination"
+Cohesion: 0.07
+Nodes (26): author, category, data, daysLeft, expirationDate, _formatQuantity, fromJson, goodVariantId (+18 more)
 
 ### Community 983 - "order_status_warehouse/order_status_warehouse_bloc"
 Cohesion: 0.29
 Nodes (4): allOrderStatusWarehouseFetched, apiService, _checkInternetConnection, _fetchOrderStatusWarehouse
 
 ### Community 984 - "contact_person_delete.dart"
-Cohesion: 0.22
+Cohesion: 0.25
 Nodes (5): ContactPerson, build, contactPerson, DeleteContactPersonDialog, leadId
 
 ### Community 985 - "dashboard/report_catalog_item"
 Cohesion: 0.29
 Nodes (6): fromJson, id, name, nameEn, position, ReportCatalogItem
 
-### Community 986 - "api_pricing.dart"
-Cohesion: 0.33
-Nodes (5): ApiWarehousePricingX, createPricingDocument, getPricingDocumentItems, getPricingDocuments, getPricingGoods
+### Community 986 - "chat_delete_dialog.dart"
+Cohesion: 0.17
+Nodes (10): chatId, createState, DeleteChatDialog, dialogContent, dialogTitle, endPointInTab, _fetchChatData, initState (+2 more)
 
 ### Community 987 - "models/dashboard_setting_item"
 Cohesion: 0.29
@@ -5171,6 +5186,10 @@ Nodes (6): ack, notFound, request, request_with_sdp, response, trying
 ### Community 990 - "tool/v3_card1"
 Cohesion: 0.43
 Nodes (7): Task card text-overlay mockup iterations, Task card overlay v2 #1, Task card overlay v2 #2, Task card overlay v2 #3, Task card overlay v3 #1, Task card overlay v3 #2, Task card overlay v3 #3
+
+### Community 991 - "analytics_localization.dart"
+Cohesion: 0.18
+Nodes (10): analyticsChartTitle, analyticsDayLabel, analyticsL10n, analyticsMonthFull, analyticsMonthShort, analyticsText, analyticsWeekdayShort, context (+2 more)
 
 ### Community 992 - "rendered-minimal-v3/Инструкция_Телефония_SHAMCRM"
 Cohesion: 0.40
@@ -5336,61 +5355,125 @@ Nodes (3): voice_message_package, url, git
 Cohesion: 0.67
 Nodes (3): Launch Screen Assets (animated_custom_dropdown example), Launch Screen Assets (sip_ua example), Launch Screen Assets (social_media_recorder)
 
-### Community 1090 - "deal_directory_dropdown_widget.dart"
-Cohesion: 0.12
-Nodes (15): build, createState, didUpdateWidget, DirectoryDropdownWidget, _DirectoryDropdownWidgetState, directoryId, directoryName, errorMessage (+7 more)
+### Community 1088 - "api_exception_model.dart"
+Cohesion: 0.40
+Nodes (4): ApiException, message, statusCode, toString
 
-### Community 1092 - "api_service_base.dart"
+### Community 1089 - "package:crm_task_manager/utils/safe_converters.dart"
+Cohesion: 0.03
+Nodes (60): chatId, EditedMessageSocketPayload, _extractChatId, _extractMessageMap, _extractText, isChanged, messageId, text (+52 more)
+
+### Community 1090 - "deal_directory_dropdown_widget.dart"
+Cohesion: 0.08
+Nodes (23): build, createState, didUpdateWidget, DirectoryDropdownWidget, _DirectoryDropdownWidgetState, directoryId, directoryName, errorMessage (+15 more)
+
+### Community 1091 - "ground_grid_painter.dart"
+Cohesion: 0.18
+Nodes (10): _draw3DOval, _draw3DQuad, _drawStylizedCar, GroundGridPainter, render, _render3DTrees, _renderGeoLocationDatum, _renderMasterplanSite (+2 more)
+
+### Community 1092 - "list_item_decoration.dart"
+Cohesion: 0.18
+Nodes (10): ListItemDecoration, _defaultHighlightColor, _defaultSelectedColor, _defaultSplashColor, highlightColor, selectedColor, selectedIconBorder, selectedIconColor (+2 more)
+
+### Community 1093 - "leadById_state.dart"
+Cohesion: 0.29
+Nodes (8): lead, LeadByIdError, LeadByIdInitial, LeadByIdLoaded, LeadByIdLoading, LeadByIdState, message, LeadById
+
+### Community 1094 - "LeadBloc"
+Cohesion: 0.06
+Nodes (75): LeadByIdBloc, FetchLeadByIdEvent, LeadByIdEvent, leadId, LeadBloc, CreateLead, CreateLeadStatus, DeleteLead (+67 more)
+
+### Community 1095 - "status.dart"
+Cohesion: 0.22
+Nodes (9): build, _buildCheckboxTile, createState, _handleActiveChanged, _handleInactiveChanged, isActive, isInactive, StatusSelector (+1 more)
+
+### Community 1096 - "event_cache.dart"
+Cohesion: 0.18
+Nodes (10): clearAllData, clearAllEvents, clearEventsForStatus, clearEverything, clearPersistentCounts, EventCache, getPersistentEventCount, getPersistentEventCounts (+2 more)
+
+### Community 1211 - "file_helper.dart"
+Cohesion: 0.20
+Nodes (9): asset, buildFileIcon, FileHelper, id, imageExtensions, name, path, size (+1 more)
+
+### Community 1212 - "category/category_add_character.dart"
+Cohesion: 0.22
+Nodes (8): AddCustomCharacterFieldDialog, _AddCustomCharacterFieldDialogState, build, createState, isCommonActive, isUniqueActive, selectedCharacter, showOnWebsite
+
+### Community 1213 - "dashboard_statistics_model.dart"
+Cohesion: 0.20
+Nodes (9): conversion, count, DashboardStatisticsResponse, deals, fromJson, leads, percent, StatValue (+1 more)
+
+### Community 1214 - "measure_units_state.dart"
+Cohesion: 0.31
+Nodes (9): MeasureUnitsEmpty, MeasureUnitsError, MeasureUnitsInitial, MeasureUnitsLoaded, MeasureUnitsLoading, MeasureUnitsState, message, props (+1 more)
+
+### Community 1215 - "dashboard_charts_models_manager/project_chart_model.dart"
+Cohesion: 0.22
+Nodes (8): data, errors, fromJson, id, name, ProjectChart, ProjectChartResponse, result
+
+### Community 1217 - "measure_unit_model.dart"
+Cohesion: 0.20
+Nodes (9): createdAt, fromJson, id, measureUnitListFromJson, MeasureUnitModel, name, shortName, toJson (+1 more)
+
+### Community 1218 - "edit_measure_unit_screen.dart"
+Cohesion: 0.22
+Nodes (9): createState, EditMeasureUnitScreen, _EditMeasureUnitScreenState, _formKey, initState, measureUnit, nameController, shortNameController (+1 more)
+
+### Community 1219 - "dashboard_charts_models/project_chart_model.dart"
+Cohesion: 0.22
+Nodes (8): data, errors, fromJson, id, name, ProjectChart, ProjectChartResponse, result
+
+### Community 1220 - "sip_settings_sheet.dart"
+Cohesion: 0.22
+Nodes (8): SipTransportUi, _buildOutboundNumberDiagnosticsReport, _iosField, _shareIosDiagnosticsReport, _showIosDiagnosticsSheet, _showSettingsSheet, _SipSettingsSheetExtension, _transportSelector
+
+### Community 1222 - "LeadStatusForFilter.dart"
+Cohesion: 0.25
+Nodes (7): createdAt, fromJson, id, LeadStatusForFilter, title, toJson, updatedAt
+
+### Community 1223 - "money/price_type_model.dart"
+Cohesion: 0.22
+Nodes (8): createdAt, fromJson, id, name, organizationId, PriceType, toString, updatedAt
+
+### Community 1224 - "api_service_base.dart"
 Cohesion: 0.33
 Nodes (5): ApiServiceBase, baseUrl, baseUrlSocket, _isInitialized, _isInitializing
 
-### Community 1094 - "LeadBloc"
-Cohesion: 0.03
-Nodes (106): LeadBloc, CreateLeadStatus, FetchLeads, FetchLeadStatus, FetchLeadStatuses, UpdateLead, UpdateLeadStatusEdit, copyWith (+98 more)
+### Community 1225 - "api_pricing.dart"
+Cohesion: 0.33
+Nodes (5): ApiWarehousePricingX, createPricingDocument, getPricingDocumentItems, getPricingDocuments, getPricingGoods
 
-### Community 1095 - "add_cash_desk_model.dart"
+### Community 1227 - "process_speed_manager_cache.dart"
+Cohesion: 0.33
+Nodes (5): _cacheKey, clearCache, getProcessSpeedDataManager, ProcessSpeedCacheManager, saveProcessSpeedDataManager
+
+### Community 1228 - "domain_check.dart"
+Cohesion: 0.40
+Nodes (4): DomainCheck, errors, fromJson, result
+
+### Community 1229 - "add_cash_desk_model.dart"
 Cohesion: 0.40
 Nodes (4): AddCashDeskModel, name, toJson, users
 
-### Community 1096 - "change_password_screen.dart"
-Cohesion: 0.13
-Nodes (13): _apiService, build, ChangePasswordScreen, _ChangePasswordScreenState, _confirmController, createState, _currentController, dispose (+5 more)
-
-### Community 1211 - "local_operation_status.dart"
+### Community 1231 - "local_operation_status.dart"
 Cohesion: 0.50
 Nodes (4): fromValue, LocalOperationStatus, LocalOperationStatusX, value
 
-### Community 1213 - "login_model.dart"
-Cohesion: 0.13
-Nodes (14): code, email, ForgotPinResponse, fromJson, hasMiniApp, login, LoginModel, LoginResponse (+6 more)
+### Community 1232 - "ChartReadyNotification"
+Cohesion: 0.50
+Nodes (4): Logout Icon, Logout Icon (SVG red), Notification Bell Icon, ChartReadyNotification
 
-### Community 1218 - "required_field_slot.dart"
-Cohesion: 0.14
-Nodes (14): build, child, createState, didUpdateWidget, dispose, focus, initState, invalid (+6 more)
+### Community 1233 - "api_localization.dart"
+Cohesion: 0.50
+Nodes (3): ApiLocalizationX, changeLanguage, getLocalization
 
-### Community 1219 - "app_radius_tokens.dart"
-Cohesion: 0.14
-Nodes (11): AppRadiusTokens, button, card, input, lg, md, sheet, sm (+3 more)
-
-### Community 1224 - "deals_by_managers_model.dart"
-Cohesion: 0.15
-Nodes (12): bestManager, DealsByManagersResponse, fromJson, ManagerDealsStats, managerName, managers, successfulDeals, successfulSum (+4 more)
-
-### Community 1228 - "user_model.dart"
-Cohesion: 0.18
-Nodes (10): email, endDate, fromJson, id, image, lastname, login, name (+2 more)
-
-### Community 1234 - "user_friendly_error.dart"
+### Community 1234 - "return"
 Cohesion: 0.18
 Nodes (10): cleaned, friendlyError, _localizeServerMessage, _looksTechnical, lower, message, normalized, prefix (+2 more)
 
-### Community 1235 - "user_overdue_task_state.dart"
+### Community 1235 - "user_overdue_task_bloc.dart"
 Cohesion: 0.29
 Nodes (8): data, message, UserOverdueTaskError, UserOverdueTaskInitial, UserOverdueTaskLoaded, UserOverdueTaskLoading, UserOverdueTaskState, OverdueTasksResponse
-
-### Community 1237 - "manager_model.dart"
-Cohesion: 0.14
-Nodes (13): errors, fromJson, hashCode, id, lastname, ManagersDataResponse, managersDataResponseFromJson, managersDataResponseToJson (+5 more)
 
 ### Community 1238 - "api_call_center.dart"
 Cohesion: 0.22
@@ -5411,23 +5494,23 @@ Nodes (8): ApiWarehouseCallCenterX, getCallAnalytics, getCallById, getCallHistor
   android/app/src/main/res/drawable/ic_chats.png · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **30113 isolated node(s):** `onPressed`, `build`, `_Result`, `icon`, `accent` (+30108 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 32211 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **188 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **30137 isolated node(s):** `QuickCreate`, `screenFor`, `_income`, `_outcome`, `QuickSettings` (+30132 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 32228 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **191 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ApiService` connect `ApiService` to `sales_plan_dashboard_widget.dart`, `add_goods_opening_screen.dart`, `SipService (звонки)`, `api_documents.dart`, `Чат SMS-экран`, `CustomAppBar`, `sales_dashboard_manufacture_materials_bloc.dart`, `Деньги: поставщики/расходы`, `my_task_details/my_task_status_add`, `category_dashboard_warehouse/category_dashboard_warehouse_state`, `storage_dashboard/storage_dashboard_state`, `Шахматка: платежи`, `lead_list.dart`, `sales_plan/sales_plan_leaderboard_state`, `Заказ: создание`, `category_details/category_details_screen`, `ClientOpeningsBloc`, `incoming_bloc.dart`, `Заказ: редактирование`, `my_task_edit_screen.dart`, `ware_house_screen.dart`, `Экран лидов`, `dashboard/task_chart`, `Детали лида`, `edit_employee_screen.dart`, `reports/expense_structure_filter`, `reports/top_selling_goods_filter`, `Экран SIP-звонка`, `Экран задач`, `widgets/advertising_lead_form_dialog`, `Детали задачи`, `Склад: справочники`, `task_edit_screen.dart`, `Склад: быстрый приход`, `chat_media_persistent_cache.dart`, `money_income_bloc.dart`, `Лиды: справочники и воронка`, `variant_bottom_sheet_bloc/variant_bottom_sheet_state`, `image_message_bubble.dart`, `deal/deal_screen`, `MyTaskBloc`, `chats/chats_screen`, `lead_to_1c.dart`, `profile_corporate_screen.dart`, `sip_history_screen.dart`, `measue_units_screen.dart`, `tabBar/deal_details_screen`, `task_add.dart`, `common/reason_for_refusal_dropdown`, `api_service_base.dart`, `SupplierOpeningsBloc`, `LeadBloc`, `change_password_screen.dart`, `movement_screen.dart`, `client_sale_bloc.dart`, `SupplierReturnBloc`, `write_off/write_off_state`, `add_supplier_screen.dart`, `ManufactureBloc`, `package:animated_custom_dropdown/custom_dropdown.dart`, `custom_widget/custom_app_bar_page_2`, `chat_offline_repository.dart`, `CalendarBloc`, `absence_screen.dart`, `messaging/messaging_cubit`, `dashboard_for_manager/deal_stats.dart`, `order_details/deal_contracts_section`, `controllers/chess_grid_controller`, `api_absence.dart`, `pricetype_creen.dart`, `navigation/lead_link_coordinator`, `chat_sync_tabs_sheet.dart`, `category/category_event`, `screens/home_screen`, `goods_screen.dart`, `goods_details/goods_form`, `rmk/rmk_payment_screen`, `media_group_message_bubble.dart`, `tabBar/deal_edit_screen`, `category_card.dart`, `client_return_bloc.dart`, `supplier_creen.dart`, `category_list.dart`, `my_task_details/my_task_details_screen`, `chats/chats_bloc`, `chats_widgets/chatById_screen`, `cash_register/cash_register_openings_state`, `event_screen.dart`, `advertising/advertising_screen`, `variant_bloc.dart`, `reports/profitability_filters`, `task_details/task_copy_screen`, `goods/goods_openings_state`, `event_details/event_details_screen`, `profile_screen.dart`, `order_status_bloc.dart`, `lead/manager_app_bar_lead`, `rmk/rmk_repository`, `dashboard/dashboard_screen`, `subCategory/subCategory_details_screen`, `deal/manager_app_bar_deal`, `reports/net_profit_filter`, `reports/sales_dynamics_filter`, `detailed_report/detailed_report_screen`, `sales_dashboard_reconciliation_act_bloc.dart`, `add_money_income_supplier_return.dart`, `leads/api_leads`, `notifications_screen.dart`, `order/order_screen`, `firebase/firebase_api`, `sales_planning/sales_planning_screen`, `manufacture_goods/sales_dashboard_manufacture_goods_state`, `task/user_app_bar_task`, `goods/goods_edit_screen`, `client_sale/create_clien_sales_document_screen`, `dealById_bloc.dart`, `sales_dashboard_goods_movement_bloc.dart`, `incoming/incoming_document_create_screen`, `task/task_bloc.dart`, `client_return/client_return_create`, `My-Task_Status_Name/statusName_state.dart`, `cash_desk_bloc.dart`, `tabBar/deal_add_screen`, `error_interceptor.dart`, `money_outcome/money_outcome_event`, `details/goods_movement_details`, `page_2/online_shop`, `supplier_return_document/supplier_return_document_create_screen`, `absence/absence_settings_sheet`, `lead_details/lead_deal_screen`, `incoming/filter_app_bar_incoming`, `goods/goods_add_screen`, `chatById_state.dart`, `client_return/client_return_edit`, `movement_details.dart`, `manufacture/manufacture_create`, `delete_message/delete_message_state`, `client_sale/edit_client_sales_document_screen`, `price_type_widget.dart`, `Map`, `controllers/chess_grid_v2_controller`, `static const int`, `GetAllRegionBloc`, `organization/api_organization`, `chess_grid/api_chess_grid`, `api_salary_document.dart`, `absence_list_pane.dart`, `lead_bloc.dart`, `package:crm_task_manager/widgets/helpful_empty_state.dart`, `api_call_center.dart`, `auth/pin_screen`, `LeadToChatBloc`, `task/project_screen`, `references_screen.dart`, `task_status_add/task_event`, `order_details/chess_deal_details_screen`, `forgot_pin.dart`, `create_client_opening_dialog.dart`, `deal_details/dropdown_history.dart`, `OrderBloc`, `deal_details/deal_name_list`, `manufacture/manufacture_details`, `goods_details/goods_details_screen`, `api_my_tasks.dart`, `income/income_screen`, `events/api_events`, `bloc/client_sale_document_history_state`, `lead/multi_city_list`, `order_details/goods_selection_sheet_patch`, `chatById_task_screen.dart`, `salary_accrual/salary_accrual_form_screen`, `expense/expense_screen`, `chat_heartbeat_service.dart`, `order_details/delivery_address_dropdown`, `orders/filter_app_bar_orders`, `client_sale/clien_sales_document_detail`, `deal/deal_bloc`, `widgets/dual_storage_widget`, `order_details/order_details_screen`, `task/chat_task_filter_screen`, `deal/multi_executor_list`, `chat_sync_tabs_sheet.dart`, `package:flutter_bloc/flutter_bloc.dart`, `call_center_screen.dart`, `_ProfileScreenState`, `package:flutter/services.dart`, `absence_detail_view.dart`, `background_data_loader_service.dart`, `incoming_screen.dart`, `chat_unread_counter_service.dart`, `package:bloc/bloc.dart`, `create_add_task.dart`, `write_off_create.dart`, `branch_dropdown_list.dart`, `chats_widgets/chat_folder_select_chats_sheet`, `supplier_widget.dart`, `edit_money_income_from_client.dart`, `good_dashboard_warehouse/good_dashboard_warehouse_bloc`, `SalesFunnelBloc`, `lead/source_list_model`, `domain_bloc.dart`, `dashboard_for_manager/graphic_dashboard`, `deal/multi_lead_status_list`, `sales_plan_details/sales_plan_detail_screen`, `incoming_document_details_screen.dart`, `dialogs/user_overdue_task_dialog`, `login_bloc.dart`, `package:intl/intl.dart`, `task_details/task_history_dialog`, `event_edit_screen.dart`, `client_return_details.dart`, `multi_reason_for_refusal_list.dart`, `order_payments/order_payments_filter_screen`, `api_fcm_voip.dart`, `profile_widget/workday_card`, `salary_accrual/salary_accrual_filter_screen`, `write_off/write_off_details`, `api_misc.dart`, `orders_widget.dart`, `notice_subject_list.dart`, `money_income_screen.dart`, `task_status_add.dart`, `order_payments/order_payments_screen`, `edit_supplier_screen.dart`, `package:flutter_test/flutter_test.dart`, `supplier/create_supplier_opening_dialog`, `deal_details/deal_task_screen`, `auth_screen.dart`, `goods/filter_app_bar_goods`, `chat_folder_form_sheet.dart`, `order_payments/create_order_payment_screen`, `api_sales_plan.dart`, `money_outcome/money_outcome_screen`, `templates_panel.dart`, `timesheet_detail_screen.dart`, `my_app.dart`, `category_details/category_subcategory_screen`, `labels_multi_select_widget.dart`, `dashboard_for_manager/users_chart`, `package:crm_task_manager/models/lead/lead_list_model.dart`, `user_realtime_socket.dart`, `supplier_bloc.dart`, `api_advertising.dart`, `history_dialog.dart`, `expense_article_dashboard_warehouse/expense_article_dashboard_warehouse_state`, `chat_ai_settings_sheet.dart`, `widgets/advertising_details_sheet`, `change_password/forgot_password_screen`, `create_cash_register_opening_dialog.dart`, `GoodsBloc`, `sales_plan_filter_field_loader.dart`, `task_details/department_list`, `contact_person_bloc.dart`, `write_off_screen.dart`, `api_workday.dart`, `task_column.dart`, `package:crm_task_manager/models/chat/chats_model.dart`, `category_screen.dart`, `GetAllClientBloc`, `dashboard_for_manager/process_speed`, `GroupChatBloc`, `order_details/order_history_widget`, `app_providers.dart`, `rmk_sales_screen.dart`, `api_session.dart`, `order_details/deal_installment_section`, `lead_details/lead_sms_modal`, `package:crm_task_manager/custom_widget/custom_textfield.dart`, `TaskCompletionBloc`, `client_sales_screen.dart`, `lead_details/lead_navigate_to_chat`, `order_payments/order_payment_details_screen`, `goods/goods_opening_category_picker`, `dashboard/graphic_dashboard`, `variant_bottom_sheet_bloc.dart`, `incoming/units_widget`, `salary_accrual_screen.dart`, `profile_button_1c.dart`, `order_status_warehouse/order_status_warehouse_bloc`, `lead_column.dart`, `api_pricing.dart`, `GoodsByIdBloc`, `tabBar/deal_column`, `details/cash_register_details.dart`, `dashboard_for_manager/task_chart`, `qr_scanner_screen.dart`, `api_deals.dart`, `reports/goods_filter`, `goods_dialog_bloc.dart`, `incoming/article_widget`, `dashboard/process_speed`, `dashboard_for_manager/lead_conversion`, `manager_list.dart`, `task_details/user_list`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
-- **What connects `onPressed`, `build`, `_Result` to the rest of the system?**
-  _30113 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `ApiService` connect `ApiService` to `SipService (звонки)`, `api_documents.dart`, `Чат SMS-экран`, `CustomAppBar`, `task_edit_screen.dart`, `Деньги: поставщики/расходы`, `StatelessWidget`, `Шахматка: платежи`, `lead_list.dart`, `Заказ: редактирование`, `Заказ: создание`, `ClientOpeningsBloc`, `incoming_bloc.dart`, `Экран лидов`, `Детали лида`, `Экран SIP-звонка`, `Экран задач`, `Детали задачи`, `warehouse_screen.dart`, `Склад: быстрый приход`, `Лиды: справочники и воронка`, `money_income_bloc.dart`, `FormState`, `deal/deal_screen`, `my_task_screen.dart`, `MyTaskBloc`, `chats/chats_screen`, `lead_to_1c.dart`, `tabBar/deal_details_screen`, `SupplierOpeningsBloc`, `movement_screen.dart`, `client_sale_bloc.dart`, `SupplierReturnBloc`, `write_off/write_off_state`, `ManufactureBloc`, `package:animated_custom_dropdown/custom_dropdown.dart`, `custom_widget/custom_app_bar_page_2`, `controllers/chess_grid_controller`, `CalendarBloc`, `messaging/messaging_cubit`, `money_income_screen.dart`, `lead_deal_add_screen.dart`, `package:flutter/services.dart`, `category/category_event`, `GetAllManagerBloc`, `tabBar/deal_edit_screen`, `rmk/rmk_payment_screen`, `media_group_message_bubble.dart`, `advertising/advertising_screen`, `client_return_bloc.dart`, `my_task_details/my_task_details_screen`, `chats/chats_bloc`, `chats_widgets/chatById_screen`, `cash_register/cash_register_openings_state`, `event_screen.dart`, `task_details/task_copy_screen`, `GoodsOpeningsBloc`, `event_details/event_details_screen`, `profile_screen.dart`, `order_status_bloc.dart`, `lead/manager_app_bar_lead`, `sales_plan_details/sales_plan_constructor_screen`, `rmk/rmk_repository`, `dashboard/dashboard_screen`, `subCategory/subCategory_details_screen`, `deal/manager_app_bar_deal`, `detailed_report/detailed_report_screen`, `leads/api_leads`, `notifications_screen.dart`, `supplier_return_document_details_screen.dart`, `task/task_bloc.dart`, `order/order_screen`, `firebase/firebase_api`, `sales_planning/sales_planning_screen`, `client_sale/create_clien_sales_document_screen`, `task/user_app_bar_task`, `goods/goods_edit_screen`, `one_user_list_.dart`, `lead_green_api_chat.dart`, `incoming/incoming_document_create_screen`, `client_return/client_return_create`, `tabBar/deal_add_screen`, `money_outcome/money_outcome_event`, `supplier_return_document/supplier_return_document_create_screen`, `event_bloc.dart`, `lead_details/lead_deal_screen`, `incoming/filter_app_bar_incoming`, `goods/goods_add_screen`, `client_return/client_return_edit`, `movement_details.dart`, `manufacture/manufacture_create`, `client_sale/edit_client_sales_document_screen`, `controllers/chess_grid_v2_controller`, `references_screen.dart`, `api_chats.dart`, `chess_grid/api_chess_grid`, `goods_opening_filter_screen.dart`, `absence_list_pane.dart`, `templates_panel.dart`, `lead_bloc.dart`, `auth/pin_screen`, `task/project_screen`, `order_details/chess_deal_details_screen`, `create_client_opening_dialog.dart`, `deal_details/deal_name_list`, `manufacture/manufacture_details`, `goods_details/goods_details_screen`, `income/income_screen`, `dart:io`, `order_details/goods_selection_sheet_patch`, `salary_accrual/salary_accrual_form_screen`, `expense/expense_screen`, `order_details/delivery_address_dropdown`, `orders/filter_app_bar_orders`, `client_sale/clien_sales_document_detail`, `deal/deal_bloc`, `widgets/dual_storage_widget`, `order_details/order_details_screen`, `task/chat_task_filter_screen`, `api_orders.dart`, `movement_create.dart`, `absence_detail_view.dart`, `call_center_bloc.dart`, `api_tasks.dart`, `chat_unread_counter_service.dart`, `task_status_edit.dart`, `write_off_create.dart`, `branch_dropdown_list.dart`, `chats_widgets/chat_folder_select_chats_sheet`, `edit_money_income_from_client.dart`, `core/api_http`, `good_dashboard_warehouse/good_dashboard_warehouse_bloc`, `lead/source_list_model`, `api_cash.dart`, `dashboard_for_manager/graphic_dashboard`, `deal/multi_lead_status_list`, `sales_plan_details/sales_plan_detail_screen`, `incoming_document_details_screen.dart`, `api_catalog.dart`, `dialogs/user_overdue_task_dialog`, `package:intl/intl.dart`, `task_details/task_history_dialog`, `salary_accrual_details.dart`, `client_return_details.dart`, `order_payments/order_payments_filter_screen`, `timesheet_screen.dart`, `profile_widget/workday_card`, `salary_accrual/salary_accrual_filter_screen`, `write_off/write_off_details`, `orders_widget.dart`, `notice_subject_list.dart`, `get_all_author_bloc.dart`, `task_status_list.dart`, `order_payments/order_payments_screen`, `package:flutter_test/flutter_test.dart`, `supplier/create_supplier_opening_dialog`, `deal_details/deal_task_screen`, `chat_folder_form_sheet.dart`, `goods/filter_app_bar_goods`, `order_payments/create_order_payment_screen`, `money_outcome/money_outcome_screen`, `lead_status_list_edit.dart`, `PermissionsBloc`, `category_details/category_subcategory_screen`, `dashboard_for_manager/users_chart`, `user_realtime_socket.dart`, `task_column.dart`, `analytics/api_analytics`, `expense_article_dashboard_warehouse/expense_article_dashboard_warehouse_state`, `manager_list.dart`, `api_dashboards.dart`, `widgets/advertising_details_sheet`, `change_password/forgot_password_screen`, `create_cash_register_opening_dialog.dart`, `task_details/department_list`, `goods_screen.dart`, `write_off_screen.dart`, `notice_dropdown_history.dart`, `lead_link_coordinator.dart`, `ware_house_screen.dart`, `dashboard_for_manager/process_speed`, `global_search_service.dart`, `order_details/order_history_widget`, `dashboard/charts/conversion/conversion_bloc.dart`, `rmk_sales_screen.dart`, `order_details/deal_installment_section`, `lead_details/lead_sms_modal`, `home_screen.dart`, `package:flutter_bloc/flutter_bloc.dart`, `client_sales_screen.dart`, `lead_details/lead_navigate_to_chat`, `order_payments/order_payment_details_screen`, `goods/goods_opening_category_picker`, `dashboard/graphic_dashboard`, `incoming/units_widget`, `online_shop.dart`, `salary_accrual_screen.dart`, `profile_button_1c.dart`, `My-Task_Status_Name/statusName_state.dart`, `task_status_add.dart`, `package:crm_task_manager/models/page_2/goods_model.dart`, `tabBar/deal_column`, `dashboard_for_manager/task_chart`, `qr_scanner_screen.dart`, `api_deals.dart`, `reports/goods_filter`, `goods_dialog_bloc.dart`, `ProfileBloc`, `incoming/article_widget`, `dashboard/process_speed`, `dashboard_for_manager/lead_conversion`, `dashboard/cash_register_details_model`, `api_init.dart`, `TaskByIdBloc`, `task_details/user_list`, `sales_plan_dashboard_widget.dart`, `add_goods_opening_screen.dart`, `HistoryLeadsBloc`, `sales_dashboard_manufacture_materials_bloc.dart`, `my_task_details/my_task_status_add`, `category_dashboard_warehouse/category_dashboard_warehouse_state`, `storage_dashboard/storage_dashboard_state`, `sales_plan/sales_plan_leaderboard_state`, `category_details/category_details_screen`, `dashboard/task_chart`, `global_fun.dart`, `employee_screen.dart`, `reports/expense_structure_filter`, `reports/top_selling_goods_filter`, `widgets/advertising_lead_form_dialog`, `OrganizationBloc`, `profile_corporate_screen.dart`, `measue_units_screen.dart`, `MeasureUnitsBloc`, `common/reason_for_refusal_dropdown`, `variant_bottom_sheet_bloc.dart`, `add_supplier_screen.dart`, `absence_screen.dart`, `chat_offline_repository.dart`, `@immutable`, `order_details/deal_contracts_section`, `state_single_select_widget.dart`, `bloc/price_type_bloc.dart`, `goods_details/goods_form`, `category_card.dart`, `category_list.dart`, `variant_bloc.dart`, `reports/profitability_filters`, `reports/net_profit_filter`, `reports/sales_dynamics_filter`, `sales_dashboard_reconciliation_act_bloc.dart`, `supplier_bloc.dart`, `manufacture_goods/sales_dashboard_manufacture_goods_state`, `auth_screen.dart`, `edit_supplier_screen.dart`, `forgot_auth_bloc.dart`, `error_interceptor.dart`, `cash_desk_screen.dart`, `details/goods_movement_details`, `package:crm_task_manager/models/page_2/goods_model.dart`, `absence/absence_settings_sheet`, `chatById_bloc.dart`, `organization/api_organization`, `delete_message/delete_message_state`, `price_type_widget.dart`, `api_salary_document.dart`, `chat_unread_counter_service.dart`, `supplier_creen.dart`, `lead_column.dart`, `goods_bloc.dart`, `task_status_add/task_event`, `deal_details/dropdown_history.dart`, `group_chat_bloc.dart`, `api_my_tasks.dart`, `events/api_events`, `bloc/client_sale_document_history_state`, `lead/multi_city_list`, `chatById_task_screen.dart`, `supplier_widget.dart`, `sip_history_screen.dart`, `deal/multi_executor_list`, `bloc/storage_bloc.dart`, `dashboard_for_manager/deal_stats.dart`, `DomainBloc`, `LoginBloc`, `api_fcm_voip.dart`, `package:crm_task_manager/utils/user_friendly_error.dart`, `pricetype_creen.dart`, `sales_dashboard_goods_movement_bloc.dart`, `reason_for_refusal_modal.dart`, `chat_sync_tabs_sheet.dart`, `change_password_screen.dart`, `package:bloc/bloc.dart`, `my_app.dart`, `labels_multi_select_widget.dart`, `dashboard/users_chart.dart`, `category_list_subcategory.dart`, `api_misc.dart`, `chat_ai_settings_sheet.dart`, `contact_person_bloc.dart`, `api_advertising.dart`, `api_auth.dart`, `api_session.dart`, `api_sales_plan.dart`, `api_workday.dart`, `order_status_warehouse/order_status_warehouse_bloc`, `api_service_base.dart`, `api_pricing.dart`, `login_bloc.dart`, `api_localization.dart`, `api_call_center.dart`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **What connects `QuickCreate`, `screenFor`, `_income` to the rest of the system?**
+  _30137 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `SIP UA: парсер грамматики` be split into smaller, more focused modules?**
   _Cohesion score 0.0032520325203252032 - nodes in this community are weakly interconnected._
-- **Why does `_` connect `models/refusal_reasons_model` to `List`, `product_network_image.dart`, `Фильтры page_2`, `package:shared_preferences/shared_preferences.dart`, `src/message.dart`, `package:crm_task_manager/screens/analytics/utils/safe_converters.dart`, `salary_payment_form.dart`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+- **Why does `_` connect `Шахматка: матрица-лейаут` to `absence_widgets.dart`, `package:shared_preferences/shared_preferences.dart`, `palette/blue_palette`, `@immutable`, `components/button_theme`, `http_log_model.dart`, `Деньги: поставщики/расходы`, `complex_chess_v2_screen.dart`, `List`, `telegram_chat_app_bar.dart`, `package:flutter/material.dart`, `Color`, `thanos_delete_wrapper.dart`, `VoidCallback`, `write_off_create.dart`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Should `sources_chart.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.007616955048979218 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.006933033526478134 - nodes in this community are weakly interconnected._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

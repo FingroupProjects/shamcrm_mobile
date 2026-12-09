@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/api/service/storage/secure_storage_service.dart';
+import 'package:crm_task_manager/services/app_shortcuts_service.dart';
 import 'package:crm_task_manager/core/platform/app_platform.dart';
 import 'package:crm_task_manager/services/notification_cache.dart';
 import 'package:crm_task_manager/offline/core/offline_runtime.dart';
@@ -73,6 +74,8 @@ class AppLogoutService {
     } catch (e) {
       debugPrint('AppLogoutService: SIP cleanup error: $e');
     }
+
+    await AppShortcutsService.instance.clear();
 
     if (notifyServer) {
       try {

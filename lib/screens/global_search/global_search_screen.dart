@@ -3,10 +3,15 @@ import 'dart:ui';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
+import 'package:crm_task_manager/page_2/goods/goods_details/goods_details_screen.dart';
+import 'package:crm_task_manager/page_2/order/order_details/order_details_screen.dart';
 import 'package:crm_task_manager/screens/deal/tabBar/deal_details_screen.dart';
 import 'package:crm_task_manager/screens/global_search/global_search_service.dart';
 import 'package:crm_task_manager/screens/global_search/liquid_glass.dart';
+import 'package:crm_task_manager/screens/global_search/phone_lead_flow.dart';
 import 'package:crm_task_manager/screens/global_search/search_commands.dart';
+import 'package:crm_task_manager/screens/global_search/search_text.dart';
+import 'package:crm_task_manager/screens/global_search/search_usage.dart';
 import 'package:crm_task_manager/screens/lead/tabBar/lead_details_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/screens/task/task_details/task_details_screen.dart';
@@ -79,7 +84,7 @@ class _Result {
 
 class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   static const _debounce = Duration(milliseconds: 300);
-  static const _maxCommands = 3;
+  static const _maxCommands = 5;
 
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
@@ -88,6 +93,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   Timer? _debounceTimer;
   int _generation = 0;
   List<String> _permissions = const [];
+  SearchUsage? _usage;
 
   String _query = '';
   List<CommandMatch> _commands = const [];
@@ -97,6 +103,9 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   @override
   void initState() {
     super.initState();
+    SearchUsage.load().then((usage) {
+      if (mounted) _usage = usage;
+    });
     ApiService().getPermissions().then((permissions) {
       if (!mounted) return;
       setState(() => _permissions = permissions);
@@ -116,6 +125,8 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         if (_permissions.contains('lead.read')) SearchEntityType.lead,
         if (_permissions.contains('deal.read')) SearchEntityType.deal,
         if (_permissions.contains('task.read')) SearchEntityType.task,
+        if (_permissions.contains('order.read')) SearchEntityType.order,
+        if (_permissions.contains('product.read')) SearchEntityType.product,
       ];
 
   String _t(String key) => AppLocalizations.of(context)!.translate(key);
@@ -129,7 +140,12 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       // Команды считаются локально — показываем сразу, без задержки.
       _commands = query.isEmpty
           ? const []
-          : SearchCommands.match(query, _permissions, _t)
+          : SearchCommands.match(
+              query,
+              _permissions,
+              _t,
+              boost: (action) => _usage?.boostFor(action.id) ?? 0,
+            )
               .take(_maxCommands)
               .toList();
       _hits.clear();
@@ -155,6 +171,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
 
   void _runCommand(ShakeAction action) {
     HapticFeedback.selectionClick();
+    _usage?.record(action.id);
     Navigator.pop(context, action);
   }
 
@@ -194,6 +211,16 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           taskNumber: hit.number,
           customFields: const [],
         );
+      case SearchEntityType.order:
+        final order = hit.order!;
+        return OrderDetailsScreen(
+          orderId: order.id,
+          order: order,
+          categoryName: '',
+          organizationId: order.organizationId,
+        );
+      case SearchEntityType.product:
+        return GoodsDetailsScreen(id: hit.id);
     }
   }
 
@@ -218,7 +245,28 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                 .join(' · '),
             onTap: () => _openHit(hit),
           ),
+      // Только после поиска лидов: сначала видно, нет ли уже такого номера.
+      if (_canCreateLeadByPhone)
+        _Result(
+          icon: Icons.person_add_alt_1_rounded,
+          accent: colors.buttonPrimaryBg,
+          title: _t('global_search_create_lead_phone')
+              .replaceAll('{phone}', _query),
+          subtitle: _t('appbar_leads'),
+          onTap: _createLeadWithPhone,
+        ),
     ];
+  }
+
+  bool get _canCreateLeadByPhone =>
+      _permissions.contains('lead.create') &&
+      (SearchText.phoneDigits(_query)?.length ?? 0) >= 7 &&
+      !_loading.contains(SearchEntityType.lead);
+
+  Future<void> _createLeadWithPhone() async {
+    HapticFeedback.selectionClick();
+    _focusNode.unfocus();
+    await PhoneLeadFlow.start(context, _service, _query);
   }
 
   void _submit(String _) {
@@ -288,18 +336,24 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
         SearchEntityType.lead => 'global_search_type_lead',
         SearchEntityType.deal => 'global_search_type_deal',
         SearchEntityType.task => 'global_search_type_task',
+        SearchEntityType.order => 'global_search_type_order',
+        SearchEntityType.product => 'global_search_type_product',
       };
 
   static IconData _iconFor(SearchEntityType type) => switch (type) {
         SearchEntityType.lead => Icons.person_rounded,
         SearchEntityType.deal => Icons.handshake_rounded,
         SearchEntityType.task => Icons.check_rounded,
+        SearchEntityType.order => Icons.shopping_bag_rounded,
+        SearchEntityType.product => Icons.inventory_2_rounded,
       };
 
   Color _accentFor(SearchEntityType type) => switch (type) {
         SearchEntityType.lead => context.appColors.info,
         SearchEntityType.deal => context.appColors.success,
         SearchEntityType.task => context.appColors.buttonPrimaryBg,
+        SearchEntityType.order => context.appColors.warning,
+        SearchEntityType.product => context.appColors.textSecondary,
       };
 }
 
