@@ -157,6 +157,9 @@ class Chats {
   final Integration? integration;
   final List<ChatLabel> labels;
 
+  /// `dialog_status` из getMyChats: "open" | "closed" | null.
+  final String? dialogStatus;
+
   Chats({
     required this.id,
     this.uniqueId,
@@ -181,6 +184,7 @@ class Chats {
     this.channelObj,
     this.integration,
     this.labels = const [],
+    this.dialogStatus,
   });
 
   factory Chats.fromJson(Map<String, dynamic> json,
@@ -274,6 +278,7 @@ class Chats {
           ? Integration.fromJson(SafeConverters.toMap(json['integration']))
           : null,
       labels: labels,
+      dialogStatus: SafeConverters.toStringOrNull(json['dialog_status']),
     );
   }
 
@@ -546,6 +551,7 @@ class Chats {
     Channel? channelObj,
     Integration? integration,
     List<ChatLabel>? labels,
+    String? dialogStatus,
   }) {
     return Chats(
       id: id ?? this.id,
@@ -571,6 +577,7 @@ class Chats {
       channelObj: channelObj ?? this.channelObj,
       integration: integration ?? this.integration,
       labels: labels ?? this.labels,
+      dialogStatus: dialogStatus ?? this.dialogStatus,
     );
   }
 
@@ -617,6 +624,7 @@ class Chats {
       unreadCount,
       chatId: id,
       labels: labels,
+      dialogStatus: dialogStatus,
     );
   }
   

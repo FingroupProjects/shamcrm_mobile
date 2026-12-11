@@ -143,8 +143,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // ✅ Устанавливаем callback'и для навигации от виджета
     _setupWidgetNavigationCallbacks();
 
-    ShakeActionService.instance.action.addListener(_syncShakeDetector);
-    unawaited(ShakeActionService.instance.load().then((_) => _syncShakeDetector()));
+    // ShakeActionService.instance.action.addListener(_syncShakeDetector);
+    // unawaited(ShakeActionService.instance.load().then((_) => _syncShakeDetector()));
 
     AppUpdateGate.setHomeVisible(true);
 
@@ -358,12 +358,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         state == AppLifecycleState.detached) {
       // Закрыли приложение — последняя колонка лидов, сделок, задач и событий сбрасывается.
       SectionTabMemory.clearAll();
-      _shakeDetector.stop();
+      // _shakeDetector.stop();
     }
 
     if (state == AppLifecycleState.resumed) {
       LoggedDioClient.resetIfIdle();
-      _syncShakeDetector();
+      // _syncShakeDetector();
       // ✅ Когда приложение возобновляется, проверяем pending navigation
       // и убеждаемся, что callback установлен
       if (mounted) {
@@ -416,8 +416,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WorkdayProfileRedirectService.closeCounter
         .removeListener(_handleWorkdayProfileClose);
 
-    ShakeActionService.instance.action.removeListener(_syncShakeDetector);
-    _shakeDetector.stop();
+    // ShakeActionService.instance.action.removeListener(_syncShakeDetector);
+    // _shakeDetector.stop();
     WidgetService.onNavigateFromWidget = null;
     WidgetService.onNavigateFromWidgetByScreen = null;
     LeadLinkCoordinator.instance.markHomeNotReady();

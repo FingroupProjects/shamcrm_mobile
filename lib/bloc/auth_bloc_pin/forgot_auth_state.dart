@@ -9,21 +9,14 @@ class ForgotPinInitial extends ForgotPinState {}
 
 class ForgotPinLoading extends ForgotPinState {}
 
-class ForgotPinSuccess extends ForgotPinState {
-  final int pin;
-  final String email; // 👈 НОВОЕ ПОЛЕ
+/// Письмо отправлено. Почту сервер не возвращает.
+class ForgotPinCodeSent extends ForgotPinState {}
 
-  ForgotPinSuccess({
-    required this.pin,
-    required this.email,
-  });
-
-  @override
-  List<Object?> get props => [pin, email];
-}
+/// Сервер принял код, можно задавать новый PIN.
+class ForgotPinVerified extends ForgotPinState {}
 
 class ForgotPinFailure extends ForgotPinState {
-  final String error;
+  final Object error;
 
   ForgotPinFailure(this.error);
 

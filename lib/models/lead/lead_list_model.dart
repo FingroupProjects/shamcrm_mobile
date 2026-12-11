@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:crm_task_manager/utils/safe_converters.dart';
+
 class LeadData {
   final int id;
   final String name;
@@ -23,9 +25,9 @@ class LeadData {
         id: json["id"],
         name: json['name'] is String ? json['name'] : 'Без имени',
         managerId: _managerIdFromJson(json),
-        debt: json['debt'], // ← Парсим долг из JSON
+        debt: SafeConverters.toNumOrNull(json['debt']),
         phone: _phoneFromJson(json),
-        currencyId: json['currency_id'],
+        currencyId: SafeConverters.toIntOrNull(json['currency_id']),
         currency: json['currency'] != null
             ? LeadListCurrency.fromJson(json['currency'])
             : null,

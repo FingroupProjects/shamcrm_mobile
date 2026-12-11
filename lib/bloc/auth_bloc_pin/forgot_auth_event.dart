@@ -7,10 +7,19 @@ abstract class ForgotPinEvent extends Equatable {
 
 class RequestForgotPin extends ForgotPinEvent {
   final String login;
-  final String password;
 
-  RequestForgotPin({required this.login, this.password = ''});
+  RequestForgotPin({required this.login});
 
   @override
-  List<Object?> get props => [login, password];
+  List<Object?> get props => [login];
+}
+
+class VerifyForgotPinCode extends ForgotPinEvent {
+  final String login;
+  final String code;
+
+  VerifyForgotPinCode({required this.login, required this.code});
+
+  @override
+  List<Object?> get props => [login, code];
 }

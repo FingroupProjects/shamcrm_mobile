@@ -1802,6 +1802,16 @@ extension ApiChatsX on ApiService {
   /// Именно этот эндпоинт (без v2) отдаёт `is_ai_paused` и
   /// `is_ai_followup_paused`. true = выключено.
   Future<Map<String, bool>> getChatAiState(int chatId) async {
+    final state = await getChatRemoteState(chatId);
+    return {
+      'is_ai_paused': state.isAiPaused,
+      'is_ai_followup_paused': state.isAiFollowupPaused,
+    };
+  }
+
+  /// GET `/chat/{chat}`: флаги ИИ и `dialog_status` ("open" | "closed")
+  /// одним запросом.
+  Future<ChatRemoteState> getChatRemoteState(int chatId) async {
     final token = await getToken();
     if (baseUrl == null || baseUrl!.isEmpty || baseUrl == 'null') {
       await initialize();
@@ -1831,11 +1841,62 @@ extension ApiChatsX on ApiService {
         ? result
         : (decoded is Map ? decoded : <String, dynamic>{});
 
-    return {
-      'is_ai_paused': SafeConverters.toBool(map['is_ai_paused']),
-      'is_ai_followup_paused':
-          SafeConverters.toBool(map['is_ai_followup_paused']),
-    };
+    return ChatRemoteState(
+      isAiPaused: SafeConverters.toBool(map['is_ai_paused']),
+      isAiFollowupPaused: SafeConverters.toBool(map['is_ai_followup_paused']),
+      dialogStatus: ChatDialogStatus.parse(map['dialog_status']),
+    );
+  }
+
+  /// История диалогов чата: GET `/v3/chat/{chat}/dialogs`.
+  /// Отдаёт `dialog_status` и список `dialogs` — из него строятся
+  /// разделители «Диалог #N создан / закрыт» в ленте.
+  Future<ChatDialogsSnapshot> getChatDialogs(int chatId) async {
+    final response = await _getRequest('/v3/chat/$chatId/dialogs');
+    if (response.statusCode != 200) {
+      throw Exception(
+        _extractErrorMessageFromResponse(response) ??
+            'Ошибка загрузки диалогов (${response.statusCode})',
+      );
+    }
+    final decoded = json.decode(response.body);
+    final result = decoded is Map ? decoded['result'] : null;
+    if (result is! Map) {
+      return const ChatDialogsSnapshot(
+        status: ChatDialogStatus.unknown,
+        dialogs: [],
+      );
+    }
+    return ChatDialogsSnapshot.fromJson(Map<String, dynamic>.from(result));
+  }
+
+  /// Закрывает диалог: POST `/v3/chat/{chat}/close`.
+  /// organization_id и sales_funnel_id добавляет `_postRequest`.
+  /// Ответ: `{"result":{"chat_id":1,"closed":true,"dialog_status":"closed"}}`.
+  Future<ChatDialogStatus> closeChatDialog(int chatId) async {
+    final response = await _postRequest(
+      '/v3/chat/$chatId/close',
+      <String, dynamic>{},
+    );
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(
+        _extractErrorMessageFromResponse(response) ?? 'Ошибка закрытия диалога',
+      );
+    }
+
+    try {
+      final decoded = json.decode(response.body);
+      final result = decoded is Map ? decoded['result'] : null;
+      if (result is Map) {
+        final status = ChatDialogStatus.parse(result['dialog_status']);
+        if (status != ChatDialogStatus.unknown) return status;
+        if (SafeConverters.toBool(result['closed'])) {
+          return ChatDialogStatus.closed;
+        }
+      }
+    } catch (_) {}
+    // 200 без понятного тела: считаем, что сервер диалог закрыл.
+    return ChatDialogStatus.closed;
   }
 
   /// Вкл/выкл ИИ в чате: POST `/v3/chat/{chat}/ai` с `{ "enabled": bool }`.

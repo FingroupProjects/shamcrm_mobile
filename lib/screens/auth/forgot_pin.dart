@@ -4,6 +4,8 @@ import 'package:crm_task_manager/core/theme/background/app_background_preset.dar
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/custom_button.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
+import 'package:crm_task_manager/models/auth/password_reset.dart';
+import 'package:crm_task_manager/screens/auth/auth_error_text.dart';
 import 'package:crm_task_manager/screens/auth/pin_setup_screen.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
@@ -142,10 +144,9 @@ class _PinVerificationScreenState extends State<PinVerificationScreen> {
   final TextEditingController _pinController = TextEditingController();
   ForgotPinBloc? _forgotPinBloc;
   Timer? _timer;
-  int _secondsRemaining = 60;
+  int _secondsRemaining = resendCodeCooldown.inSeconds;
   bool _isTimerActive = false;
-  String? _receivedPin;
-  String? _maskedEmail; // 👈 НОВОЕ ПОЛЕ для хранения замаскированного email
+  bool _isVerifying = false;
 
   @override
   void initState() {
@@ -155,20 +156,37 @@ class _PinVerificationScreenState extends State<PinVerificationScreen> {
   }
 
   void _requestPin() {
-    _forgotPinBloc!.add(RequestForgotPin(
-      login: widget.login,
-      password: '',
-    ));
+    _forgotPinBloc!.add(RequestForgotPin(login: widget.login));
+    _pinController.clear();
     _startTimer();
   }
 
+  void _verifyCode(AppLocalizations localizations) {
+    final code = _pinController.text.trim();
+    if (!isValidResetCode(code)) {
+      showCustomSnackBar(
+        context: context,
+        message: localizations.translate('enter_six_digit_code'),
+        isSuccess: false,
+      );
+      return;
+    }
+    setState(() => _isVerifying = true);
+    _forgotPinBloc!.add(VerifyForgotPinCode(login: widget.login, code: code));
+  }
+
   void _startTimer() {
+    _timer?.cancel();
     setState(() {
-      _secondsRemaining = 60;
+      _secondsRemaining = resendCodeCooldown.inSeconds;
       _isTimerActive = true;
     });
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_secondsRemaining > 0) {
         setState(() {
           _secondsRemaining--;
@@ -209,16 +227,14 @@ class _PinVerificationScreenState extends State<PinVerificationScreen> {
     return _ForgotPinShell(
       child: BlocListener<ForgotPinBloc, ForgotPinState>(
         listener: (context, state) {
-          if (state is ForgotPinSuccess) {
-            setState(() {
-              _receivedPin = state.pin.toString();
-              _maskedEmail = maskEmail(state.email);
-            });
+          if (state is ForgotPinVerified) {
+            setState(() => _isVerifying = false);
+            _navigateToPinSetup();
           } else if (state is ForgotPinFailure) {
-            // 👇 УЛУЧШЕННАЯ ОБРАБОТКА ОШИБОК
+            setState(() => _isVerifying = false);
             showCustomSnackBar(
               context: context,
-              message: state.error.replaceAll('Exception: ', ''),
+              message: authErrorText(localizations, state.error),
               isSuccess: false,
             );
           }
@@ -227,7 +243,7 @@ class _PinVerificationScreenState extends State<PinVerificationScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Почта, куда ушёл код. Цвета берём из темы, не из синего макета.
+            // Цвета берём из темы, не из синего макета.
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -255,35 +271,12 @@ class _PinVerificationScreenState extends State<PinVerificationScreen> {
                           ),
                         ),
                         const SizedBox(height: 4),
+                        // Почту сервер не возвращает, маску показать нельзя.
                         Text(
-                          localizations.translate('code_sent_to_email'),
+                          localizations.translate('code_sent_to_account_email'),
                           style: textStyles.bodyMd.copyWith(
                             fontSize: 13,
                             color: colors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        // 👇 Показываем замаскированный email
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.surfacePrimary.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: colors.buttonPrimaryBg.withValues(alpha: 0.4),
-                            ),
-                          ),
-                          child: Text(
-                            _maskedEmail ?? widget.login,
-                            style: textStyles.bodyMd.copyWith(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: colors.buttonPrimaryBg,
-                              letterSpacing: 0.5,
-                            ),
                           ),
                         ),
                       ],
@@ -298,6 +291,7 @@ class _PinVerificationScreenState extends State<PinVerificationScreen> {
               hintText: localizations.translate('enter_confirmation_code'),
               label: localizations.translate('confirmation_code_label'),
               keyboardType: TextInputType.number,
+              inputFormatters: resetCodeInputFormatters,
               backgroundColor: fieldBackground,
               labelColor: colors.textPrimary,
               hintColor: colors.textSecondary,
@@ -340,10 +334,10 @@ class _PinVerificationScreenState extends State<PinVerificationScreen> {
             if (!_isTimerActive)
               Center(
                 child: TextButton.icon(
-                  onPressed: _requestPin,
+                  onPressed: _isVerifying ? null : _requestPin,
                   icon: Icon(Icons.refresh, color: colors.buttonPrimaryBg),
                   label: Text(
-                    localizations.translate('did_not_receive_code'),
+                    localizations.translate('resend_code'),
                     style: textStyles.labelLg.copyWith(
                       color: colors.buttonPrimaryBg,
                       fontWeight: FontWeight.w600,
@@ -356,17 +350,9 @@ class _PinVerificationScreenState extends State<PinVerificationScreen> {
               buttonText: localizations.translate('confirm_code'),
               buttonColor: colors.buttonPrimaryBg,
               textColor: colors.buttonPrimaryFg,
-              onPressed: () {
-                if (_pinController.text == _receivedPin) {
-                  _navigateToPinSetup();
-                } else {
-                  showCustomSnackBar(
-                    context: context,
-                    message: localizations.translate('wrong_confirmation_code'),
-                    isSuccess: false,
-                  );
-                }
-              },
+              isLoading: _isVerifying,
+              onPressed:
+                  _isVerifying ? null : () => _verifyCode(localizations),
             ),
           ],
         ),

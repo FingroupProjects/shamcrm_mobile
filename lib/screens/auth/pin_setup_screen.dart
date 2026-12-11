@@ -308,6 +308,10 @@ class _PinSetupScreenState extends State<PinSetupScreen>
         await prefs.setBool('show_chat_in_deals',
             _toBool(response['result']['show_chat_in_deals']));
 
+        // «Закрыть диалог» в чатах: показываем, только если включено.
+        await prefs.setBool('chat_dialogs_enabled',
+            _toBool(response['result']['chat_dialogs_enabled']));
+
         await prefs.setBool('show_accept_button',
             _toBool(response['result']['show_accept_button']));
 

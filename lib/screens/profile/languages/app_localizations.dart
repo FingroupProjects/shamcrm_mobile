@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:crm_task_manager/screens/profile/languages/code_push_strings.dart';
 import 'package:crm_task_manager/utils/utf16_sanitizer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -83,6 +84,10 @@ class AppLocalizations {
     if (directValue != null && directValue.isNotEmpty) {
       return directValue;
     }
+
+    final codePushValue = codePushStrings[locale.languageCode]?[key] ??
+        codePushStrings[_defaultLanguageCode]?[key];
+    if (codePushValue != null) return codePushValue;
 
     for (final languageCode in _fallbackLanguageCodes) {
       final fallbackMap = _localeCache[languageCode];

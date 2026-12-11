@@ -8,7 +8,7 @@ import 'package:crm_task_manager/screens/profile/profile_widget/biometric_toggle
 import 'package:crm_task_manager/screens/profile/profile_widget/change_password_button.dart';
 import 'package:crm_task_manager/screens/profile/profile_widget/http_inspector_toggle.dart';
 import 'package:crm_task_manager/screens/profile/profile_widget/profile_button_1c.dart';
-import 'package:crm_task_manager/screens/profile/profile_widget/shake_action_button_widget.dart';
+// import 'package:crm_task_manager/screens/profile/profile_widget/shake_action_button_widget.dart';
 import 'package:crm_task_manager/screens/profile/profile_widget/switch_button.dart';
 import 'package:crm_task_manager/widgets/pin_adaptive_contrast.dart';
 import 'package:flutter/material.dart';
@@ -84,7 +84,7 @@ class _OtherSettingsScreenState extends State<OtherSettingsScreen> {
             ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
-                const ShakeActionButtonWidget(),
+                // const ShakeActionButtonWidget(),
                 PinChangeWidget(),
                 const ChangePasswordButton(),
                 BiometricToggleWidget(),

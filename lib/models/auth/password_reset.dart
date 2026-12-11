@@ -1,59 +1,80 @@
-/// Ответ `POST /forgot-password`.
-/// Сервер кладёт в `result` список: сначала карточку пользователя, затем код.
-/// Пример: `[{... "id": 8, "email": "..."}, 8762]`.
-class ForgotPasswordChallenge {
-  final int userId;
-  final String code;
-  final String email;
+import 'package:flutter/services.dart';
 
-  const ForgotPasswordChallenge({
-    required this.userId,
-    required this.code,
-    required this.email,
+/// Код из письма: ровно 6 цифр. Сервер проверяет его сам,
+/// в ответах `/forgot-password` и `/forgotPin` кода нет.
+const int resetCodeLength = 6;
+
+/// Минимальная длина пароля, которую принимает сервер.
+const int minPasswordLength = 8;
+
+/// Повторная отправка кода блокируется на это время после каждой отправки.
+const Duration resendCodeCooldown = Duration(seconds: 60);
+
+final List<TextInputFormatter> resetCodeInputFormatters = [
+  FilteringTextInputFormatter.digitsOnly,
+  LengthLimitingTextInputFormatter(resetCodeLength),
+];
+
+bool isValidResetCode(String value) =>
+    RegExp('^\\d{$resetCodeLength}\$').hasMatch(value.trim());
+
+/// Ошибка эндпоинтов входа и восстановления.
+/// [message] — текст сервера или ключ перевода из [fallback].
+class AuthApiException implements Exception {
+  final int statusCode;
+  final String message;
+
+  /// Сервер не прислал понятного текста, в [message] лежит ключ перевода.
+  final bool messageIsKey;
+
+  /// 422 без ошибок полей пароля/почты/логина: код неверный, истёк
+  /// или исчерпаны 5 попыток. Нужен новый код.
+  final bool isInvalidCode;
+
+  const AuthApiException({
+    required this.statusCode,
+    required this.message,
+    this.messageIsKey = false,
+    this.isInvalidCode = false,
   });
+
+  bool get isRateLimited => statusCode == 429;
+
+  @override
+  String toString() => message;
 }
 
-/// Разбирает `result` из `/forgot-password`.
-/// Код потом сравнивается на устройстве, как временный PIN в «Забыли PIN».
-ForgotPasswordChallenge parseForgotPasswordResult(
-  Object? result, {
-  String fallbackEmail = '',
+AuthApiException authApiException(
+  int statusCode,
+  Object? decoded, {
+  required String fallback,
 }) {
-  if (result is! List || result.length < 2 || result.first is! Map) {
-    throw const FormatException('forgot_password_bad_result');
-  }
-
-  final user = Map<String, dynamic>.from(result.first as Map);
-  final userId = _asInt(user['id']);
-  final code = resetCodeText(result[1]);
-  if (userId == null || code.isEmpty) {
-    throw const FormatException('forgot_password_bad_result');
-  }
-
-  final rawEmail = user['email']?.toString().trim() ?? '';
-  return ForgotPasswordChallenge(
-    userId: userId,
-    code: code,
-    email: rawEmail.isNotEmpty ? rawEmail : fallbackEmail.trim(),
+  final errors = decoded is Map ? decoded['errors'] : null;
+  final hasInputFieldError = errors is Map &&
+      errors.keys.any((key) => _inputFields.contains(key.toString()));
+  final isInvalidCode = statusCode == 422 && !hasInputFieldError;
+  final message = passwordApiErrorText(
+    decoded,
+    fallback: isInvalidCode ? 'invalid_or_expired_code' : fallback,
+  );
+  return AuthApiException(
+    statusCode: statusCode,
+    message: message,
+    messageIsKey: message == fallback || message == 'invalid_or_expired_code',
+    isInvalidCode: isInvalidCode,
   );
 }
 
-/// Число `8762` и строка `"8762"` должны совпасть с тем, что ввёл человек.
-String resetCodeText(Object? value) {
-  if (value is int) return value.toString();
-  if (value is num && value == value.roundToDouble()) {
-    return value.toInt().toString();
-  }
-  return value?.toString().trim() ?? '';
-}
+const Set<String> _inputFields = {
+  'email',
+  'login',
+  'current_password',
+  'password',
+  'password_confirmation',
+};
 
-bool passwordCodesMatch(String entered, String expected) {
-  final left = entered.trim();
-  final right = expected.trim();
-  return left.isNotEmpty && left == right;
-}
-
-/// `changePassword` и `setPassword` отвечают `{ "result": "Success", "errors": null }`.
+/// `changePassword`, `forgot-password`, `reset-password` и `forgotPin`
+/// отвечают `{ "result": "Success", "errors": null }`.
 bool passwordApiSucceeded(int statusCode, Object? decoded) {
   if (statusCode != 200 && statusCode != 201) return false;
   if (decoded is! Map) return false;
@@ -116,10 +137,4 @@ bool _isGenericValidationMessage(String message) {
   return lower == 'the given data was invalid.' ||
       lower == 'validation failed' ||
       lower == 'unprocessable entity';
-}
-
-int? _asInt(Object? value) {
-  if (value is int) return value;
-  if (value is num) return value.toInt();
-  return int.tryParse(value?.toString() ?? '');
 }

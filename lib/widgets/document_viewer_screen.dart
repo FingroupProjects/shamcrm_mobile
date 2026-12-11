@@ -6,6 +6,7 @@ import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
@@ -48,9 +49,8 @@ class DocumentViewer {
     required Uint8List bytes,
     required String fileName,
   }) async {
-    final name = fileName.toLowerCase().endsWith('.pdf')
-        ? fileName
-        : '$fileName.pdf';
+    final name =
+        fileName.toLowerCase().endsWith('.pdf') ? fileName : '$fileName.pdf';
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/$name');
     await file.writeAsBytes(bytes, flush: true);
@@ -77,7 +77,14 @@ class DocumentViewerScreen extends StatefulWidget {
 
 class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
   static const _imageExtensions = {
-    'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'heic', 'heif',
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'bmp',
+    'webp',
+    'heic',
+    'heif',
   };
 
   late final String _extension = widget.fileName.contains('.')
@@ -86,7 +93,9 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
 
   late final _DocKind _kind = _extension == 'pdf'
       ? _DocKind.pdf
-      : (_imageExtensions.contains(_extension) ? _DocKind.image : _DocKind.other);
+      : (_imageExtensions.contains(_extension)
+          ? _DocKind.image
+          : _DocKind.other);
 
   Future<Uint8List>? _pdfBytes;
   bool _busy = false;
@@ -125,6 +134,12 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
           isSuccess: true,
         );
       }
+    } on MissingPluginException {
+      // В сборках без нативной части flutter_file_dialog сохраняем через
+      // системное окно «Поделиться».
+      if (!mounted) return;
+      setState(() => _busy = false);
+      await _share();
     } catch (_) {
       if (!mounted) return;
       showCustomSnackBar(
@@ -143,7 +158,8 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
   Future<void> _print() async {
     final bytes = await _pdfBytes;
     if (bytes == null) return;
-    await Printing.layoutPdf(onLayout: (_) async => bytes, name: widget.fileName);
+    await Printing.layoutPdf(
+        onLayout: (_) async => bytes, name: widget.fileName);
   }
 
   Future<void> _openExternal() async {
@@ -153,7 +169,8 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
       showCustomSnackBar(
         context: context,
         message: result.type == ResultType.noAppToOpen
-            ? _t('document_viewer_no_app', 'Нет приложения, чтобы открыть этот файл')
+            ? _t('document_viewer_no_app',
+                'Нет приложения, чтобы открыть этот файл')
             : _t('document_viewer_open_failed', 'Не удалось открыть файл'),
         isSuccess: false,
       );
@@ -220,7 +237,9 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
       future: _pdfBytes,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return _buildOther(colors, error: _t('document_viewer_pdf_open_failed', 'Не удалось открыть PDF'));
+          return _buildOther(colors,
+              error: _t(
+                  'document_viewer_pdf_open_failed', 'Не удалось открыть PDF'));
         }
         final bytes = snapshot.data;
         if (bytes == null) {
@@ -229,7 +248,9 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
         return _PdfPagesView(
           bytes: bytes,
           background: colors.backgroundPrimary,
-          onError: () => _buildOther(colors, error: _t('document_viewer_pdf_open_failed', 'Не удалось открыть PDF')),
+          onError: () => _buildOther(colors,
+              error: _t(
+                  'document_viewer_pdf_open_failed', 'Не удалось открыть PDF')),
         );
       },
     );
@@ -281,7 +302,8 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
               const SizedBox(height: 8),
               Text(
                 error,
-                style: TextStyle(fontFamily: 'Gilroy', color: colors.textSecondary),
+                style: TextStyle(
+                    fontFamily: 'Gilroy', color: colors.textSecondary),
               ),
             ],
             const SizedBox(height: 24),
@@ -290,7 +312,8 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
               child: FilledButton.icon(
                 onPressed: _openExternal,
                 icon: const Icon(Icons.open_in_new_rounded),
-                label: Text(_t('document_viewer_open_in_app', 'Открыть в приложении')),
+                label: Text(
+                    _t('document_viewer_open_in_app', 'Открыть в приложении')),
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.buttonPrimaryBg,
                   foregroundColor: colors.buttonPrimaryFg,
@@ -336,7 +359,6 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       );
 }
-
 
 /// Страницы PDF с нормальным увеличением: щипок двумя пальцами,
 /// двойное касание (2.5× в точку касания / обратно), прокрутка пальцем.

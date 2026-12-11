@@ -4160,5 +4160,12 @@
   "shake_ref_income_articles": "Income articles",
   "shake_ref_expense_articles": "Expense articles",
   "other_settings_title": "Other",
-  "other_settings_subtitle": "Shake, PIN code, password, biometrics"
+  "other_settings_subtitle": "Shake, PIN code, password, biometrics",
+  "chat_close_dialog": "Close dialog",
+  "chat_dialog_closed_success": "Success. Dialog closed",
+  "chat_dialog_close_error": "Failed to close the dialog",
+  "chat_dialog_event_closed": "Dialog closed",
+  "chat_dialog_event_created_n": "Dialog #{n} created",
+  "chat_dialog_event_closed_by": "Dialog #{n} closed: {name}, {date}",
+  "chat_dialog_event_closed_at": "Dialog #{n} closed, {date}"
 }

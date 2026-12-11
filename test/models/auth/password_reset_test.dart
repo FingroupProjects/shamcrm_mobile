@@ -2,51 +2,64 @@ import 'package:crm_task_manager/models/auth/password_reset.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('forgot-password result is user card plus code', () {
-    final challenge = parseForgotPasswordResult(
-      [
-        {
-          'id': 8,
-          'email': 'dilshodjon@fingroup.tj',
-          'login': 'D_Avezov',
+  test('reset code is exactly six digits', () {
+    expect(isValidResetCode('123456'), isTrue);
+    expect(isValidResetCode(' 123456 '), isTrue);
+    expect(isValidResetCode('1234'), isFalse);
+    expect(isValidResetCode('1234567'), isFalse);
+    expect(isValidResetCode('12a456'), isFalse);
+  });
+
+  test('wrong or expired code is 422 without field errors', () {
+    final error = authApiException(
+      422,
+      {'message': 'Неверный или просроченный код. Запросите новый код.'},
+      fallback: 'password_change_error',
+    );
+
+    expect(error.isInvalidCode, isTrue);
+    expect(error.isRateLimited, isFalse);
+    expect(error.messageIsKey, isFalse);
+    expect(error.message, 'Неверный или просроченный код. Запросите новый код.');
+  });
+
+  test('wrong code without readable text falls back to translation key', () {
+    final error = authApiException(
+      422,
+      {'message': 'The given data was invalid.', 'errors': {'code': []}},
+      fallback: 'password_change_error',
+    );
+
+    expect(error.isInvalidCode, isTrue);
+    expect(error.messageIsKey, isTrue);
+    expect(error.message, 'invalid_or_expired_code');
+  });
+
+  test('password field error is not an invalid code', () {
+    final error = authApiException(
+      422,
+      {
+        'message': 'The given data was invalid.',
+        'errors': {
+          'password': ['Пароль должен быть не короче 8 символов'],
         },
-        8762,
-      ],
+      },
+      fallback: 'password_change_error',
     );
 
-    expect(challenge.userId, 8);
-    expect(challenge.code, '8762');
-    expect(challenge.email, 'dilshodjon@fingroup.tj');
-    expect(passwordCodesMatch('8762', challenge.code), isTrue);
-    expect(passwordCodesMatch('0000', challenge.code), isFalse);
+    expect(error.isInvalidCode, isFalse);
+    expect(error.message, 'Пароль должен быть не короче 8 символов');
   });
 
-  test('string code and fallback email still parse', () {
-    final challenge = parseForgotPasswordResult(
-      [
-        {'id': '15'},
-        '4410',
-      ],
-      fallbackEmail: 'user@example.com',
+  test('429 is rate limited', () {
+    final error = authApiException(
+      429,
+      {'message': 'Too Many Attempts.'},
+      fallback: 'forgot_password_error',
     );
 
-    expect(challenge.userId, 15);
-    expect(challenge.code, '4410');
-    expect(challenge.email, 'user@example.com');
-  });
-
-  test('broken forgot-password payload is rejected', () {
-    expect(
-      () => parseForgotPasswordResult({'code': 1}),
-      throwsFormatException,
-    );
-    expect(
-      () => parseForgotPasswordResult([
-        {'email': 'a@b.c'},
-        10,
-      ]),
-      throwsFormatException,
-    );
+    expect(error.isRateLimited, isTrue);
+    expect(error.isInvalidCode, isFalse);
   });
 
   test('success response is result Success with empty errors', () {

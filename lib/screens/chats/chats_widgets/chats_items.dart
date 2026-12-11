@@ -23,6 +23,9 @@ class ChatItem {
   final int? chatId;
   final List<ChatLabel> labels;
 
+  /// `dialog_status` из списка чатов — чтобы «Закрыть диалог» был виден сразу.
+  final String? dialogStatus;
+
   ChatItem(
     this.name,
     this.message,
@@ -33,6 +36,7 @@ class ChatItem {
     this.isGroup = false,
     this.chatId,
     this.labels = const [],
+    this.dialogStatus,
   });
 
   get id => null;

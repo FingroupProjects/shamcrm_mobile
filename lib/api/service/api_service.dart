@@ -23,6 +23,7 @@ import 'package:crm_task_manager/models/money/income_model.dart';
 import 'package:crm_task_manager/models/money/add_income_model.dart';
 import 'package:crm_task_manager/models/chat/chatById_model.dart';
 import 'package:crm_task_manager/models/chat/chat_messages_page.dart';
+import 'package:crm_task_manager/models/chat/chat_dialog.dart';
 import 'package:crm_task_manager/models/chat/chatGetId_model.dart';
 import 'package:crm_task_manager/models/chat/chatTaskProfile_model.dart';
 import 'package:crm_task_manager/models/chat/chat_tab_model.dart';
@@ -340,7 +341,7 @@ class ApiService extends ApiServiceBase {
     '/checkDomain',
     // На экране входа токена ещё нет: человек как раз не может войти.
     '/forgot-password',
-    '/setPassword',
+    '/reset-password',
     // '/add-fcm-token',
   ];
 

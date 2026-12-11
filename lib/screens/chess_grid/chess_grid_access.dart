@@ -98,15 +98,17 @@ class ChessGridAccess {
     'apartment.delete',
     'apartment.book',
     'booking_setting.manage',
-    'contract.read',
-    'contract.create',
-    'contract.update',
-    'contract.upload_signed',
-    'contract.delete',
-    'contract.manage_settings',
-    'kpi.view.department',
-    'kpi.plan.update',
-    'installment.read',
+    // Права договоров, KPI и рассрочек бывают и без шахматки,
+    // поэтому по ним вкладку в меню не показываем.
+    // 'contract.read',
+    // 'contract.create',
+    // 'contract.update',
+    // 'contract.upload_signed',
+    // 'contract.delete',
+    // 'contract.manage_settings',
+    // 'kpi.view.department',
+    // 'kpi.plan.update',
+    // 'installment.read',
   ];
 
   static const none = ChessGridAccess(

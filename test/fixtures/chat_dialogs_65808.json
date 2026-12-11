@@ -1,0 +1,216 @@
+{
+    "result": {
+        "dialog_status": "open",
+        "dialogs": [
+            {
+                "id": 30,
+                "opened_at": "2026-12-11T15:44:11+05:00",
+                "open_trigger": "backfill",
+                "opened_by": null,
+                "opened_message_id": null,
+                "closed_at": null,
+                "close_type": null,
+                "closed_by": null
+            },
+            {
+                "id": 29,
+                "opened_at": "2026-12-11T15:44:11+05:00",
+                "open_trigger": "manager",
+                "opened_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                },
+                "opened_message_id": 348693,
+                "closed_at": "2026-12-11T15:45:33+05:00",
+                "close_type": "disabled",
+                "closed_by": null
+            },
+            {
+                "id": 28,
+                "opened_at": "2026-12-11T15:43:59+05:00",
+                "open_trigger": "manager",
+                "opened_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                },
+                "opened_message_id": 348692,
+                "closed_at": "2026-12-11T15:44:01+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 27,
+                "opened_at": "2026-12-11T15:24:45+05:00",
+                "open_trigger": "manager",
+                "opened_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                },
+                "opened_message_id": 348691,
+                "closed_at": "2026-12-11T15:24:47+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 26,
+                "opened_at": "2026-12-11T15:16:18+05:00",
+                "open_trigger": "manager",
+                "opened_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                },
+                "opened_message_id": 348690,
+                "closed_at": "2026-12-11T15:24:40+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 22,
+                "opened_at": "2026-12-08T16:47:22+05:00",
+                "open_trigger": "backfill",
+                "opened_by": null,
+                "opened_message_id": null,
+                "closed_at": "2026-12-11T15:16:01+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 20,
+                "opened_at": "2026-12-08T16:47:22+05:00",
+                "open_trigger": "backfill",
+                "opened_by": null,
+                "opened_message_id": null,
+                "closed_at": "2026-12-11T09:04:07+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 9,
+                "opened_at": "2026-12-08T16:47:22+05:00",
+                "open_trigger": "client",
+                "opened_by": null,
+                "opened_message_id": 348671,
+                "closed_at": "2026-12-08T16:51:41+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 8,
+                "opened_at": "2026-12-08T16:05:31+05:00",
+                "open_trigger": "client",
+                "opened_by": null,
+                "opened_message_id": 348669,
+                "closed_at": "2026-12-08T16:05:59+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 7,
+                "opened_at": "2026-12-08T16:04:16+05:00",
+                "open_trigger": "client",
+                "opened_by": null,
+                "opened_message_id": 348668,
+                "closed_at": "2026-12-08T16:04:41+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 6,
+                "opened_at": "2026-12-08T15:42:11+05:00",
+                "open_trigger": "manager",
+                "opened_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                },
+                "opened_message_id": 348666,
+                "closed_at": "2026-12-08T16:04:07+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 5,
+                "opened_at": "2026-12-08T15:41:33+05:00",
+                "open_trigger": "client",
+                "opened_by": null,
+                "opened_message_id": 348665,
+                "closed_at": "2026-12-08T15:41:37+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 3,
+                "opened_at": "2026-12-08T15:03:36+05:00",
+                "open_trigger": "client",
+                "opened_by": null,
+                "opened_message_id": 348663,
+                "closed_at": "2026-12-08T15:04:02+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 2,
+                "opened_at": "2026-12-08T15:00:16+05:00",
+                "open_trigger": "manager",
+                "opened_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                },
+                "opened_message_id": 348662,
+                "closed_at": "2026-12-08T15:00:31+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            },
+            {
+                "id": 1,
+                "opened_at": "2026-12-08T14:59:22+05:00",
+                "open_trigger": "client",
+                "opened_by": null,
+                "opened_message_id": 348660,
+                "closed_at": "2026-12-08T14:59:54+05:00",
+                "close_type": "manual",
+                "closed_by": {
+                    "id": 1,
+                    "name": "Admin \u0414\u0438\u0440\u0435\u043a\u0442\u043e\u0440"
+                }
+            }
+        ]
+    },
+    "errors": null,
+    "server_time": "2026-12-11T11:23:22.231Z"
+}

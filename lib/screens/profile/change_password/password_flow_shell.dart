@@ -3,6 +3,7 @@ import 'package:crm_task_manager/core/theme/background/app_background_preset.dar
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/custom_textfield.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Карточка на том же фоне, что экран «Забыли PIN».
 /// Заголовок и поля смены пароля живут внутри неё.
@@ -110,6 +111,7 @@ Widget passwordFlowField({
   required String hint,
   bool isPassword = false,
   TextInputType keyboardType = TextInputType.text,
+  List<TextInputFormatter>? inputFormatters,
 }) {
   final colors = context.appColors;
   return CustomTextField(
@@ -118,6 +120,7 @@ Widget passwordFlowField({
     label: label,
     isPassword: isPassword,
     keyboardType: keyboardType,
+    inputFormatters: inputFormatters,
     backgroundColor: colors.backgroundPrimary.withValues(alpha: 0.36),
     labelColor: colors.textPrimary,
     hintColor: colors.textSecondary,

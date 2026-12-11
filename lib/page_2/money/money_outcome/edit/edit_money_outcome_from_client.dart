@@ -347,9 +347,10 @@ class _EditMoneyOutcomeFromClientState
               } else if (state is GetAllLeadError && mounted) {
                 debugPrint('Lead loading error: ${state.toString()}');
                 _showSnackBar(
-                    AppLocalizations.of(context)!
-                            .translate('error_loading_leads') ??
-                        'Ошибка загрузки лидов',
+                    (AppLocalizations.of(context)!
+                                .translate('error_loading_leads') ??
+                            'Ошибка загрузки лидов')
+                        .replaceAll('{error}', state.message),
                     false);
               }
             },

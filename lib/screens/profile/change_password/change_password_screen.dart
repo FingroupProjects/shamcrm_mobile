@@ -1,10 +1,10 @@
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/custom_button.dart';
+import 'package:crm_task_manager/screens/auth/auth_error_text.dart';
 import 'package:crm_task_manager/screens/profile/change_password/forgot_password_screen.dart';
 import 'package:crm_task_manager/screens/profile/change_password/password_flow_shell.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
-import 'package:crm_task_manager/utils/user_friendly_error.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 
@@ -66,7 +66,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
       if (!mounted) return;
-      _showError(friendlyError(error));
+      _showError(authErrorText(localizations, error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

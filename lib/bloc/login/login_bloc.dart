@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/models/auth/login_model.dart';
+import 'package:crm_task_manager/models/auth/password_reset.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'login_event.dart';
 import 'login_state.dart';
@@ -39,6 +40,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         emit(LoginLoaded(loginResponse.token, loginResponse.user, hasMiniApp));
       } catch (e) {
         //print('LoginBloc: Ошибка входа: $e');
+        if (e is AuthApiException && e.isRateLimited) {
+          emit(LoginError('Слишком много попыток, попробуйте через минуту'));
+          return;
+        }
         if (_isNetworkError(e)) {
           emit(LoginError('Нет подключения к интернету'));
           return;

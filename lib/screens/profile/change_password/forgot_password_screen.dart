@@ -4,18 +4,17 @@ import 'package:crm_task_manager/api/service/api_service.dart';
 import 'package:crm_task_manager/core/theme/helpers/theme_context_extension.dart';
 import 'package:crm_task_manager/custom_widget/custom_button.dart';
 import 'package:crm_task_manager/models/auth/password_reset.dart';
-import 'package:crm_task_manager/screens/auth/forgot_pin.dart';
+import 'package:crm_task_manager/screens/auth/auth_error_text.dart';
 import 'package:crm_task_manager/screens/profile/change_password/password_flow_shell.dart';
 import 'package:crm_task_manager/screens/profile/languages/app_localizations.dart';
-import 'package:crm_task_manager/utils/user_friendly_error.dart';
 import 'package:crm_task_manager/widgets/snackbar_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-enum _ForgotStep { email, code, password }
+enum _ForgotStep { email, reset }
 
-/// Восстановление пароля: почта → код из письма → новый пароль.
-/// Код приходит в ответе `/forgot-password` и проверяется так же, как PIN.
+/// Восстановление пароля: почта → код из письма и новый пароль.
+/// Код проверяет сервер в `/reset-password`, в ответе `/forgot-password` его нет.
 /// С входа почта уже известна: [initialEmail] сразу запрашивает код.
 class ForgotPasswordScreen extends StatefulWidget {
   final String? initialEmail;
@@ -33,9 +32,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final TextEditingController _confirmController = TextEditingController();
 
   _ForgotStep _step = _ForgotStep.email;
-  ForgotPasswordChallenge? _challenge;
+  bool _codeSent = false;
   Timer? _timer;
-  int _secondsRemaining = 60;
+  int _secondsRemaining = resendCodeCooldown.inSeconds;
   bool _isTimerActive = false;
   bool _isLoading = false;
 
@@ -47,7 +46,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     // Почту только что ввели на входе. Сразу шлём код, без второго поля почты.
     _emailController.text = email;
-    _step = _ForgotStep.code;
+    _step = _ForgotStep.reset;
     _isLoading = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _requestCode();
@@ -66,19 +65,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   void _goBack() {
     if (_isLoading) return;
-    setState(() {
-      if (_step == _ForgotStep.password) {
-        _step = _ForgotStep.code;
-      } else {
-        _step = _ForgotStep.email;
-      }
-    });
+    setState(() => _step = _ForgotStep.email);
   }
 
   Future<void> _requestCode() async {
     final localizations = AppLocalizations.of(context)!;
     final email = _emailController.text.trim();
     if (!_looksLikeEmail(email)) {
+      if (_isLoading) setState(() => _isLoading = false);
       _showError(localizations.translate('invalid_email'));
       return;
     }
@@ -86,52 +80,42 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() => _isLoading = true);
     try {
       final api = await _apiReadyForReset();
-      final challenge = await api.requestForgotPassword(email);
+      await api.requestForgotPassword(email);
       if (!mounted) return;
       setState(() {
-        _challenge = challenge;
-        _step = _ForgotStep.code;
+        _codeSent = true;
+        _step = _ForgotStep.reset;
         _codeController.clear();
       });
       _startTimer();
     } catch (error) {
       if (!mounted) return;
       // Кода ещё нет — возвращаем поле почты, чтобы можно было отправить снова.
-      if (_challenge == null) {
+      if (!_codeSent) {
         setState(() => _step = _ForgotStep.email);
       }
-      _showError(friendlyError(error));
+      _showError(authErrorText(localizations, error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  void _confirmCode() {
-    final localizations = AppLocalizations.of(context)!;
-    final challenge = _challenge;
-    if (challenge == null) {
-      _showError(localizations.translate('forgot_password_bad_result'));
-      return;
-    }
-    if (!passwordCodesMatch(_codeController.text, challenge.code)) {
-      _showError(localizations.translate('wrong_confirmation_code'));
-      return;
-    }
-    setState(() => _step = _ForgotStep.password);
-  }
-
   Future<void> _saveNewPassword() async {
     final localizations = AppLocalizations.of(context)!;
-    final challenge = _challenge;
+    final code = _codeController.text.trim();
     final password = _passwordController.text;
     final confirm = _confirmController.text;
 
-    if (challenge == null) {
-      _showError(localizations.translate('forgot_password_bad_result'));
+    if (!isValidResetCode(code)) {
+      _showError(localizations.translate('enter_six_digit_code'));
       return;
     }
     if (password.trim().isEmpty || confirm.trim().isEmpty) {
       _showError(localizations.translate('fill_all_fields'));
+      return;
+    }
+    if (password.length < minPasswordLength) {
+      _showError(localizations.translate('password_min_length'));
       return;
     }
     if (password != confirm) {
@@ -142,8 +126,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() => _isLoading = true);
     try {
       final api = await _apiReadyForReset();
-      await api.setPasswordAfterReset(
-        userId: challenge.userId,
+      await api.resetPassword(
+        email: _emailController.text,
+        code: code,
         password: password,
         passwordConfirmation: confirm,
       );
@@ -154,10 +139,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         isSuccess: true,
       );
       await Future.delayed(const Duration(milliseconds: 400));
-      if (mounted) Navigator.of(context).pop(true);
+      // Сервер отозвал все токены. Если человек был в аккаунте,
+      // приложение само уйдёт на экран входа.
+      final redirected = await api.endSessionAfterPasswordReset();
+      if (!redirected && mounted) Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
-      _showError(friendlyError(error));
+      if (error is AuthApiException && error.isInvalidCode) {
+        _codeController.clear();
+      }
+      _showError(authErrorText(localizations, error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -166,7 +157,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   void _startTimer() {
     _timer?.cancel();
     setState(() {
-      _secondsRemaining = 60;
+      _secondsRemaining = resendCodeCooldown.inSeconds;
       _isTimerActive = true;
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -226,10 +217,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     switch (_step) {
       case _ForgotStep.email:
         return localizations.translate('forgot_password_title');
-      case _ForgotStep.code:
+      case _ForgotStep.reset:
         return localizations.translate('check_email');
-      case _ForgotStep.password:
-        return localizations.translate('new_password');
     }
   }
 
@@ -237,10 +226,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     switch (_step) {
       case _ForgotStep.email:
         return localizations.translate('forgot_password_subtitle');
-      case _ForgotStep.code:
-        return localizations.translate('enter_code_below');
-      case _ForgotStep.password:
-        return localizations.translate('new_password_subtitle');
+      case _ForgotStep.reset:
+        return localizations.translate('reset_password_subtitle');
     }
   }
 
@@ -248,10 +235,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     switch (_step) {
       case _ForgotStep.email:
         return _emailStep(localizations);
-      case _ForgotStep.code:
-        return _codeStep(localizations);
-      case _ForgotStep.password:
-        return _passwordStep(localizations);
+      case _ForgotStep.reset:
+        return _resetStep(localizations);
     }
   }
 
@@ -279,16 +264,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
   }
 
-  Widget _codeStep(AppLocalizations localizations) {
+  Widget _resetStep(AppLocalizations localizations) {
     final colors = context.appColors;
     final textStyles = context.appTextStyles;
-    final shownEmail = maskEmail(_challenge?.email ?? _emailController.text);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SentEmailCard(email: shownEmail),
+        _SentEmailCard(email: _emailController.text.trim()),
         const SizedBox(height: 20),
         passwordFlowField(
           context: context,
@@ -296,8 +280,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           label: localizations.translate('confirmation_code_label'),
           hint: localizations.translate('enter_confirmation_code'),
           keyboardType: TextInputType.number,
+          inputFormatters: resetCodeInputFormatters,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         if (_isTimerActive)
           Center(
             child: Text(
@@ -314,7 +299,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               onPressed: _isLoading ? null : _requestCode,
               icon: Icon(Icons.refresh, color: colors.buttonPrimaryBg),
               label: Text(
-                localizations.translate('did_not_receive_code'),
+                localizations.translate('resend_code'),
                 style: textStyles.labelLg.copyWith(
                   color: colors.buttonPrimaryBg,
                   fontWeight: FontWeight.w600,
@@ -322,28 +307,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
             ),
           ),
-        const SizedBox(height: 16),
-        CustomButton(
-          buttonText: localizations.translate('confirm_code'),
-          buttonColor: colors.buttonPrimaryBg,
-          textColor: colors.buttonPrimaryFg,
-          isLoading: _isLoading,
-          onPressed: _isLoading ? null : _confirmCode,
-        ),
-      ],
-    );
-  }
-
-  Widget _passwordStep(AppLocalizations localizations) {
-    final colors = context.appColors;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
+        const SizedBox(height: 12),
         passwordFlowField(
           context: context,
           controller: _passwordController,
           label: localizations.translate('new_password'),
-          hint: localizations.translate('enter_new_password'),
+          hint: localizations.translate('password_min_length'),
           isPassword: true,
         ),
         const SizedBox(height: 16),
@@ -396,7 +365,7 @@ class _SentEmailCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  localizations.translate('code_sent_to_email'),
+                  localizations.translate('code_sent_if_email_registered'),
                   style: textStyles.bodyMd.copyWith(
                     fontSize: 13,
                     color: colors.textSecondary,

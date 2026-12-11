@@ -10,7 +10,10 @@ import 'package:crm_task_manager/bloc/chats/delete_message/delete_message_state.
 import 'package:crm_task_manager/bloc/cubit/listen_sender_file_cubit.dart';
 import 'package:crm_task_manager/bloc/cubit/listen_sender_text_cubit.dart';
 import 'package:crm_task_manager/bloc/cubit/listen_sender_voice_cubit.dart';
+import 'package:crm_task_manager/bloc/chat_dialog/chat_dialog_cubit.dart';
 import 'package:crm_task_manager/bloc/messaging/messaging_cubit.dart';
+import 'package:crm_task_manager/models/chat/chat_dialog.dart';
+import 'package:crm_task_manager/screens/chats/chats_widgets/chat_dialog_event_chip.dart';
 import 'package:crm_task_manager/models/chat/chatGetId_model.dart';
 import 'package:crm_task_manager/models/common/integration_model.dart';
 import 'package:crm_task_manager/utils/active_chat_tracker.dart';
@@ -151,6 +154,15 @@ class _ChatSmsScreenState extends State<ChatSmsScreen>
   // Состояние ИИ по чату: paused=true значит выключено (в UI показываем инверсию).
   bool _isAiPaused = false;
   bool _isAiFollowupPaused = false;
+  // «Закрыть диалог»: только для лидов, видимость решает ChatDialogCubit.
+  late final ChatDialogCubit _dialogCubit = ChatDialogCubit(
+    apiService: widget.apiService,
+    chatId: widget.chatId,
+  );
+  // Новое сообщение в закрытом диалоге — повод перечитать dialog_status.
+  int? _lastNewestMessageIdForDialog;
+  // Перерисовка ленты, когда пришли «Диалог #N создан / закрыт».
+  StreamSubscription<List<ChatDialogTimelineEvent>>? _dialogTimelineSub;
   // Один POST readMessages на один up_to_message_id, даже если UI зовёт пачкой.
   final List<StreamSubscription<dynamic>> _sharedUserSubscriptions = [];
   late final ChatReadMarker _readMarker = ChatReadMarker(
@@ -1199,16 +1211,85 @@ class _ChatSmsScreenState extends State<ChatSmsScreen>
   Future<void> _refreshAiState() async {
     if (_isPendingGreenApiChat || widget.chatId <= 0) return;
     try {
-      final state = await widget.apiService.getChatAiState(widget.chatId);
+      // Тот же /chat/{id} отдаёт dialog_status — второй запрос не нужен.
+      final state = await widget.apiService.getChatRemoteState(widget.chatId);
       if (!mounted) return;
       setState(() {
-        _isAiPaused = state['is_ai_paused'] ?? _isAiPaused;
-        _isAiFollowupPaused =
-            state['is_ai_followup_paused'] ?? _isAiFollowupPaused;
+        _isAiPaused = state.isAiPaused;
+        _isAiFollowupPaused = state.isAiFollowupPaused;
       });
+      if (_supportsDialogClosing) {
+        _dialogCubit.applyStatus(state.dialogStatus);
+      }
     } catch (e) {
       debugPrint('ChatSmsScreen: refresh ai state error: $e');
     }
+  }
+
+  bool get _supportsDialogClosing =>
+      widget.endPointInTab == 'lead' &&
+      widget.chatId > 0 &&
+      !_isPendingGreenApiChat;
+
+  Future<void> _closeDialog() async {
+    final success = await _dialogCubit.closeDialog();
+    if (!mounted) return;
+    final loc = AppLocalizations.of(context);
+    showCustomSnackBar(
+      context: context,
+      message: success
+          ? (loc?.translate('chat_dialog_closed_success') ??
+              'Успешно. Диалог закрыт')
+          : (loc?.translate('chat_dialog_close_error') ??
+              'Не удалось закрыть диалог'),
+      isSuccess: success,
+    );
+  }
+
+  /// Бэкенд открывает диалог заново при первом новом сообщении.
+  /// Когда в закрытом диалоге появляется новое сообщение — перечитываем статус.
+  void _handleMessagesForDialogStatus(MessagesCollectionState state) {
+    if (!_supportsDialogClosing || state.messages.isEmpty) return;
+    final newestId = state.messages.first.id;
+    if (newestId <= 0) return;
+    final previous = _lastNewestMessageIdForDialog;
+    _lastNewestMessageIdForDialog = newestId;
+    if (previous == null || newestId == previous) return;
+    if (_dialogCubit.state.status == ChatDialogStatus.closed) {
+      _dialogCubit.refreshStatus();
+    }
+  }
+
+  /// «Диалог #11 закрыт: Admin Директор, 11.12 15:24» / «Диалог #12 создан».
+  String _dialogEventLabel(ChatDialogTimelineEvent event) {
+    final loc = AppLocalizations.of(context);
+    final n = event.number.toString();
+    if (!event.isClosed) {
+      return (loc?.translate('chat_dialog_event_created_n') ??
+              'Диалог #{n} создан')
+          .replaceAll('{n}', n);
+    }
+    final at = event.at.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final date =
+        '${two(at.day)}.${two(at.month)}\u00A0${two(at.hour)}:${two(at.minute)}';
+    final name = event.actorName;
+    final template = name != null
+        ? (loc?.translate('chat_dialog_event_closed_by') ??
+            'Диалог #{n} закрыт: {name}, {date}')
+        : (loc?.translate('chat_dialog_event_closed_at') ??
+            'Диалог #{n} закрыт, {date}');
+    return template
+        .replaceAll('{n}', n)
+        .replaceAll('{name}', name ?? '')
+        .replaceAll('{date}', date);
+  }
+
+  Widget _buildDialogEventDivider(ChatDialogTimelineEvent event) {
+    return ChatDialogEventChip(
+      label: _dialogEventLabel(event),
+      isClosed: event.isClosed,
+    );
   }
 
   // Открывает шторку с переключателями «ИИ в чате» и «Дожим».
@@ -1386,6 +1467,18 @@ class _ChatSmsScreenState extends State<ChatSmsScreen>
 
     _itemPositionsListener.itemPositions
         .addListener(_handleVisiblePositionsChanged);
+
+    if (_supportsDialogClosing) {
+      // Статус из списка чатов: кнопка видна сразу, без ожидания /chat/{id}.
+      _dialogCubit.seedStatus(widget.chatItem.dialogStatus);
+      _dialogTimelineSub = _dialogCubit.stream
+          .map((state) => state.timeline)
+          .distinct()
+          .listen((_) {
+        if (mounted) setState(() {});
+      });
+      _dialogCubit.loadSettings();
+    }
 
     ChatUnreadCounterService.instance.markChatOpened(
       unreadCount: widget.chatItem.unreadCount,
@@ -2596,6 +2689,7 @@ class _ChatSmsScreenState extends State<ChatSmsScreen>
         }
         if (state is MessagesCollectionState) {
           _markMessagesAsRead();
+          _handleMessagesForDialogStatus(state);
         }
       },
       child: BlocListener<DeleteMessageBloc, DeleteMessageState>(
@@ -2616,6 +2710,8 @@ class _ChatSmsScreenState extends State<ChatSmsScreen>
           child: Scaffold(
             extendBodyBehindAppBar: true,
             appBar: TelegramChatAppBar(
+              dialogCubit: _supportsDialogClosing ? _dialogCubit : null,
+              onCloseDialogTap: _closeDialog,
               name: isSupportChat
                   ? AppLocalizations.of(context)!.translate('support_chat_name')
                   : (_headerChatName.isNotEmpty
@@ -3118,6 +3214,32 @@ class _ChatSmsScreenState extends State<ChatSmsScreen>
 
                         List<Widget> widgets = [];
 
+                        // «Диалог #N создан / закрыт» между сообщениями.
+                        // В поиске не показываем: лента там не сплошная.
+                        final dialogTimeline =
+                            (state.searchQuery ?? '').trim().isEmpty
+                            ? _dialogCubit.state.timeline
+                            : const <ChatDialogTimelineEvent>[];
+                        final dialogEventsAbove = dialogTimeline.isEmpty
+                            ? const <ChatDialogTimelineEvent>[]
+                            : ChatDialogTimelineEvent.above(
+                                dialogTimeline,
+                                messageAt:
+                                    DateTime.parse(message.createMessateTime),
+                                olderMessageAt: index + 1 < messages.length
+                                    ? DateTime.tryParse(messages[index + 1]
+                                        .createMessateTime)
+                                    : null,
+                                includeOlder: state.hasReachedMax,
+                              );
+                        // События прошлых дней — над плашкой даты,
+                        // события этого дня — под ней, как на вебе.
+                        for (final event in dialogEventsAbove) {
+                          if (!isSameDay(event.at.toLocal(), messageDate)) {
+                            widgets.add(_buildDialogEventDivider(event));
+                          }
+                        }
+
                         if (shouldShowDate) {
                           final appearance = ChatAppearanceScope.of(context);
                           widgets.add(
@@ -3180,6 +3302,11 @@ class _ChatSmsScreenState extends State<ChatSmsScreen>
                           index,
                         );
 
+                        for (final event in dialogEventsAbove) {
+                          if (isSameDay(event.at.toLocal(), messageDate)) {
+                            widgets.add(_buildDialogEventDivider(event));
+                          }
+                        }
                         if (!shouldSkipAsGroupedMedia) {
                           widgets.add(
                             MessageItemWidget(
@@ -3260,6 +3387,15 @@ class _ChatSmsScreenState extends State<ChatSmsScreen>
                               onRateMessage: _rateAiMessage,
                             ),
                           );
+                        }
+                        if (index == 0 && dialogTimeline.isNotEmpty) {
+                          for (final event in ChatDialogTimelineEvent.below(
+                            dialogTimeline,
+                            newestMessageAt:
+                                DateTime.parse(message.createMessateTime),
+                          )) {
+                            widgets.add(_buildDialogEventDivider(event));
+                          }
                         }
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -4731,6 +4867,8 @@ class _ChatSmsScreenState extends State<ChatSmsScreen>
     debugPrint('🗑️ ChatSmsScreen.dispose START for chat ${widget.chatId}');
 
     _persistChatDraft();
+    _dialogTimelineSub?.cancel();
+    _dialogCubit.close();
 
     if (_isPendingGreenApiChat) {
       _searchDebounce?.cancel();

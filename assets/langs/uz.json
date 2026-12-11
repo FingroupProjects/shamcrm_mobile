@@ -4169,5 +4169,12 @@
   "shake_ref_income_articles": "Daromad moddalari",
   "shake_ref_expense_articles": "Xarajat moddalari",
   "other_settings_title": "Boshqalar",
-  "other_settings_subtitle": "Silkitish, PIN-kod, parol, biometriya"
+  "other_settings_subtitle": "Silkitish, PIN-kod, parol, biometriya",
+  "chat_close_dialog": "Dialogni yopish",
+  "chat_dialog_closed_success": "Muvaffaqiyatli. Dialog yopildi",
+  "chat_dialog_close_error": "Dialogni yopib bo‘lmadi",
+  "chat_dialog_event_closed": "Dialog yopildi",
+  "chat_dialog_event_created_n": "Dialog #{n} yaratildi",
+  "chat_dialog_event_closed_by": "Dialog #{n} yopildi: {name}, {date}",
+  "chat_dialog_event_closed_at": "Dialog #{n} yopildi, {date}"
 }

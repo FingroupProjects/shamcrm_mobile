@@ -111,6 +111,16 @@ extension ApiAuthX on ApiService {
             'ApiService: login - Error: Status ${response.statusCode}, Body: ${response.body}');
       }
 
+      // 5 неудачных попыток на логин или 30 с одного IP за минуту.
+      // Повторять запрос автоматически нельзя.
+      if (response.statusCode == 429) {
+        throw const AuthApiException(
+          statusCode: 429,
+          message: 'too_many_attempts',
+          messageIsKey: true,
+        );
+      }
+
       // Извлекаем сообщение об ошибке из ответа сервера
       String errorMessage = 'Неправильный Логин или Пароль!';
       try {
@@ -206,67 +216,28 @@ extension ApiAuthX on ApiService {
     throw Exception('Не удалось проверить доступ пользователя');
   }
 
-  Future<ForgotPinResponse> forgotPin(LoginModel loginModel) async {
-    try {
-      final organizationId = await getSelectedOrganization();
-      final url =
-          '/forgotPin${organizationId != null ? '?organization_id=$organizationId' : ''}';
+  /// Код уходит на почту пользователя с этим логином.
+  /// Ответ всегда одинаковый, есть такой логин или нет.
+  Future<void> forgotPin(String login) async {
+    final organizationId = await getSelectedOrganization();
+    final response = await _postRequest(
+      '/forgotPin${organizationId != null ? '?organization_id=$organizationId' : ''}',
+      {'login': login.trim()},
+    );
+    _ensureAuthActionSucceeded(response, fallback: 'forgot_password_error');
+  }
 
-      final response = await _postRequest(
-        url,
-        {
-          'login': loginModel.login,
-          'password': loginModel.password,
-        },
-      );
-
-      // ✅ Успешный ответ
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> decodedJson = json.decode(response.body);
-
-        if (decodedJson['result'] != null) {
-          return ForgotPinResponse.fromJson(decodedJson['result']);
-        } else {
-          throw Exception('Не удалось получить временный PIN.');
-        }
-      }
-      // 🔴 Ошибка валидации (422)
-      else if (response.statusCode == 422) {
-        final Map<String, dynamic> decodedJson = json.decode(response.body);
-
-        // Приоритет 1: message
-        if (decodedJson['message'] != null &&
-            decodedJson['message'].toString().isNotEmpty) {
-          throw Exception(decodedJson['message']);
-        }
-        // Приоритет 2: errors.login[0]
-        else if (decodedJson['errors'] != null) {
-          if (decodedJson['errors']['login'] != null) {
-            final loginErrors = decodedJson['errors']['login'] as List;
-            if (loginErrors.isNotEmpty) {
-              throw Exception(loginErrors[0]);
-            }
-          }
-          // Общая ошибка из errors
-          throw Exception('Проверьте введённые данные');
-        }
-        // Fallback
-        else {
-          throw Exception('Неверный логин или пользователь не найден');
-        }
-      }
-      // 🔴 Некорректный запрос (400)
-      else if (response.statusCode == 400) {
-        throw Exception('Некорректные данные запроса');
-      }
-      // 🔴 Другие ошибки
-      else {
-        throw Exception('Ошибка сервера (${response.statusCode})');
-      }
-    } catch (e) {
-      // Пробрасываем исключение для обработки в BLoC
-      rethrow;
-    }
+  /// Сервер проверяет код из письма. После 200 можно задать новый PIN.
+  Future<void> verifyForgotPin({
+    required String login,
+    required String code,
+  }) async {
+    final organizationId = await getSelectedOrganization();
+    final response = await _postRequest(
+      '/forgotPin/verify${organizationId != null ? '?organization_id=$organizationId' : ''}',
+      {'login': login.trim(), 'code': code.trim()},
+    );
+    _ensureAuthActionSucceeded(response, fallback: 'invalid_or_expired_code');
   }
 
   /// Смена пароля, когда человек помнит текущий.
@@ -286,54 +257,44 @@ extension ApiAuthX on ApiService {
       'organization_id': organizationId ?? '1',
       if (salesFunnelId != null) 'sales_funnel_id': salesFunnelId,
     });
-    _ensurePasswordActionSucceeded(response, fallback: 'password_change_error');
+    _ensureAuthActionSucceeded(response, fallback: 'password_change_error');
   }
 
-  /// Письмо с кодом. В `result` приходит пользователь и сам код.
-  Future<ForgotPasswordChallenge> requestForgotPassword(String email) async {
+  /// Письмо с кодом. Ответ всегда 200, есть такая почта или нет.
+  Future<void> requestForgotPassword(String email) async {
     final response = await _postRequest('/forgot-password', {
       'email': email.trim(),
     });
-
-    Object? decoded;
-    try {
-      decoded = json.decode(response.body);
-    } catch (_) {
-      throw Exception('forgot_password_error');
-    }
-
-    if (response.statusCode == 200 &&
-        decoded is Map &&
-        decoded['result'] != null) {
-      try {
-        return parseForgotPasswordResult(
-          decoded['result'],
-          fallbackEmail: email.trim(),
-        );
-      } on FormatException {
-        throw Exception('forgot_password_bad_result');
-      }
-    }
-
-    throw Exception(
-      passwordApiErrorText(decoded, fallback: 'forgot_password_error'),
-    );
+    _ensureAuthActionSucceeded(response, fallback: 'forgot_password_error');
   }
 
-  /// Новый пароль после верного кода. id берётся из ответа forgot-password.
-  Future<void> setPasswordAfterReset({
-    required int userId,
+  /// Новый пароль по коду из письма. Сервер после этого отзывает
+  /// все токены пользователя, см. [endSessionAfterPasswordReset].
+  Future<void> resetPassword({
+    required String email,
+    required String code,
     required String password,
     required String passwordConfirmation,
   }) async {
-    final response = await _postRequest('/setPassword/$userId', {
+    final response = await _postRequest('/reset-password', {
+      'email': email.trim(),
+      'code': code.trim(),
       'password': password,
       'password_confirmation': passwordConfirmation,
     });
-    _ensurePasswordActionSucceeded(response, fallback: 'password_change_error');
+    _ensureAuthActionSucceeded(response, fallback: 'password_change_error');
   }
 
-  void _ensurePasswordActionSucceeded(
+  /// Токен этого устройства сервер уже отозвал.
+  /// Возвращает true, если была сессия и приложение ушло на экран входа.
+  Future<bool> endSessionAfterPasswordReset() async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) return false;
+    await _forceLogoutAndRedirect();
+    return true;
+  }
+
+  void _ensureAuthActionSucceeded(
     http.Response response, {
     required String fallback,
   }) {
@@ -344,6 +305,6 @@ extension ApiAuthX on ApiService {
       decoded = null;
     }
     if (passwordApiSucceeded(response.statusCode, decoded)) return;
-    throw Exception(passwordApiErrorText(decoded, fallback: fallback));
+    throw authApiException(response.statusCode, decoded, fallback: fallback);
   }
 }
